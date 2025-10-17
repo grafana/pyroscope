@@ -76,7 +76,7 @@ func (f *Pyroscope) initQueryFrontendV1() (services.Service, error) {
 	handler := spanlogger.NewLogSpanParametersWrapper(f.frontend, queryFrontendLogger)
 	f.API.RegisterFrontendForQuerierHandler(f.frontend)
 	f.API.RegisterQuerierServiceHandler(handler)
-	f.API.RegisterPyroscopeHandlers(handler)
+	f.API.RegisterPyroscopeHandlers(handler, f.Cfg.Querier.MinStepDuration)
 	f.API.RegisterVCSServiceHandler(f.frontend)
 	return f.frontend, nil
 }
@@ -130,7 +130,7 @@ func (f *Pyroscope) initQueryFrontendV2() (services.Service, error) {
 	)
 
 	f.API.RegisterQuerierServiceHandler(querierHandler)
-	f.API.RegisterPyroscopeHandlers(handler)
+	f.API.RegisterPyroscopeHandlers(handler, f.Cfg.Querier.MinStepDuration)
 	f.API.RegisterVCSServiceHandler(vcsService)
 
 	// New query frontend does not have any state.
@@ -187,7 +187,7 @@ func (f *Pyroscope) initQueryFrontendV12() (services.Service, error) {
 
 	f.API.RegisterFrontendForQuerierHandler(f.frontend)
 	f.API.RegisterQuerierServiceHandler(querierHandler)
-	f.API.RegisterPyroscopeHandlers(wrappedHandler)
+	f.API.RegisterPyroscopeHandlers(wrappedHandler, f.Cfg.Querier.MinStepDuration)
 	f.API.RegisterVCSServiceHandler(vcsService)
 
 	return f.frontend, nil
