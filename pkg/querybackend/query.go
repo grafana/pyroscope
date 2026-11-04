@@ -99,6 +99,7 @@ type blockContext struct {
 	inflightBytes   prometheus.Gauge
 	includeStripped bool
 	incomplete      *atomic.Bool
+	stackTrees      *functionStackTreeCollector
 
 	datasetLookupFromMetadata bool
 }

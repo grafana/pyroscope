@@ -60,7 +60,8 @@ type BlockReader struct {
 	metrics  *metrics
 	hostname string
 
-	Overrides Overrides
+	Overrides      Overrides
+	partialResults *partialResultCache
 
 	// TODO:
 	//  - Use a worker pool instead of the errgroup.
@@ -114,6 +115,7 @@ func (b *BlockReader) Invoke(
 	}
 
 	weightCollector := &queryWeightCollector{}
+	stackTrees := b.partialResults.collector(req)
 
 	// Per-invocation byte counter: only the successful response carries the
 	// total, so retried calls from the query-frontend never double-count.
@@ -134,7 +136,7 @@ func (b *BlockReader) Invoke(
 		blocksCount++
 		datasetsCount += int64(len(md.Datasets))
 		obj := block.NewObject(countingStorage, md)
-		g.Go(util.RecoverPanic((&blockContext{
+		bc := &blockContext{
 			ctx:                       ctx,
 			log:                       b.log,
 			req:                       r,
@@ -146,7 +148,12 @@ func (b *BlockReader) Invoke(
 			inflightBytes:             b.metrics.inflightEstimatedBytes,
 			includeStripped:           includeStripped,
 			datasetLookupFromMetadata: datasetLookupFromMetadata,
-		}).execute))
+		}
+		if stackTrees != nil {
+			bc.stackTrees = stackTrees
+			bc.incomplete = &stackTrees.incomplete
+		}
+		g.Go(util.RecoverPanic(bc.execute))
 	}
 
 	if err = g.Wait(); err != nil {
@@ -180,6 +187,10 @@ func (b *BlockReader) Invoke(
 	}
 
 	resp := agg.response()
+	if stackTrees != nil {
+		resp.PartialResult = stackTrees.result()
+		b.partialResults.collected(span, resp.PartialResult)
+	}
 
 	if resp.Diagnostics == nil {
 		resp.Diagnostics = &queryv1.Diagnostics{}

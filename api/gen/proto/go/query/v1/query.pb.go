@@ -1011,11 +1011,8 @@ type PartialResultCacheKey struct {
 	ProfileIdSelector []string               `protobuf:"bytes,6,rep,name=profile_id_selector,json=profileIdSelector,proto3" json:"profile_id_selector,omitempty"`
 	SpanSelector      []string               `protobuf:"bytes,7,rep,name=span_selector,json=spanSelector,proto3" json:"span_selector,omitempty"`
 	TraceIdSelector   []string               `protobuf:"bytes,8,rep,name=trace_id_selector,json=traceIdSelector,proto3" json:"trace_id_selector,omitempty"`
-	BlockIds          []string               `protobuf:"bytes,9,rep,name=block_ids,json=blockIds,proto3" json:"block_ids,omitempty"`
-	// Digest of the block metadata, including the selected datasets.
-	BlocksDigest  []byte `protobuf:"bytes,10,opt,name=blocks_digest,json=blocksDigest,proto3" json:"blocks_digest,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *PartialResultCacheKey) Reset() {
@@ -1104,43 +1101,36 @@ func (x *PartialResultCacheKey) GetTraceIdSelector() []string {
 	return nil
 }
 
-func (x *PartialResultCacheKey) GetBlockIds() []string {
-	if x != nil {
-		return x.BlockIds
-	}
-	return nil
+type PartialResultCacheIndex struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Key             *PartialResultCacheKey `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	DataObject      string                 `protobuf:"bytes,2,opt,name=data_object,json=dataObject,proto3" json:"data_object,omitempty"`
+	PagePathHash    []uint64               `protobuf:"fixed64,3,rep,packed,name=page_path_hash,json=pagePathHash,proto3" json:"page_path_hash,omitempty"`
+	PageOffset      []uint64               `protobuf:"varint,4,rep,packed,name=page_offset,json=pageOffset,proto3" json:"page_offset,omitempty"`
+	FunctionsOffset uint64                 `protobuf:"varint,5,opt,name=functions_offset,json=functionsOffset,proto3" json:"functions_offset,omitempty"`
+	FunctionsSize   uint64                 `protobuf:"varint,6,opt,name=functions_size,json=functionsSize,proto3" json:"functions_size,omitempty"`
+	Nodes           uint64                 `protobuf:"varint,7,opt,name=nodes,proto3" json:"nodes,omitempty"`
+	TreeOffset      uint64                 `protobuf:"varint,8,opt,name=tree_offset,json=treeOffset,proto3" json:"tree_offset,omitempty"`
+	TreeSize        uint64                 `protobuf:"varint,9,opt,name=tree_size,json=treeSize,proto3" json:"tree_size,omitempty"`
+	WrittenAt       int64                  `protobuf:"varint,10,opt,name=written_at,json=writtenAt,proto3" json:"written_at,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
-func (x *PartialResultCacheKey) GetBlocksDigest() []byte {
-	if x != nil {
-		return x.BlocksDigest
-	}
-	return nil
-}
-
-type PartialResultCacheEntry struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Key   *PartialResultCacheKey `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
-	// zstd-compressed FunctionStackTree.
-	FunctionStackTree []byte `protobuf:"bytes,2,opt,name=function_stack_tree,json=functionStackTree,proto3" json:"function_stack_tree,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
-}
-
-func (x *PartialResultCacheEntry) Reset() {
-	*x = PartialResultCacheEntry{}
+func (x *PartialResultCacheIndex) Reset() {
+	*x = PartialResultCacheIndex{}
 	mi := &file_query_v1_query_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PartialResultCacheEntry) String() string {
+func (x *PartialResultCacheIndex) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PartialResultCacheEntry) ProtoMessage() {}
+func (*PartialResultCacheIndex) ProtoMessage() {}
 
-func (x *PartialResultCacheEntry) ProtoReflect() protoreflect.Message {
+func (x *PartialResultCacheIndex) ProtoReflect() protoreflect.Message {
 	mi := &file_query_v1_query_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1152,21 +1142,169 @@ func (x *PartialResultCacheEntry) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PartialResultCacheEntry.ProtoReflect.Descriptor instead.
-func (*PartialResultCacheEntry) Descriptor() ([]byte, []int) {
+// Deprecated: Use PartialResultCacheIndex.ProtoReflect.Descriptor instead.
+func (*PartialResultCacheIndex) Descriptor() ([]byte, []int) {
 	return file_query_v1_query_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *PartialResultCacheEntry) GetKey() *PartialResultCacheKey {
+func (x *PartialResultCacheIndex) GetKey() *PartialResultCacheKey {
 	if x != nil {
 		return x.Key
 	}
 	return nil
 }
 
-func (x *PartialResultCacheEntry) GetFunctionStackTree() []byte {
+func (x *PartialResultCacheIndex) GetDataObject() string {
 	if x != nil {
-		return x.FunctionStackTree
+		return x.DataObject
+	}
+	return ""
+}
+
+func (x *PartialResultCacheIndex) GetPagePathHash() []uint64 {
+	if x != nil {
+		return x.PagePathHash
+	}
+	return nil
+}
+
+func (x *PartialResultCacheIndex) GetPageOffset() []uint64 {
+	if x != nil {
+		return x.PageOffset
+	}
+	return nil
+}
+
+func (x *PartialResultCacheIndex) GetFunctionsOffset() uint64 {
+	if x != nil {
+		return x.FunctionsOffset
+	}
+	return 0
+}
+
+func (x *PartialResultCacheIndex) GetFunctionsSize() uint64 {
+	if x != nil {
+		return x.FunctionsSize
+	}
+	return 0
+}
+
+func (x *PartialResultCacheIndex) GetNodes() uint64 {
+	if x != nil {
+		return x.Nodes
+	}
+	return 0
+}
+
+func (x *PartialResultCacheIndex) GetTreeOffset() uint64 {
+	if x != nil {
+		return x.TreeOffset
+	}
+	return 0
+}
+
+func (x *PartialResultCacheIndex) GetTreeSize() uint64 {
+	if x != nil {
+		return x.TreeSize
+	}
+	return 0
+}
+
+func (x *PartialResultCacheIndex) GetWrittenAt() int64 {
+	if x != nil {
+		return x.WrittenAt
+	}
+	return 0
+}
+
+type FunctionStackPage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Names         []string               `protobuf:"bytes,1,rep,name=names,proto3" json:"names,omitempty"`
+	NodeName      []uint32               `protobuf:"varint,2,rep,packed,name=node_name,json=nodeName,proto3" json:"node_name,omitempty"`
+	NodeChildren  []uint32               `protobuf:"varint,3,rep,packed,name=node_children,json=nodeChildren,proto3" json:"node_children,omitempty"`
+	NodeSelf      []uint64               `protobuf:"varint,4,rep,packed,name=node_self,json=nodeSelf,proto3" json:"node_self,omitempty"`
+	NodeTotal     []uint64               `protobuf:"varint,5,rep,packed,name=node_total,json=nodeTotal,proto3" json:"node_total,omitempty"`
+	CutNode       []uint32               `protobuf:"varint,6,rep,packed,name=cut_node,json=cutNode,proto3" json:"cut_node,omitempty"`
+	CutPage       []uint32               `protobuf:"varint,7,rep,packed,name=cut_page,json=cutPage,proto3" json:"cut_page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FunctionStackPage) Reset() {
+	*x = FunctionStackPage{}
+	mi := &file_query_v1_query_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FunctionStackPage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FunctionStackPage) ProtoMessage() {}
+
+func (x *FunctionStackPage) ProtoReflect() protoreflect.Message {
+	mi := &file_query_v1_query_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FunctionStackPage.ProtoReflect.Descriptor instead.
+func (*FunctionStackPage) Descriptor() ([]byte, []int) {
+	return file_query_v1_query_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *FunctionStackPage) GetNames() []string {
+	if x != nil {
+		return x.Names
+	}
+	return nil
+}
+
+func (x *FunctionStackPage) GetNodeName() []uint32 {
+	if x != nil {
+		return x.NodeName
+	}
+	return nil
+}
+
+func (x *FunctionStackPage) GetNodeChildren() []uint32 {
+	if x != nil {
+		return x.NodeChildren
+	}
+	return nil
+}
+
+func (x *FunctionStackPage) GetNodeSelf() []uint64 {
+	if x != nil {
+		return x.NodeSelf
+	}
+	return nil
+}
+
+func (x *FunctionStackPage) GetNodeTotal() []uint64 {
+	if x != nil {
+		return x.NodeTotal
+	}
+	return nil
+}
+
+func (x *FunctionStackPage) GetCutNode() []uint32 {
+	if x != nil {
+		return x.CutNode
+	}
+	return nil
+}
+
+func (x *FunctionStackPage) GetCutPage() []uint32 {
+	if x != nil {
+		return x.CutPage
 	}
 	return nil
 }
@@ -1182,7 +1320,7 @@ type Diagnostics struct {
 
 func (x *Diagnostics) Reset() {
 	*x = Diagnostics{}
-	mi := &file_query_v1_query_proto_msgTypes[12]
+	mi := &file_query_v1_query_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1194,7 +1332,7 @@ func (x *Diagnostics) String() string {
 func (*Diagnostics) ProtoMessage() {}
 
 func (x *Diagnostics) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[12]
+	mi := &file_query_v1_query_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1207,7 +1345,7 @@ func (x *Diagnostics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Diagnostics.ProtoReflect.Descriptor instead.
 func (*Diagnostics) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{12}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Diagnostics) GetQueryPlan() *QueryPlan {
@@ -1240,7 +1378,7 @@ type ExecutionNode struct {
 
 func (x *ExecutionNode) Reset() {
 	*x = ExecutionNode{}
-	mi := &file_query_v1_query_proto_msgTypes[13]
+	mi := &file_query_v1_query_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1252,7 +1390,7 @@ func (x *ExecutionNode) String() string {
 func (*ExecutionNode) ProtoMessage() {}
 
 func (x *ExecutionNode) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[13]
+	mi := &file_query_v1_query_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1265,7 +1403,7 @@ func (x *ExecutionNode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionNode.ProtoReflect.Descriptor instead.
 func (*ExecutionNode) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{13}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ExecutionNode) GetType() QueryNode_Type {
@@ -1345,7 +1483,7 @@ type ExecutionStats struct {
 
 func (x *ExecutionStats) Reset() {
 	*x = ExecutionStats{}
-	mi := &file_query_v1_query_proto_msgTypes[14]
+	mi := &file_query_v1_query_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1357,7 +1495,7 @@ func (x *ExecutionStats) String() string {
 func (*ExecutionStats) ProtoMessage() {}
 
 func (x *ExecutionStats) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[14]
+	mi := &file_query_v1_query_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1370,7 +1508,7 @@ func (x *ExecutionStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionStats.ProtoReflect.Descriptor instead.
 func (*ExecutionStats) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{14}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ExecutionStats) GetBlocksRead() int64 {
@@ -1438,7 +1576,7 @@ type BlockExecution struct {
 
 func (x *BlockExecution) Reset() {
 	*x = BlockExecution{}
-	mi := &file_query_v1_query_proto_msgTypes[15]
+	mi := &file_query_v1_query_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1450,7 +1588,7 @@ func (x *BlockExecution) String() string {
 func (*BlockExecution) ProtoMessage() {}
 
 func (x *BlockExecution) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[15]
+	mi := &file_query_v1_query_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1463,7 +1601,7 @@ func (x *BlockExecution) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockExecution.ProtoReflect.Descriptor instead.
 func (*BlockExecution) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{15}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *BlockExecution) GetBlockId() string {
@@ -1538,7 +1676,7 @@ type Report struct {
 
 func (x *Report) Reset() {
 	*x = Report{}
-	mi := &file_query_v1_query_proto_msgTypes[16]
+	mi := &file_query_v1_query_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1550,7 +1688,7 @@ func (x *Report) String() string {
 func (*Report) ProtoMessage() {}
 
 func (x *Report) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[16]
+	mi := &file_query_v1_query_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1563,7 +1701,7 @@ func (x *Report) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Report.ProtoReflect.Descriptor instead.
 func (*Report) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{16}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Report) GetReportType() ReportType {
@@ -1665,7 +1803,7 @@ type LabelNamesQuery struct {
 
 func (x *LabelNamesQuery) Reset() {
 	*x = LabelNamesQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[17]
+	mi := &file_query_v1_query_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1677,7 +1815,7 @@ func (x *LabelNamesQuery) String() string {
 func (*LabelNamesQuery) ProtoMessage() {}
 
 func (x *LabelNamesQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[17]
+	mi := &file_query_v1_query_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1690,7 +1828,7 @@ func (x *LabelNamesQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LabelNamesQuery.ProtoReflect.Descriptor instead.
 func (*LabelNamesQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{17}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{18}
 }
 
 type LabelNamesReport struct {
@@ -1703,7 +1841,7 @@ type LabelNamesReport struct {
 
 func (x *LabelNamesReport) Reset() {
 	*x = LabelNamesReport{}
-	mi := &file_query_v1_query_proto_msgTypes[18]
+	mi := &file_query_v1_query_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1715,7 +1853,7 @@ func (x *LabelNamesReport) String() string {
 func (*LabelNamesReport) ProtoMessage() {}
 
 func (x *LabelNamesReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[18]
+	mi := &file_query_v1_query_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1728,7 +1866,7 @@ func (x *LabelNamesReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LabelNamesReport.ProtoReflect.Descriptor instead.
 func (*LabelNamesReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{18}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *LabelNamesReport) GetQuery() *LabelNamesQuery {
@@ -1754,7 +1892,7 @@ type LabelValuesQuery struct {
 
 func (x *LabelValuesQuery) Reset() {
 	*x = LabelValuesQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[19]
+	mi := &file_query_v1_query_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1766,7 +1904,7 @@ func (x *LabelValuesQuery) String() string {
 func (*LabelValuesQuery) ProtoMessage() {}
 
 func (x *LabelValuesQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[19]
+	mi := &file_query_v1_query_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1779,7 +1917,7 @@ func (x *LabelValuesQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LabelValuesQuery.ProtoReflect.Descriptor instead.
 func (*LabelValuesQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{19}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *LabelValuesQuery) GetLabelName() string {
@@ -1799,7 +1937,7 @@ type LabelValuesReport struct {
 
 func (x *LabelValuesReport) Reset() {
 	*x = LabelValuesReport{}
-	mi := &file_query_v1_query_proto_msgTypes[20]
+	mi := &file_query_v1_query_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1811,7 +1949,7 @@ func (x *LabelValuesReport) String() string {
 func (*LabelValuesReport) ProtoMessage() {}
 
 func (x *LabelValuesReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[20]
+	mi := &file_query_v1_query_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1824,7 +1962,7 @@ func (x *LabelValuesReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LabelValuesReport.ProtoReflect.Descriptor instead.
 func (*LabelValuesReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{20}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *LabelValuesReport) GetQuery() *LabelValuesQuery {
@@ -1850,7 +1988,7 @@ type SeriesLabelsQuery struct {
 
 func (x *SeriesLabelsQuery) Reset() {
 	*x = SeriesLabelsQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[21]
+	mi := &file_query_v1_query_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1862,7 +2000,7 @@ func (x *SeriesLabelsQuery) String() string {
 func (*SeriesLabelsQuery) ProtoMessage() {}
 
 func (x *SeriesLabelsQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[21]
+	mi := &file_query_v1_query_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1875,7 +2013,7 @@ func (x *SeriesLabelsQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeriesLabelsQuery.ProtoReflect.Descriptor instead.
 func (*SeriesLabelsQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{21}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SeriesLabelsQuery) GetLabelNames() []string {
@@ -1895,7 +2033,7 @@ type SeriesLabelsReport struct {
 
 func (x *SeriesLabelsReport) Reset() {
 	*x = SeriesLabelsReport{}
-	mi := &file_query_v1_query_proto_msgTypes[22]
+	mi := &file_query_v1_query_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1907,7 +2045,7 @@ func (x *SeriesLabelsReport) String() string {
 func (*SeriesLabelsReport) ProtoMessage() {}
 
 func (x *SeriesLabelsReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[22]
+	mi := &file_query_v1_query_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1920,7 +2058,7 @@ func (x *SeriesLabelsReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeriesLabelsReport.ProtoReflect.Descriptor instead.
 func (*SeriesLabelsReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{22}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SeriesLabelsReport) GetQuery() *SeriesLabelsQuery {
@@ -1949,7 +2087,7 @@ type TimeSeriesQuery struct {
 
 func (x *TimeSeriesQuery) Reset() {
 	*x = TimeSeriesQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[23]
+	mi := &file_query_v1_query_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1961,7 +2099,7 @@ func (x *TimeSeriesQuery) String() string {
 func (*TimeSeriesQuery) ProtoMessage() {}
 
 func (x *TimeSeriesQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[23]
+	mi := &file_query_v1_query_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1974,7 +2112,7 @@ func (x *TimeSeriesQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimeSeriesQuery.ProtoReflect.Descriptor instead.
 func (*TimeSeriesQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{23}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TimeSeriesQuery) GetStep() float64 {
@@ -2015,7 +2153,7 @@ type TimeSeriesReport struct {
 
 func (x *TimeSeriesReport) Reset() {
 	*x = TimeSeriesReport{}
-	mi := &file_query_v1_query_proto_msgTypes[24]
+	mi := &file_query_v1_query_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2027,7 +2165,7 @@ func (x *TimeSeriesReport) String() string {
 func (*TimeSeriesReport) ProtoMessage() {}
 
 func (x *TimeSeriesReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[24]
+	mi := &file_query_v1_query_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2040,7 +2178,7 @@ func (x *TimeSeriesReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimeSeriesReport.ProtoReflect.Descriptor instead.
 func (*TimeSeriesReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{24}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *TimeSeriesReport) GetQuery() *TimeSeriesQuery {
@@ -2079,7 +2217,7 @@ type TimeSeriesAnalysisConfig struct {
 
 func (x *TimeSeriesAnalysisConfig) Reset() {
 	*x = TimeSeriesAnalysisConfig{}
-	mi := &file_query_v1_query_proto_msgTypes[25]
+	mi := &file_query_v1_query_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2091,7 +2229,7 @@ func (x *TimeSeriesAnalysisConfig) String() string {
 func (*TimeSeriesAnalysisConfig) ProtoMessage() {}
 
 func (x *TimeSeriesAnalysisConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[25]
+	mi := &file_query_v1_query_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2104,7 +2242,7 @@ func (x *TimeSeriesAnalysisConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimeSeriesAnalysisConfig.ProtoReflect.Descriptor instead.
 func (*TimeSeriesAnalysisConfig) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{25}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *TimeSeriesAnalysisConfig) GetBaselineWindow() uint32 {
@@ -2168,7 +2306,7 @@ type TimeSeriesAnalysisQuery struct {
 
 func (x *TimeSeriesAnalysisQuery) Reset() {
 	*x = TimeSeriesAnalysisQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[26]
+	mi := &file_query_v1_query_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2180,7 +2318,7 @@ func (x *TimeSeriesAnalysisQuery) String() string {
 func (*TimeSeriesAnalysisQuery) ProtoMessage() {}
 
 func (x *TimeSeriesAnalysisQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[26]
+	mi := &file_query_v1_query_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2193,7 +2331,7 @@ func (x *TimeSeriesAnalysisQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimeSeriesAnalysisQuery.ProtoReflect.Descriptor instead.
 func (*TimeSeriesAnalysisQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{26}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *TimeSeriesAnalysisQuery) GetStep() float64 {
@@ -2237,7 +2375,7 @@ type TimeSeriesAnalysisReport struct {
 
 func (x *TimeSeriesAnalysisReport) Reset() {
 	*x = TimeSeriesAnalysisReport{}
-	mi := &file_query_v1_query_proto_msgTypes[27]
+	mi := &file_query_v1_query_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2249,7 +2387,7 @@ func (x *TimeSeriesAnalysisReport) String() string {
 func (*TimeSeriesAnalysisReport) ProtoMessage() {}
 
 func (x *TimeSeriesAnalysisReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[27]
+	mi := &file_query_v1_query_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2262,7 +2400,7 @@ func (x *TimeSeriesAnalysisReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimeSeriesAnalysisReport.ProtoReflect.Descriptor instead.
 func (*TimeSeriesAnalysisReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{27}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *TimeSeriesAnalysisReport) GetQuery() *TimeSeriesAnalysisQuery {
@@ -2300,7 +2438,7 @@ type TreeQuery struct {
 
 func (x *TreeQuery) Reset() {
 	*x = TreeQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[28]
+	mi := &file_query_v1_query_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2312,7 +2450,7 @@ func (x *TreeQuery) String() string {
 func (*TreeQuery) ProtoMessage() {}
 
 func (x *TreeQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[28]
+	mi := &file_query_v1_query_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2325,7 +2463,7 @@ func (x *TreeQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TreeQuery.ProtoReflect.Descriptor instead.
 func (*TreeQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{28}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *TreeQuery) GetMaxNodes() int64 {
@@ -2386,7 +2524,7 @@ type TreeSymbols struct {
 
 func (x *TreeSymbols) Reset() {
 	*x = TreeSymbols{}
-	mi := &file_query_v1_query_proto_msgTypes[29]
+	mi := &file_query_v1_query_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2398,7 +2536,7 @@ func (x *TreeSymbols) String() string {
 func (*TreeSymbols) ProtoMessage() {}
 
 func (x *TreeSymbols) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[29]
+	mi := &file_query_v1_query_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2411,7 +2549,7 @@ func (x *TreeSymbols) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TreeSymbols.ProtoReflect.Descriptor instead.
 func (*TreeSymbols) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{29}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *TreeSymbols) GetMappings() []*v13.Mapping {
@@ -2481,7 +2619,7 @@ type TreeReport struct {
 
 func (x *TreeReport) Reset() {
 	*x = TreeReport{}
-	mi := &file_query_v1_query_proto_msgTypes[30]
+	mi := &file_query_v1_query_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2493,7 +2631,7 @@ func (x *TreeReport) String() string {
 func (*TreeReport) ProtoMessage() {}
 
 func (x *TreeReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[30]
+	mi := &file_query_v1_query_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2506,7 +2644,7 @@ func (x *TreeReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TreeReport.ProtoReflect.Descriptor instead.
 func (*TreeReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{30}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *TreeReport) GetQuery() *TreeQuery {
@@ -2542,7 +2680,7 @@ type ProfilePresenceQuery struct {
 
 func (x *ProfilePresenceQuery) Reset() {
 	*x = ProfilePresenceQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[31]
+	mi := &file_query_v1_query_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2554,7 +2692,7 @@ func (x *ProfilePresenceQuery) String() string {
 func (*ProfilePresenceQuery) ProtoMessage() {}
 
 func (x *ProfilePresenceQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[31]
+	mi := &file_query_v1_query_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2567,7 +2705,7 @@ func (x *ProfilePresenceQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilePresenceQuery.ProtoReflect.Descriptor instead.
 func (*ProfilePresenceQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{31}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ProfilePresenceQuery) GetProfileIdSelector() []string {
@@ -2588,7 +2726,7 @@ type ProfilePresenceReport struct {
 
 func (x *ProfilePresenceReport) Reset() {
 	*x = ProfilePresenceReport{}
-	mi := &file_query_v1_query_proto_msgTypes[32]
+	mi := &file_query_v1_query_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2600,7 +2738,7 @@ func (x *ProfilePresenceReport) String() string {
 func (*ProfilePresenceReport) ProtoMessage() {}
 
 func (x *ProfilePresenceReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[32]
+	mi := &file_query_v1_query_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2613,7 +2751,7 @@ func (x *ProfilePresenceReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilePresenceReport.ProtoReflect.Descriptor instead.
 func (*ProfilePresenceReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{32}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ProfilePresenceReport) GetQuery() *ProfilePresenceQuery {
@@ -2644,7 +2782,7 @@ type ProfilePresenceEntry struct {
 
 func (x *ProfilePresenceEntry) Reset() {
 	*x = ProfilePresenceEntry{}
-	mi := &file_query_v1_query_proto_msgTypes[33]
+	mi := &file_query_v1_query_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2656,7 +2794,7 @@ func (x *ProfilePresenceEntry) String() string {
 func (*ProfilePresenceEntry) ProtoMessage() {}
 
 func (x *ProfilePresenceEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[33]
+	mi := &file_query_v1_query_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2669,7 +2807,7 @@ func (x *ProfilePresenceEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfilePresenceEntry.ProtoReflect.Descriptor instead.
 func (*ProfilePresenceEntry) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{33}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ProfilePresenceEntry) GetProfileId() string {
@@ -2706,7 +2844,7 @@ type PprofQuery struct {
 
 func (x *PprofQuery) Reset() {
 	*x = PprofQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[34]
+	mi := &file_query_v1_query_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2718,7 +2856,7 @@ func (x *PprofQuery) String() string {
 func (*PprofQuery) ProtoMessage() {}
 
 func (x *PprofQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[34]
+	mi := &file_query_v1_query_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2731,7 +2869,7 @@ func (x *PprofQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PprofQuery.ProtoReflect.Descriptor instead.
 func (*PprofQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{34}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *PprofQuery) GetMaxNodes() int64 {
@@ -2779,7 +2917,7 @@ type PprofReport struct {
 
 func (x *PprofReport) Reset() {
 	*x = PprofReport{}
-	mi := &file_query_v1_query_proto_msgTypes[35]
+	mi := &file_query_v1_query_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2791,7 +2929,7 @@ func (x *PprofReport) String() string {
 func (*PprofReport) ProtoMessage() {}
 
 func (x *PprofReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[35]
+	mi := &file_query_v1_query_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2804,7 +2942,7 @@ func (x *PprofReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PprofReport.ProtoReflect.Descriptor instead.
 func (*PprofReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{35}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *PprofReport) GetQuery() *PprofQuery {
@@ -2834,7 +2972,7 @@ type HeatmapQuery struct {
 
 func (x *HeatmapQuery) Reset() {
 	*x = HeatmapQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[36]
+	mi := &file_query_v1_query_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2846,7 +2984,7 @@ func (x *HeatmapQuery) String() string {
 func (*HeatmapQuery) ProtoMessage() {}
 
 func (x *HeatmapQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[36]
+	mi := &file_query_v1_query_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2859,7 +2997,7 @@ func (x *HeatmapQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeatmapQuery.ProtoReflect.Descriptor instead.
 func (*HeatmapQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{36}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *HeatmapQuery) GetStep() float64 {
@@ -2907,7 +3045,7 @@ type AttributeTable struct {
 
 func (x *AttributeTable) Reset() {
 	*x = AttributeTable{}
-	mi := &file_query_v1_query_proto_msgTypes[37]
+	mi := &file_query_v1_query_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2919,7 +3057,7 @@ func (x *AttributeTable) String() string {
 func (*AttributeTable) ProtoMessage() {}
 
 func (x *AttributeTable) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[37]
+	mi := &file_query_v1_query_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2932,7 +3070,7 @@ func (x *AttributeTable) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttributeTable.ProtoReflect.Descriptor instead.
 func (*AttributeTable) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{37}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *AttributeTable) GetKeys() []string {
@@ -2963,7 +3101,7 @@ type HeatmapPoint struct {
 
 func (x *HeatmapPoint) Reset() {
 	*x = HeatmapPoint{}
-	mi := &file_query_v1_query_proto_msgTypes[38]
+	mi := &file_query_v1_query_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2975,7 +3113,7 @@ func (x *HeatmapPoint) String() string {
 func (*HeatmapPoint) ProtoMessage() {}
 
 func (x *HeatmapPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[38]
+	mi := &file_query_v1_query_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2988,7 +3126,7 @@ func (x *HeatmapPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeatmapPoint.ProtoReflect.Descriptor instead.
 func (*HeatmapPoint) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{38}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *HeatmapPoint) GetTimestamp() int64 {
@@ -3043,7 +3181,7 @@ type HeatmapSeries struct {
 
 func (x *HeatmapSeries) Reset() {
 	*x = HeatmapSeries{}
-	mi := &file_query_v1_query_proto_msgTypes[39]
+	mi := &file_query_v1_query_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3055,7 +3193,7 @@ func (x *HeatmapSeries) String() string {
 func (*HeatmapSeries) ProtoMessage() {}
 
 func (x *HeatmapSeries) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[39]
+	mi := &file_query_v1_query_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3068,7 +3206,7 @@ func (x *HeatmapSeries) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeatmapSeries.ProtoReflect.Descriptor instead.
 func (*HeatmapSeries) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{39}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *HeatmapSeries) GetAttributeRefs() []int64 {
@@ -3096,7 +3234,7 @@ type HeatmapReport struct {
 
 func (x *HeatmapReport) Reset() {
 	*x = HeatmapReport{}
-	mi := &file_query_v1_query_proto_msgTypes[40]
+	mi := &file_query_v1_query_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3108,7 +3246,7 @@ func (x *HeatmapReport) String() string {
 func (*HeatmapReport) ProtoMessage() {}
 
 func (x *HeatmapReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[40]
+	mi := &file_query_v1_query_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3121,7 +3259,7 @@ func (x *HeatmapReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeatmapReport.ProtoReflect.Descriptor instead.
 func (*HeatmapReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{40}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *HeatmapReport) GetQuery() *HeatmapQuery {
@@ -3159,7 +3297,7 @@ type Exemplar struct {
 
 func (x *Exemplar) Reset() {
 	*x = Exemplar{}
-	mi := &file_query_v1_query_proto_msgTypes[41]
+	mi := &file_query_v1_query_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3171,7 +3309,7 @@ func (x *Exemplar) String() string {
 func (*Exemplar) ProtoMessage() {}
 
 func (x *Exemplar) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[41]
+	mi := &file_query_v1_query_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3184,7 +3322,7 @@ func (x *Exemplar) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Exemplar.ProtoReflect.Descriptor instead.
 func (*Exemplar) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{41}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *Exemplar) GetTimestamp() int64 {
@@ -3237,7 +3375,7 @@ type Point struct {
 
 func (x *Point) Reset() {
 	*x = Point{}
-	mi := &file_query_v1_query_proto_msgTypes[42]
+	mi := &file_query_v1_query_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3249,7 +3387,7 @@ func (x *Point) String() string {
 func (*Point) ProtoMessage() {}
 
 func (x *Point) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[42]
+	mi := &file_query_v1_query_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3262,7 +3400,7 @@ func (x *Point) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Point.ProtoReflect.Descriptor instead.
 func (*Point) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{42}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *Point) GetValue() float64 {
@@ -3306,7 +3444,7 @@ type Series struct {
 
 func (x *Series) Reset() {
 	*x = Series{}
-	mi := &file_query_v1_query_proto_msgTypes[43]
+	mi := &file_query_v1_query_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3318,7 +3456,7 @@ func (x *Series) String() string {
 func (*Series) ProtoMessage() {}
 
 func (x *Series) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[43]
+	mi := &file_query_v1_query_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3331,7 +3469,7 @@ func (x *Series) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Series.ProtoReflect.Descriptor instead.
 func (*Series) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{43}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *Series) GetAttributeRefs() []int64 {
@@ -3359,7 +3497,7 @@ type TimeSeriesCompactReport struct {
 
 func (x *TimeSeriesCompactReport) Reset() {
 	*x = TimeSeriesCompactReport{}
-	mi := &file_query_v1_query_proto_msgTypes[44]
+	mi := &file_query_v1_query_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3371,7 +3509,7 @@ func (x *TimeSeriesCompactReport) String() string {
 func (*TimeSeriesCompactReport) ProtoMessage() {}
 
 func (x *TimeSeriesCompactReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[44]
+	mi := &file_query_v1_query_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3384,7 +3522,7 @@ func (x *TimeSeriesCompactReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimeSeriesCompactReport.ProtoReflect.Descriptor instead.
 func (*TimeSeriesCompactReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{44}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *TimeSeriesCompactReport) GetQuery() *TimeSeriesQuery {
@@ -3420,7 +3558,7 @@ type FunctionsQuery struct {
 
 func (x *FunctionsQuery) Reset() {
 	*x = FunctionsQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[45]
+	mi := &file_query_v1_query_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3432,7 +3570,7 @@ func (x *FunctionsQuery) String() string {
 func (*FunctionsQuery) ProtoMessage() {}
 
 func (x *FunctionsQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[45]
+	mi := &file_query_v1_query_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3445,7 +3583,7 @@ func (x *FunctionsQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FunctionsQuery.ProtoReflect.Descriptor instead.
 func (*FunctionsQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{45}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *FunctionsQuery) GetStackTraceSelector() *v11.StackTraceSelector {
@@ -3489,7 +3627,7 @@ type FunctionTreeQuery struct {
 
 func (x *FunctionTreeQuery) Reset() {
 	*x = FunctionTreeQuery{}
-	mi := &file_query_v1_query_proto_msgTypes[46]
+	mi := &file_query_v1_query_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3501,7 +3639,7 @@ func (x *FunctionTreeQuery) String() string {
 func (*FunctionTreeQuery) ProtoMessage() {}
 
 func (x *FunctionTreeQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[46]
+	mi := &file_query_v1_query_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3514,7 +3652,7 @@ func (x *FunctionTreeQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FunctionTreeQuery.ProtoReflect.Descriptor instead.
 func (*FunctionTreeQuery) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{46}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *FunctionTreeQuery) GetStackTraceSelector() *v11.StackTraceSelector {
@@ -3562,7 +3700,7 @@ type FunctionsReport struct {
 
 func (x *FunctionsReport) Reset() {
 	*x = FunctionsReport{}
-	mi := &file_query_v1_query_proto_msgTypes[47]
+	mi := &file_query_v1_query_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3574,7 +3712,7 @@ func (x *FunctionsReport) String() string {
 func (*FunctionsReport) ProtoMessage() {}
 
 func (x *FunctionsReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[47]
+	mi := &file_query_v1_query_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3587,7 +3725,7 @@ func (x *FunctionsReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FunctionsReport.ProtoReflect.Descriptor instead.
 func (*FunctionsReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{47}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *FunctionsReport) GetQuery() *FunctionsQuery {
@@ -3614,7 +3752,7 @@ type FunctionTreeReport struct {
 
 func (x *FunctionTreeReport) Reset() {
 	*x = FunctionTreeReport{}
-	mi := &file_query_v1_query_proto_msgTypes[48]
+	mi := &file_query_v1_query_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3626,7 +3764,7 @@ func (x *FunctionTreeReport) String() string {
 func (*FunctionTreeReport) ProtoMessage() {}
 
 func (x *FunctionTreeReport) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[48]
+	mi := &file_query_v1_query_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3639,7 +3777,7 @@ func (x *FunctionTreeReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FunctionTreeReport.ProtoReflect.Descriptor instead.
 func (*FunctionTreeReport) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{48}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *FunctionTreeReport) GetQuery() *FunctionTreeQuery {
@@ -3725,7 +3863,7 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x05names\x18\x01 \x03(\tR\x05names\x12\x1b\n" +
 	"\tnode_name\x18\x02 \x03(\rR\bnodeName\x12#\n" +
 	"\rnode_children\x18\x03 \x03(\rR\fnodeChildren\x12\x1b\n" +
-	"\tnode_self\x18\x04 \x03(\x04R\bnodeSelf\"\xed\x02\n" +
+	"\tnode_self\x18\x04 \x03(\x04R\bnodeSelf\"\xab\x02\n" +
 	"\x15PartialResultCacheKey\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\rR\aversion\x12\x16\n" +
 	"\x06tenant\x18\x02 \x01(\tR\x06tenant\x12\x1d\n" +
@@ -3735,13 +3873,32 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x0elabel_selector\x18\x05 \x01(\tR\rlabelSelector\x12.\n" +
 	"\x13profile_id_selector\x18\x06 \x03(\tR\x11profileIdSelector\x12#\n" +
 	"\rspan_selector\x18\a \x03(\tR\fspanSelector\x12*\n" +
-	"\x11trace_id_selector\x18\b \x03(\tR\x0ftraceIdSelector\x12\x1b\n" +
-	"\tblock_ids\x18\t \x03(\tR\bblockIds\x12#\n" +
-	"\rblocks_digest\x18\n" +
-	" \x01(\fR\fblocksDigest\"|\n" +
-	"\x17PartialResultCacheEntry\x121\n" +
-	"\x03key\x18\x01 \x01(\v2\x1f.query.v1.PartialResultCacheKeyR\x03key\x12.\n" +
-	"\x13function_stack_tree\x18\x02 \x01(\fR\x11functionStackTree\"\x81\x01\n" +
+	"\x11trace_id_selector\x18\b \x03(\tR\x0ftraceIdSelector\"\xf9\x02\n" +
+	"\x17PartialResultCacheIndex\x121\n" +
+	"\x03key\x18\x01 \x01(\v2\x1f.query.v1.PartialResultCacheKeyR\x03key\x12\x1f\n" +
+	"\vdata_object\x18\x02 \x01(\tR\n" +
+	"dataObject\x12$\n" +
+	"\x0epage_path_hash\x18\x03 \x03(\x06R\fpagePathHash\x12\x1f\n" +
+	"\vpage_offset\x18\x04 \x03(\x04R\n" +
+	"pageOffset\x12)\n" +
+	"\x10functions_offset\x18\x05 \x01(\x04R\x0ffunctionsOffset\x12%\n" +
+	"\x0efunctions_size\x18\x06 \x01(\x04R\rfunctionsSize\x12\x14\n" +
+	"\x05nodes\x18\a \x01(\x04R\x05nodes\x12\x1f\n" +
+	"\vtree_offset\x18\b \x01(\x04R\n" +
+	"treeOffset\x12\x1b\n" +
+	"\ttree_size\x18\t \x01(\x04R\btreeSize\x12\x1d\n" +
+	"\n" +
+	"written_at\x18\n" +
+	" \x01(\x03R\twrittenAt\"\xdd\x01\n" +
+	"\x11FunctionStackPage\x12\x14\n" +
+	"\x05names\x18\x01 \x03(\tR\x05names\x12\x1b\n" +
+	"\tnode_name\x18\x02 \x03(\rR\bnodeName\x12#\n" +
+	"\rnode_children\x18\x03 \x03(\rR\fnodeChildren\x12\x1b\n" +
+	"\tnode_self\x18\x04 \x03(\x04R\bnodeSelf\x12\x1d\n" +
+	"\n" +
+	"node_total\x18\x05 \x03(\x04R\tnodeTotal\x12\x19\n" +
+	"\bcut_node\x18\x06 \x03(\rR\acutNode\x12\x19\n" +
+	"\bcut_page\x18\a \x03(\rR\acutPage\"\x81\x01\n" +
 	"\vDiagnostics\x122\n" +
 	"\n" +
 	"query_plan\x18\x01 \x01(\v2\x13.query.v1.QueryPlanR\tqueryPlan\x12>\n" +
@@ -3998,7 +4155,7 @@ func file_query_v1_query_proto_rawDescGZIP() []byte {
 }
 
 var file_query_v1_query_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_query_v1_query_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
+var file_query_v1_query_proto_msgTypes = make([]protoimpl.MessageInfo, 50)
 var file_query_v1_query_proto_goTypes = []any{
 	(PartialResultCacheMode)(0),      // 0: query.v1.PartialResultCacheMode
 	(QueryType)(0),                   // 1: query.v1.QueryType
@@ -4015,62 +4172,63 @@ var file_query_v1_query_proto_goTypes = []any{
 	(*PartialResult)(nil),            // 12: query.v1.PartialResult
 	(*FunctionStackTree)(nil),        // 13: query.v1.FunctionStackTree
 	(*PartialResultCacheKey)(nil),    // 14: query.v1.PartialResultCacheKey
-	(*PartialResultCacheEntry)(nil),  // 15: query.v1.PartialResultCacheEntry
-	(*Diagnostics)(nil),              // 16: query.v1.Diagnostics
-	(*ExecutionNode)(nil),            // 17: query.v1.ExecutionNode
-	(*ExecutionStats)(nil),           // 18: query.v1.ExecutionStats
-	(*BlockExecution)(nil),           // 19: query.v1.BlockExecution
-	(*Report)(nil),                   // 20: query.v1.Report
-	(*LabelNamesQuery)(nil),          // 21: query.v1.LabelNamesQuery
-	(*LabelNamesReport)(nil),         // 22: query.v1.LabelNamesReport
-	(*LabelValuesQuery)(nil),         // 23: query.v1.LabelValuesQuery
-	(*LabelValuesReport)(nil),        // 24: query.v1.LabelValuesReport
-	(*SeriesLabelsQuery)(nil),        // 25: query.v1.SeriesLabelsQuery
-	(*SeriesLabelsReport)(nil),       // 26: query.v1.SeriesLabelsReport
-	(*TimeSeriesQuery)(nil),          // 27: query.v1.TimeSeriesQuery
-	(*TimeSeriesReport)(nil),         // 28: query.v1.TimeSeriesReport
-	(*TimeSeriesAnalysisConfig)(nil), // 29: query.v1.TimeSeriesAnalysisConfig
-	(*TimeSeriesAnalysisQuery)(nil),  // 30: query.v1.TimeSeriesAnalysisQuery
-	(*TimeSeriesAnalysisReport)(nil), // 31: query.v1.TimeSeriesAnalysisReport
-	(*TreeQuery)(nil),                // 32: query.v1.TreeQuery
-	(*TreeSymbols)(nil),              // 33: query.v1.TreeSymbols
-	(*TreeReport)(nil),               // 34: query.v1.TreeReport
-	(*ProfilePresenceQuery)(nil),     // 35: query.v1.ProfilePresenceQuery
-	(*ProfilePresenceReport)(nil),    // 36: query.v1.ProfilePresenceReport
-	(*ProfilePresenceEntry)(nil),     // 37: query.v1.ProfilePresenceEntry
-	(*PprofQuery)(nil),               // 38: query.v1.PprofQuery
-	(*PprofReport)(nil),              // 39: query.v1.PprofReport
-	(*HeatmapQuery)(nil),             // 40: query.v1.HeatmapQuery
-	(*AttributeTable)(nil),           // 41: query.v1.AttributeTable
-	(*HeatmapPoint)(nil),             // 42: query.v1.HeatmapPoint
-	(*HeatmapSeries)(nil),            // 43: query.v1.HeatmapSeries
-	(*HeatmapReport)(nil),            // 44: query.v1.HeatmapReport
-	(*Exemplar)(nil),                 // 45: query.v1.Exemplar
-	(*Point)(nil),                    // 46: query.v1.Point
-	(*Series)(nil),                   // 47: query.v1.Series
-	(*TimeSeriesCompactReport)(nil),  // 48: query.v1.TimeSeriesCompactReport
-	(*FunctionsQuery)(nil),           // 49: query.v1.FunctionsQuery
-	(*FunctionTreeQuery)(nil),        // 50: query.v1.FunctionTreeQuery
-	(*FunctionsReport)(nil),          // 51: query.v1.FunctionsReport
-	(*FunctionTreeReport)(nil),       // 52: query.v1.FunctionTreeReport
-	(*v1.BlockMeta)(nil),             // 53: metastore.v1.BlockMeta
-	(*v11.Labels)(nil),               // 54: types.v1.Labels
-	(v11.ExemplarType)(0),            // 55: types.v1.ExemplarType
-	(*v11.Series)(nil),               // 56: types.v1.Series
-	(*v12.TimeSeriesAnomaly)(nil),    // 57: querier.v1.TimeSeriesAnomaly
-	(*v11.StackTraceSelector)(nil),   // 58: types.v1.StackTraceSelector
-	(*v13.Mapping)(nil),              // 59: google.v1.Mapping
-	(*v13.Location)(nil),             // 60: google.v1.Location
-	(*v13.Function)(nil),             // 61: google.v1.Function
-	(*v11.LabelPair)(nil),            // 62: types.v1.LabelPair
-	(v12.HeatmapQueryType)(0),        // 63: querier.v1.HeatmapQueryType
-	(*v11.FunctionTreeOptions)(nil),  // 64: types.v1.FunctionTreeOptions
-	(*v11.FunctionTable)(nil),        // 65: types.v1.FunctionTable
-	(*v11.FunctionTree)(nil),         // 66: types.v1.FunctionTree
+	(*PartialResultCacheIndex)(nil),  // 15: query.v1.PartialResultCacheIndex
+	(*FunctionStackPage)(nil),        // 16: query.v1.FunctionStackPage
+	(*Diagnostics)(nil),              // 17: query.v1.Diagnostics
+	(*ExecutionNode)(nil),            // 18: query.v1.ExecutionNode
+	(*ExecutionStats)(nil),           // 19: query.v1.ExecutionStats
+	(*BlockExecution)(nil),           // 20: query.v1.BlockExecution
+	(*Report)(nil),                   // 21: query.v1.Report
+	(*LabelNamesQuery)(nil),          // 22: query.v1.LabelNamesQuery
+	(*LabelNamesReport)(nil),         // 23: query.v1.LabelNamesReport
+	(*LabelValuesQuery)(nil),         // 24: query.v1.LabelValuesQuery
+	(*LabelValuesReport)(nil),        // 25: query.v1.LabelValuesReport
+	(*SeriesLabelsQuery)(nil),        // 26: query.v1.SeriesLabelsQuery
+	(*SeriesLabelsReport)(nil),       // 27: query.v1.SeriesLabelsReport
+	(*TimeSeriesQuery)(nil),          // 28: query.v1.TimeSeriesQuery
+	(*TimeSeriesReport)(nil),         // 29: query.v1.TimeSeriesReport
+	(*TimeSeriesAnalysisConfig)(nil), // 30: query.v1.TimeSeriesAnalysisConfig
+	(*TimeSeriesAnalysisQuery)(nil),  // 31: query.v1.TimeSeriesAnalysisQuery
+	(*TimeSeriesAnalysisReport)(nil), // 32: query.v1.TimeSeriesAnalysisReport
+	(*TreeQuery)(nil),                // 33: query.v1.TreeQuery
+	(*TreeSymbols)(nil),              // 34: query.v1.TreeSymbols
+	(*TreeReport)(nil),               // 35: query.v1.TreeReport
+	(*ProfilePresenceQuery)(nil),     // 36: query.v1.ProfilePresenceQuery
+	(*ProfilePresenceReport)(nil),    // 37: query.v1.ProfilePresenceReport
+	(*ProfilePresenceEntry)(nil),     // 38: query.v1.ProfilePresenceEntry
+	(*PprofQuery)(nil),               // 39: query.v1.PprofQuery
+	(*PprofReport)(nil),              // 40: query.v1.PprofReport
+	(*HeatmapQuery)(nil),             // 41: query.v1.HeatmapQuery
+	(*AttributeTable)(nil),           // 42: query.v1.AttributeTable
+	(*HeatmapPoint)(nil),             // 43: query.v1.HeatmapPoint
+	(*HeatmapSeries)(nil),            // 44: query.v1.HeatmapSeries
+	(*HeatmapReport)(nil),            // 45: query.v1.HeatmapReport
+	(*Exemplar)(nil),                 // 46: query.v1.Exemplar
+	(*Point)(nil),                    // 47: query.v1.Point
+	(*Series)(nil),                   // 48: query.v1.Series
+	(*TimeSeriesCompactReport)(nil),  // 49: query.v1.TimeSeriesCompactReport
+	(*FunctionsQuery)(nil),           // 50: query.v1.FunctionsQuery
+	(*FunctionTreeQuery)(nil),        // 51: query.v1.FunctionTreeQuery
+	(*FunctionsReport)(nil),          // 52: query.v1.FunctionsReport
+	(*FunctionTreeReport)(nil),       // 53: query.v1.FunctionTreeReport
+	(*v1.BlockMeta)(nil),             // 54: metastore.v1.BlockMeta
+	(*v11.Labels)(nil),               // 55: types.v1.Labels
+	(v11.ExemplarType)(0),            // 56: types.v1.ExemplarType
+	(*v11.Series)(nil),               // 57: types.v1.Series
+	(*v12.TimeSeriesAnomaly)(nil),    // 58: querier.v1.TimeSeriesAnomaly
+	(*v11.StackTraceSelector)(nil),   // 59: types.v1.StackTraceSelector
+	(*v13.Mapping)(nil),              // 60: google.v1.Mapping
+	(*v13.Location)(nil),             // 61: google.v1.Location
+	(*v13.Function)(nil),             // 62: google.v1.Function
+	(*v11.LabelPair)(nil),            // 63: types.v1.LabelPair
+	(v12.HeatmapQueryType)(0),        // 64: querier.v1.HeatmapQueryType
+	(*v11.FunctionTreeOptions)(nil),  // 65: types.v1.FunctionTreeOptions
+	(*v11.FunctionTable)(nil),        // 66: types.v1.FunctionTable
+	(*v11.FunctionTree)(nil),         // 67: types.v1.FunctionTree
 }
 var file_query_v1_query_proto_depIdxs = []int32{
 	10, // 0: query.v1.QueryRequest.query:type_name -> query.v1.Query
-	20, // 1: query.v1.QueryResponse.reports:type_name -> query.v1.Report
+	21, // 1: query.v1.QueryResponse.reports:type_name -> query.v1.Report
 	0,  // 2: query.v1.InvokeOptions.partial_result_cache:type_name -> query.v1.PartialResultCacheMode
 	10, // 3: query.v1.InvokeRequest.query:type_name -> query.v1.Query
 	8,  // 4: query.v1.InvokeRequest.query_plan:type_name -> query.v1.QueryPlan
@@ -4078,84 +4236,84 @@ var file_query_v1_query_proto_depIdxs = []int32{
 	9,  // 6: query.v1.QueryPlan.root:type_name -> query.v1.QueryNode
 	3,  // 7: query.v1.QueryNode.type:type_name -> query.v1.QueryNode.Type
 	9,  // 8: query.v1.QueryNode.children:type_name -> query.v1.QueryNode
-	53, // 9: query.v1.QueryNode.blocks:type_name -> metastore.v1.BlockMeta
+	54, // 9: query.v1.QueryNode.blocks:type_name -> metastore.v1.BlockMeta
 	1,  // 10: query.v1.Query.query_type:type_name -> query.v1.QueryType
-	21, // 11: query.v1.Query.label_names:type_name -> query.v1.LabelNamesQuery
-	23, // 12: query.v1.Query.label_values:type_name -> query.v1.LabelValuesQuery
-	25, // 13: query.v1.Query.series_labels:type_name -> query.v1.SeriesLabelsQuery
-	27, // 14: query.v1.Query.time_series:type_name -> query.v1.TimeSeriesQuery
-	32, // 15: query.v1.Query.tree:type_name -> query.v1.TreeQuery
-	38, // 16: query.v1.Query.pprof:type_name -> query.v1.PprofQuery
-	40, // 17: query.v1.Query.heatmap:type_name -> query.v1.HeatmapQuery
-	27, // 18: query.v1.Query.time_series_compact:type_name -> query.v1.TimeSeriesQuery
-	35, // 19: query.v1.Query.profile_presence:type_name -> query.v1.ProfilePresenceQuery
-	30, // 20: query.v1.Query.time_series_analysis:type_name -> query.v1.TimeSeriesAnalysisQuery
-	49, // 21: query.v1.Query.functions:type_name -> query.v1.FunctionsQuery
-	50, // 22: query.v1.Query.function_tree:type_name -> query.v1.FunctionTreeQuery
-	20, // 23: query.v1.InvokeResponse.reports:type_name -> query.v1.Report
-	16, // 24: query.v1.InvokeResponse.diagnostics:type_name -> query.v1.Diagnostics
+	22, // 11: query.v1.Query.label_names:type_name -> query.v1.LabelNamesQuery
+	24, // 12: query.v1.Query.label_values:type_name -> query.v1.LabelValuesQuery
+	26, // 13: query.v1.Query.series_labels:type_name -> query.v1.SeriesLabelsQuery
+	28, // 14: query.v1.Query.time_series:type_name -> query.v1.TimeSeriesQuery
+	33, // 15: query.v1.Query.tree:type_name -> query.v1.TreeQuery
+	39, // 16: query.v1.Query.pprof:type_name -> query.v1.PprofQuery
+	41, // 17: query.v1.Query.heatmap:type_name -> query.v1.HeatmapQuery
+	28, // 18: query.v1.Query.time_series_compact:type_name -> query.v1.TimeSeriesQuery
+	36, // 19: query.v1.Query.profile_presence:type_name -> query.v1.ProfilePresenceQuery
+	31, // 20: query.v1.Query.time_series_analysis:type_name -> query.v1.TimeSeriesAnalysisQuery
+	50, // 21: query.v1.Query.functions:type_name -> query.v1.FunctionsQuery
+	51, // 22: query.v1.Query.function_tree:type_name -> query.v1.FunctionTreeQuery
+	21, // 23: query.v1.InvokeResponse.reports:type_name -> query.v1.Report
+	17, // 24: query.v1.InvokeResponse.diagnostics:type_name -> query.v1.Diagnostics
 	12, // 25: query.v1.InvokeResponse.partial_result:type_name -> query.v1.PartialResult
 	13, // 26: query.v1.PartialResult.trees:type_name -> query.v1.FunctionStackTree
-	14, // 27: query.v1.PartialResultCacheEntry.key:type_name -> query.v1.PartialResultCacheKey
+	14, // 27: query.v1.PartialResultCacheIndex.key:type_name -> query.v1.PartialResultCacheKey
 	8,  // 28: query.v1.Diagnostics.query_plan:type_name -> query.v1.QueryPlan
-	17, // 29: query.v1.Diagnostics.execution_node:type_name -> query.v1.ExecutionNode
+	18, // 29: query.v1.Diagnostics.execution_node:type_name -> query.v1.ExecutionNode
 	3,  // 30: query.v1.ExecutionNode.type:type_name -> query.v1.QueryNode.Type
-	17, // 31: query.v1.ExecutionNode.children:type_name -> query.v1.ExecutionNode
-	18, // 32: query.v1.ExecutionNode.stats:type_name -> query.v1.ExecutionStats
-	19, // 33: query.v1.ExecutionStats.block_executions:type_name -> query.v1.BlockExecution
+	18, // 31: query.v1.ExecutionNode.children:type_name -> query.v1.ExecutionNode
+	19, // 32: query.v1.ExecutionNode.stats:type_name -> query.v1.ExecutionStats
+	20, // 33: query.v1.ExecutionStats.block_executions:type_name -> query.v1.BlockExecution
 	2,  // 34: query.v1.Report.report_type:type_name -> query.v1.ReportType
-	22, // 35: query.v1.Report.label_names:type_name -> query.v1.LabelNamesReport
-	24, // 36: query.v1.Report.label_values:type_name -> query.v1.LabelValuesReport
-	26, // 37: query.v1.Report.series_labels:type_name -> query.v1.SeriesLabelsReport
-	28, // 38: query.v1.Report.time_series:type_name -> query.v1.TimeSeriesReport
-	34, // 39: query.v1.Report.tree:type_name -> query.v1.TreeReport
-	39, // 40: query.v1.Report.pprof:type_name -> query.v1.PprofReport
-	44, // 41: query.v1.Report.heatmap:type_name -> query.v1.HeatmapReport
-	48, // 42: query.v1.Report.time_series_compact:type_name -> query.v1.TimeSeriesCompactReport
-	36, // 43: query.v1.Report.profile_presence:type_name -> query.v1.ProfilePresenceReport
-	31, // 44: query.v1.Report.time_series_analysis:type_name -> query.v1.TimeSeriesAnalysisReport
-	51, // 45: query.v1.Report.functions:type_name -> query.v1.FunctionsReport
-	52, // 46: query.v1.Report.function_tree:type_name -> query.v1.FunctionTreeReport
-	21, // 47: query.v1.LabelNamesReport.query:type_name -> query.v1.LabelNamesQuery
-	23, // 48: query.v1.LabelValuesReport.query:type_name -> query.v1.LabelValuesQuery
-	25, // 49: query.v1.SeriesLabelsReport.query:type_name -> query.v1.SeriesLabelsQuery
-	54, // 50: query.v1.SeriesLabelsReport.series_labels:type_name -> types.v1.Labels
-	55, // 51: query.v1.TimeSeriesQuery.exemplar_type:type_name -> types.v1.ExemplarType
-	27, // 52: query.v1.TimeSeriesReport.query:type_name -> query.v1.TimeSeriesQuery
-	56, // 53: query.v1.TimeSeriesReport.time_series:type_name -> types.v1.Series
-	29, // 54: query.v1.TimeSeriesAnalysisQuery.config:type_name -> query.v1.TimeSeriesAnalysisConfig
-	30, // 55: query.v1.TimeSeriesAnalysisReport.query:type_name -> query.v1.TimeSeriesAnalysisQuery
-	56, // 56: query.v1.TimeSeriesAnalysisReport.time_series:type_name -> types.v1.Series
-	57, // 57: query.v1.TimeSeriesAnalysisReport.events:type_name -> querier.v1.TimeSeriesAnomaly
-	58, // 58: query.v1.TreeQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
-	59, // 59: query.v1.TreeSymbols.mappings:type_name -> google.v1.Mapping
-	60, // 60: query.v1.TreeSymbols.locations:type_name -> google.v1.Location
-	61, // 61: query.v1.TreeSymbols.functions:type_name -> google.v1.Function
-	32, // 62: query.v1.TreeReport.query:type_name -> query.v1.TreeQuery
-	33, // 63: query.v1.TreeReport.symbols:type_name -> query.v1.TreeSymbols
-	35, // 64: query.v1.ProfilePresenceReport.query:type_name -> query.v1.ProfilePresenceQuery
-	37, // 65: query.v1.ProfilePresenceReport.profiles:type_name -> query.v1.ProfilePresenceEntry
-	62, // 66: query.v1.ProfilePresenceEntry.labels:type_name -> types.v1.LabelPair
-	58, // 67: query.v1.PprofQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
-	38, // 68: query.v1.PprofReport.query:type_name -> query.v1.PprofQuery
-	63, // 69: query.v1.HeatmapQuery.query_type:type_name -> querier.v1.HeatmapQueryType
-	55, // 70: query.v1.HeatmapQuery.exemplar_type:type_name -> types.v1.ExemplarType
-	42, // 71: query.v1.HeatmapSeries.points:type_name -> query.v1.HeatmapPoint
-	40, // 72: query.v1.HeatmapReport.query:type_name -> query.v1.HeatmapQuery
-	43, // 73: query.v1.HeatmapReport.heatmap_series:type_name -> query.v1.HeatmapSeries
-	41, // 74: query.v1.HeatmapReport.attribute_table:type_name -> query.v1.AttributeTable
-	45, // 75: query.v1.Point.exemplars:type_name -> query.v1.Exemplar
-	46, // 76: query.v1.Series.points:type_name -> query.v1.Point
-	27, // 77: query.v1.TimeSeriesCompactReport.query:type_name -> query.v1.TimeSeriesQuery
-	47, // 78: query.v1.TimeSeriesCompactReport.time_series:type_name -> query.v1.Series
-	41, // 79: query.v1.TimeSeriesCompactReport.attribute_table:type_name -> query.v1.AttributeTable
-	58, // 80: query.v1.FunctionsQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
-	58, // 81: query.v1.FunctionTreeQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
-	64, // 82: query.v1.FunctionTreeQuery.options:type_name -> types.v1.FunctionTreeOptions
-	49, // 83: query.v1.FunctionsReport.query:type_name -> query.v1.FunctionsQuery
-	65, // 84: query.v1.FunctionsReport.table:type_name -> types.v1.FunctionTable
-	50, // 85: query.v1.FunctionTreeReport.query:type_name -> query.v1.FunctionTreeQuery
-	66, // 86: query.v1.FunctionTreeReport.tree:type_name -> types.v1.FunctionTree
+	23, // 35: query.v1.Report.label_names:type_name -> query.v1.LabelNamesReport
+	25, // 36: query.v1.Report.label_values:type_name -> query.v1.LabelValuesReport
+	27, // 37: query.v1.Report.series_labels:type_name -> query.v1.SeriesLabelsReport
+	29, // 38: query.v1.Report.time_series:type_name -> query.v1.TimeSeriesReport
+	35, // 39: query.v1.Report.tree:type_name -> query.v1.TreeReport
+	40, // 40: query.v1.Report.pprof:type_name -> query.v1.PprofReport
+	45, // 41: query.v1.Report.heatmap:type_name -> query.v1.HeatmapReport
+	49, // 42: query.v1.Report.time_series_compact:type_name -> query.v1.TimeSeriesCompactReport
+	37, // 43: query.v1.Report.profile_presence:type_name -> query.v1.ProfilePresenceReport
+	32, // 44: query.v1.Report.time_series_analysis:type_name -> query.v1.TimeSeriesAnalysisReport
+	52, // 45: query.v1.Report.functions:type_name -> query.v1.FunctionsReport
+	53, // 46: query.v1.Report.function_tree:type_name -> query.v1.FunctionTreeReport
+	22, // 47: query.v1.LabelNamesReport.query:type_name -> query.v1.LabelNamesQuery
+	24, // 48: query.v1.LabelValuesReport.query:type_name -> query.v1.LabelValuesQuery
+	26, // 49: query.v1.SeriesLabelsReport.query:type_name -> query.v1.SeriesLabelsQuery
+	55, // 50: query.v1.SeriesLabelsReport.series_labels:type_name -> types.v1.Labels
+	56, // 51: query.v1.TimeSeriesQuery.exemplar_type:type_name -> types.v1.ExemplarType
+	28, // 52: query.v1.TimeSeriesReport.query:type_name -> query.v1.TimeSeriesQuery
+	57, // 53: query.v1.TimeSeriesReport.time_series:type_name -> types.v1.Series
+	30, // 54: query.v1.TimeSeriesAnalysisQuery.config:type_name -> query.v1.TimeSeriesAnalysisConfig
+	31, // 55: query.v1.TimeSeriesAnalysisReport.query:type_name -> query.v1.TimeSeriesAnalysisQuery
+	57, // 56: query.v1.TimeSeriesAnalysisReport.time_series:type_name -> types.v1.Series
+	58, // 57: query.v1.TimeSeriesAnalysisReport.events:type_name -> querier.v1.TimeSeriesAnomaly
+	59, // 58: query.v1.TreeQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
+	60, // 59: query.v1.TreeSymbols.mappings:type_name -> google.v1.Mapping
+	61, // 60: query.v1.TreeSymbols.locations:type_name -> google.v1.Location
+	62, // 61: query.v1.TreeSymbols.functions:type_name -> google.v1.Function
+	33, // 62: query.v1.TreeReport.query:type_name -> query.v1.TreeQuery
+	34, // 63: query.v1.TreeReport.symbols:type_name -> query.v1.TreeSymbols
+	36, // 64: query.v1.ProfilePresenceReport.query:type_name -> query.v1.ProfilePresenceQuery
+	38, // 65: query.v1.ProfilePresenceReport.profiles:type_name -> query.v1.ProfilePresenceEntry
+	63, // 66: query.v1.ProfilePresenceEntry.labels:type_name -> types.v1.LabelPair
+	59, // 67: query.v1.PprofQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
+	39, // 68: query.v1.PprofReport.query:type_name -> query.v1.PprofQuery
+	64, // 69: query.v1.HeatmapQuery.query_type:type_name -> querier.v1.HeatmapQueryType
+	56, // 70: query.v1.HeatmapQuery.exemplar_type:type_name -> types.v1.ExemplarType
+	43, // 71: query.v1.HeatmapSeries.points:type_name -> query.v1.HeatmapPoint
+	41, // 72: query.v1.HeatmapReport.query:type_name -> query.v1.HeatmapQuery
+	44, // 73: query.v1.HeatmapReport.heatmap_series:type_name -> query.v1.HeatmapSeries
+	42, // 74: query.v1.HeatmapReport.attribute_table:type_name -> query.v1.AttributeTable
+	46, // 75: query.v1.Point.exemplars:type_name -> query.v1.Exemplar
+	47, // 76: query.v1.Series.points:type_name -> query.v1.Point
+	28, // 77: query.v1.TimeSeriesCompactReport.query:type_name -> query.v1.TimeSeriesQuery
+	48, // 78: query.v1.TimeSeriesCompactReport.time_series:type_name -> query.v1.Series
+	42, // 79: query.v1.TimeSeriesCompactReport.attribute_table:type_name -> query.v1.AttributeTable
+	59, // 80: query.v1.FunctionsQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
+	59, // 81: query.v1.FunctionTreeQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
+	65, // 82: query.v1.FunctionTreeQuery.options:type_name -> types.v1.FunctionTreeOptions
+	50, // 83: query.v1.FunctionsReport.query:type_name -> query.v1.FunctionsQuery
+	66, // 84: query.v1.FunctionsReport.table:type_name -> types.v1.FunctionTable
+	51, // 85: query.v1.FunctionTreeReport.query:type_name -> query.v1.FunctionTreeQuery
+	67, // 86: query.v1.FunctionTreeReport.tree:type_name -> types.v1.FunctionTree
 	4,  // 87: query.v1.QueryFrontendService.Query:input_type -> query.v1.QueryRequest
 	7,  // 88: query.v1.QueryBackendService.Invoke:input_type -> query.v1.InvokeRequest
 	5,  // 89: query.v1.QueryFrontendService.Query:output_type -> query.v1.QueryResponse
@@ -4172,18 +4330,18 @@ func file_query_v1_query_proto_init() {
 	if File_query_v1_query_proto != nil {
 		return
 	}
-	file_query_v1_query_proto_msgTypes[28].OneofWrappers = []any{}
-	file_query_v1_query_proto_msgTypes[30].OneofWrappers = []any{}
-	file_query_v1_query_proto_msgTypes[34].OneofWrappers = []any{}
-	file_query_v1_query_proto_msgTypes[45].OneofWrappers = []any{}
+	file_query_v1_query_proto_msgTypes[29].OneofWrappers = []any{}
+	file_query_v1_query_proto_msgTypes[31].OneofWrappers = []any{}
+	file_query_v1_query_proto_msgTypes[35].OneofWrappers = []any{}
 	file_query_v1_query_proto_msgTypes[46].OneofWrappers = []any{}
+	file_query_v1_query_proto_msgTypes[47].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_query_v1_query_proto_rawDesc), len(file_query_v1_query_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   49,
+			NumMessages:   50,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

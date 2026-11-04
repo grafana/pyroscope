@@ -19,6 +19,8 @@ const (
 
 type ResultCacheOverrides interface {
 	ResultCacheGeneration(tenantID string) uint
+	PartialResultCacheEnabled(tenantID string) bool
+	RejectOlderThan(tenantID string) time.Duration
 }
 
 type resultCache struct {

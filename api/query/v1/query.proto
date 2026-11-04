@@ -159,15 +159,29 @@ message PartialResultCacheKey {
   repeated string profile_id_selector = 6;
   repeated string span_selector = 7;
   repeated string trace_id_selector = 8;
-  repeated string block_ids = 9;
-  // Digest of the block metadata, including the selected datasets.
-  bytes blocks_digest = 10;
 }
 
-message PartialResultCacheEntry {
+message PartialResultCacheIndex {
   PartialResultCacheKey key = 1;
-  // zstd-compressed FunctionStackTree.
-  bytes function_stack_tree = 2;
+  string data_object = 2;
+  repeated fixed64 page_path_hash = 3;
+  repeated uint64 page_offset = 4;
+  uint64 functions_offset = 5;
+  uint64 functions_size = 6;
+  uint64 nodes = 7;
+  uint64 tree_offset = 8;
+  uint64 tree_size = 9;
+  int64 written_at = 10;
+}
+
+message FunctionStackPage {
+  repeated string names = 1;
+  repeated uint32 node_name = 2;
+  repeated uint32 node_children = 3;
+  repeated uint64 node_self = 4;
+  repeated uint64 node_total = 5;
+  repeated uint32 cut_node = 6;
+  repeated uint32 cut_page = 7;
 }
 
 // Diagnostic messages, events, statistics, analytics, etc.

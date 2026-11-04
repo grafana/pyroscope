@@ -37,7 +37,8 @@ type Config struct {
 }
 
 type ResultCacheConfig struct {
-	Storage objstoreclient.Config `yaml:"storage" category:"experimental" doc:"hidden"`
+	Storage        objstoreclient.Config    `yaml:"storage" category:"experimental" doc:"hidden"`
+	PartialResults PartialResultCacheConfig `yaml:"partial_results" category:"experimental"`
 }
 
 func (cfg *ResultCacheConfig) RegisterFlags(f *flag.FlagSet) {
@@ -52,6 +53,7 @@ func (cfg *ResultCacheConfig) RegisterFlags(f *flag.FlagSet) {
 	fieldcategory.AddOverrides(overrides)
 	cfg.Storage.Backend = objstoreclient.None
 	f.Lookup(prefix + "backend").DefValue = objstoreclient.None
+	cfg.PartialResults.RegisterFlags(f)
 }
 
 func (cfg *Config) RegisterFlags(f *flag.FlagSet) {
@@ -68,6 +70,9 @@ func (cfg *Config) Validate() error {
 	}
 	if cfg.AsyncQueryTimeout < 0 {
 		return fmt.Errorf("query-backend.async-query-timeout must not be negative")
+	}
+	if err := cfg.ResultCache.PartialResults.Validate(); err != nil {
+		return err
 	}
 	return cfg.GRPCClientConfig.Validate()
 }
@@ -98,6 +103,7 @@ type QueryBackend struct {
 	hostname      string
 
 	*resultCache
+	partialResults *partialResultCache
 }
 
 func New(
@@ -122,6 +128,10 @@ func New(
 			resultCacheOverrides: resultCacheOverrides,
 		},
 	}
+	q.partialResults = newPartialResultCache(q.resultCache, logger, config.ResultCache.PartialResults, reg)
+	if reader, ok := blockReader.(*BlockReader); ok {
+		reader.partialResults = q.partialResults
+	}
 	q.service = services.NewIdleService(q.starting, q.stopping)
 	return &q, nil
 }
@@ -130,6 +140,7 @@ func (q *QueryBackend) Service() services.Service      { return q.service }
 func (q *QueryBackend) starting(context.Context) error { return nil }
 
 func (q *QueryBackend) stopping(error) error {
+	q.partialResults.shutdown()
 	if q.resultCacheBucket != nil {
 		return q.resultCacheBucket.Close()
 	}
@@ -142,7 +153,16 @@ func (q *QueryBackend) Invoke(
 ) (*queryv1.InvokeResponse, error) {
 	span, ctx := tracing.StartSpanFromContext(ctx, "QueryBackend.Invoke")
 	defer span.Finish()
+	if mode, queryType := q.partialResults.mode(req); mode != partialResultNone {
+		return q.invokePartialResults(ctx, span, req, mode, queryType)
+	}
+	return q.execute(ctx, req)
+}
 
+func (q *QueryBackend) execute(
+	ctx context.Context,
+	req *queryv1.InvokeRequest,
+) (*queryv1.InvokeResponse, error) {
 	collectDiag := req.Options != nil && req.Options.CollectDiagnostics
 	startTime := time.Now()
 
@@ -244,6 +264,10 @@ func (q *QueryBackend) merge(
 	request.QueryPlan = nil
 	m := newAggregator(request)
 	g, ctx := errgroup.WithContext(ctx)
+	var partials *partialResultMerger
+	if request.GetOptions().GetPartialResultCache() == queryv1.PartialResultCacheMode_PARTIAL_RESULT_CACHE_MODE_COLLECT {
+		partials = &partialResultMerger{maxSize: q.partialResults.config.MaxSizeBytes}
+	}
 
 	childExecNodes := make([]*queryv1.ExecutionNode, len(children))
 	var mu sync.Mutex
@@ -290,6 +314,10 @@ func (q *QueryBackend) merge(
 				childUnaccountedNs += remaining
 			}
 			aggregationStart := time.Now()
+			if partials != nil {
+				partials.add(resp.PartialResult)
+				resp.PartialResult = nil
+			}
 			err = m.aggregateResponse(resp, nil)
 			childProcessingNs += time.Since(aggregationStart).Nanoseconds()
 			childTotalNs := childProcessingNs + childBackoffNs + childUnaccountedNs
@@ -320,6 +348,9 @@ func (q *QueryBackend) merge(
 	}
 
 	resp := m.response()
+	if partials != nil {
+		resp.PartialResult = partials.result()
+	}
 	return resp, executionNodes, &queryv1.ExecutionStats{
 		BytesFetched:          totalBytesFetched.Load(),
 		ProcessingDurationNs:  criticalProcessingNs,
