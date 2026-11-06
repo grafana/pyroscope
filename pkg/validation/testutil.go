@@ -24,8 +24,9 @@ type MockLimits struct {
 	DistributorAggregationWindowValue time.Duration
 	DistributorAggregationPeriodValue time.Duration
 
-	RejectOlderThanValue time.Duration
-	RejectNewerThanValue time.Duration
+	RejectOlderThanValue       time.Duration
+	RejectNewerThanValue       time.Duration
+	ResultCacheGenerationValue uint
 
 	MaxProfileSizeBytesValue              int
 	MaxProfileStacktraceSamplesValue      int
@@ -107,6 +108,8 @@ func (m MockLimits) RejectOlderThan(userID string) time.Duration {
 func (m MockLimits) RejectNewerThan(userID string) time.Duration {
 	return m.RejectNewerThanValue
 }
+
+func (m MockLimits) ResultCacheGeneration(string) uint { return m.ResultCacheGenerationValue }
 
 func (m MockLimits) QueryTreeEnabled(s string) bool         { return m.QueryTreeEnabledValue }
 func (m MockLimits) ForceDatasetIndexLookup(s string) bool  { return m.ForceDatasetIndexLookupValue }

@@ -59,7 +59,7 @@ func TestQueryBackend_ReadProcessingIncludesFinalization(t *testing.T) {
 						}}},
 					}, nil
 				}}
-				q, err := New(Config{}, log.NewNopLogger(), nil, nil, handler)
+				q, err := New(Config{}, log.NewNopLogger(), nil, nil, handler, nil, nil)
 				require.NoError(t, err)
 				resp, err := q.Invoke(context.Background(), &queryv1.InvokeRequest{
 					QueryPlan: &queryv1.QueryPlan{Root: &queryv1.QueryNode{Type: queryv1.QueryNode_READ}},
@@ -133,7 +133,7 @@ func TestQueryBackend_NoRetrySignal(t *testing.T) {
 			if tt.merge {
 				backendClient, blockReader = handler, nil
 			}
-			q, err := New(Config{}, log.NewNopLogger(), nil, backendClient, blockReader)
+			q, err := New(Config{}, log.NewNopLogger(), nil, backendClient, blockReader, nil, nil)
 			require.NoError(t, err)
 
 			stream := &testServerStream{}
@@ -162,7 +162,7 @@ func TestQueryBackend_NoRetrySignal_SiblingErrorWins(t *testing.T) {
 			}
 		},
 	}
-	q, err := New(Config{}, log.NewNopLogger(), nil, handler, nil)
+	q, err := New(Config{}, log.NewNopLogger(), nil, handler, nil, nil, nil)
 	require.NoError(t, err)
 
 	stream := &testServerStream{}
@@ -250,7 +250,7 @@ func TestQueryBackend_MergeCriticalPathStats(t *testing.T) {
 					ExecutionNode: &queryv1.ExecutionNode{Stats: stats},
 				}}, nil
 			}}
-			q, err := New(Config{}, log.NewNopLogger(), nil, handler, nil)
+			q, err := New(Config{}, log.NewNopLogger(), nil, handler, nil, nil, nil)
 			require.NoError(t, err)
 			go func() {
 				<-started

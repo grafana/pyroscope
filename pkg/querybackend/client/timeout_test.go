@@ -101,7 +101,7 @@ func TestClient_ChildInheritsQueryDeadline(t *testing.T) {
 		root, err := querybackend.New(querybackend.Config{}, log.NewNopLogger(), nil, timingHandler(func(ctx context.Context, req *queryv1.InvokeRequest) (*queryv1.InvokeResponse, error) {
 			time.Sleep(time.Second)
 			return leafClient.Invoke(ctx, req)
-		}), nil)
+		}), nil, nil, nil)
 		require.NoError(t, err)
 		client := newTestClient(t, root)
 		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)

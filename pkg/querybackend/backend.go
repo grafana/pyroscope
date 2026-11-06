@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -20,8 +21,11 @@ import (
 
 	metastorev1 "github.com/grafana/pyroscope/api/gen/proto/go/metastore/v1"
 	queryv1 "github.com/grafana/pyroscope/api/gen/proto/go/query/v1"
+	"github.com/grafana/pyroscope/v2/pkg/objstore"
+	objstoreclient "github.com/grafana/pyroscope/v2/pkg/objstore/client"
 	"github.com/grafana/pyroscope/v2/pkg/querybackend/internal/pushback"
 	"github.com/grafana/pyroscope/v2/pkg/util"
+	"github.com/grafana/pyroscope/v2/pkg/util/fieldcategory"
 )
 
 type Config struct {
@@ -29,12 +33,32 @@ type Config struct {
 	GRPCClientConfig  grpcclient.Config `yaml:"grpc_client_config" doc:"description=Configures the gRPC client used to communicate with query-backends. backoff_on_ratelimits is ignored: its retries ignore the server's pushback."`
 	ClientTimeout     time.Duration     `yaml:"client_timeout" category:"advanced"`
 	AsyncQueryTimeout time.Duration     `yaml:"async_query_timeout" category:"experimental"`
+	ResultCache       ResultCacheConfig `yaml:"result_cache" category:"experimental" doc:"hidden"`
+}
+
+type ResultCacheConfig struct {
+	Storage objstoreclient.Config `yaml:"storage" category:"experimental" doc:"hidden"`
+}
+
+func (cfg *ResultCacheConfig) RegisterFlags(f *flag.FlagSet) {
+	const prefix = "query-backend.result-cache.storage."
+	cfg.Storage.RegisterFlagsWithPrefix(prefix, f)
+	overrides := map[string]fieldcategory.Category{}
+	f.VisitAll(func(fl *flag.Flag) {
+		if strings.HasPrefix(fl.Name, prefix) {
+			overrides[fl.Name] = fieldcategory.Experimental
+		}
+	})
+	fieldcategory.AddOverrides(overrides)
+	cfg.Storage.Backend = objstoreclient.None
+	f.Lookup(prefix + "backend").DefValue = objstoreclient.None
 }
 
 func (cfg *Config) RegisterFlags(f *flag.FlagSet) {
 	f.StringVar(&cfg.Address, "query-backend.address", "localhost:9095", "")
 	f.DurationVar(&cfg.ClientTimeout, "query-backend.client-timeout", 30*time.Second, "Timeout for synchronous query-backend requests, including retries.")
 	f.DurationVar(&cfg.AsyncQueryTimeout, "query-backend.async-query-timeout", 2*time.Minute, "Timeout for async query-backend requests, including retries. 0 uses query-backend.client-timeout.")
+	cfg.ResultCache.RegisterFlags(f)
 	cfg.GRPCClientConfig.RegisterFlagsWithPrefix("query-backend.grpc-client-config", f)
 }
 
@@ -72,6 +96,8 @@ type QueryBackend struct {
 	backendClient QueryHandler
 	blockReader   QueryHandler
 	hostname      string
+
+	*resultCache
 }
 
 func New(
@@ -80,6 +106,8 @@ func New(
 	reg prometheus.Registerer,
 	backendClient QueryHandler,
 	blockReader QueryHandler,
+	resultCacheBucket objstore.Bucket,
+	resultCacheOverrides ResultCacheOverrides,
 ) (*QueryBackend, error) {
 	hostname, _ := os.Hostname()
 	q := QueryBackend{
@@ -89,6 +117,10 @@ func New(
 		backendClient: backendClient,
 		blockReader:   blockReader,
 		hostname:      hostname,
+		resultCache: &resultCache{
+			resultCacheBucket:    resultCacheBucket,
+			resultCacheOverrides: resultCacheOverrides,
+		},
 	}
 	q.service = services.NewIdleService(q.starting, q.stopping)
 	return &q, nil
@@ -96,7 +128,13 @@ func New(
 
 func (q *QueryBackend) Service() services.Service      { return q.service }
 func (q *QueryBackend) starting(context.Context) error { return nil }
-func (q *QueryBackend) stopping(error) error           { return nil }
+
+func (q *QueryBackend) stopping(error) error {
+	if q.resultCacheBucket != nil {
+		return q.resultCacheBucket.Close()
+	}
+	return nil
+}
 
 func (q *QueryBackend) Invoke(
 	ctx context.Context,
