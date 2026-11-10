@@ -853,6 +853,8 @@ Usage of ./pyroscope:
     	The time after which a metric should be queried from storage and not just ingesters. 0 means all queries are sent to store. If this option is enabled, the time range of the query sent to the store-gateway will be manipulated to ensure the query end is not more recent than 'now - query-store-after'. (default 4h0m0s)
   -querier.query-tree-enabled
     	[experimental] Use the tree-based query path for SelectMergeProfile. Experimental.
+  -querier.query-tree-pgo-enabled
+    	[experimental] Temporary rollout gate for tree-based PGO queries. Enable only after all query backends support PGO trees; requires querier.query-tree-enabled.
   -querier.sanitize-on-merge
     	Whether profiles should be sanitized when merging. (default true)
   -querier.split-queries-by-interval duration

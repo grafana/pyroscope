@@ -5,6 +5,8 @@ import (
 )
 
 type Config struct {
+	// Temporary rollout gate: remove after all query backends support PGO trees.
+	QueryTreePGOEnabled      bool             `yaml:"query_tree_pgo_enabled" json:"query_tree_pgo_enabled" category:"experimental" doc:"hidden"`
 	EnableQueryBackend       bool             `yaml:"enable_query_backend" json:"enable_query_backend" category:"advanced" doc:"hidden"`
 	EnableQueryBackendFrom   QueryBackendFrom `yaml:"enable_query_backend_from" json:"enable_query_backend_from" doc:"hidden"`
 	QueryTreeEnabled         bool             `yaml:"query_tree_enabled" json:"query_tree_enabled" category:"experimental" doc:"hidden"`
@@ -20,6 +22,8 @@ func (o *Config) RegisterFlags(f *flag.FlagSet) {
 		"This parameter specifies the point in time from which data is queried from the new query backend. "+
 			"The value can be an RFC3339 timestamp (2020-10-20T00:00:00Z) or \"auto\" to automatically "+
 			"determine the split point from the tenant's oldest profile time in the metastore.")
+	f.BoolVar(&o.QueryTreePGOEnabled, "querier.query-tree-pgo-enabled", false,
+		"Temporary rollout gate for tree-based PGO queries. Enable only after all query backends support PGO trees; requires querier.query-tree-enabled.")
 	f.BoolVar(&o.QueryTreeEnabled, "querier.query-tree-enabled", false,
 		"Use the tree-based query path for SelectMergeProfile. Experimental.")
 	f.BoolVar(&o.ForceDatasetIndexLookup, "querier.force-dataset-index-lookup", true,

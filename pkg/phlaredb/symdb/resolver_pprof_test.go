@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	googlev1 "github.com/grafana/pyroscope/api/gen/proto/go/google/v1"
+	queryv1 "github.com/grafana/pyroscope/api/gen/proto/go/query/v1"
 	typesv1 "github.com/grafana/pyroscope/api/gen/proto/go/types/v1"
+	"github.com/grafana/pyroscope/v2/pkg/model"
 	v1 "github.com/grafana/pyroscope/v2/pkg/phlaredb/schemas/v1"
 )
 
@@ -360,6 +362,25 @@ func Test_Resolver_pprof_options(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tc.expected, len(p.Sample))
 
+			if r.sts.GetGoPgo() != nil && r.maxNodes <= 0 {
+				tree, _, err := r.LocationRefNameTree()
+				require.NoError(t, err)
+				var count int
+				var total int64
+				tree.IterateStacks(func(_ model.LocationRefName, self int64, _ []model.LocationRefName) {
+					if self > 0 {
+						count++
+						total += self
+					}
+				})
+				assert.Equal(t, len(p.Sample), count)
+				var expectedTotal int64
+				for _, sample := range p.Sample {
+					expectedTotal += sample.Value[0]
+				}
+				assert.Equal(t, expectedTotal, total)
+			}
+
 			var sum int64
 			for _, x := range p.Sample {
 				sum += x.Value[0]
@@ -431,6 +452,27 @@ func Test_Resolver_pprof_GoPGOAggregateCallees_preservesCallerLines(t *testing.T
 		valuesByCallerLine[caller.Line[0].Line] = sample.Value[0]
 	}
 	assert.Equal(t, map[int64]int64{1: 10, 2: 20}, valuesByCallerLine)
+
+	tree, builder, err := r.LocationRefNameTree()
+	require.NoError(t, err)
+	tree.FormatNodeNames(builder.KeepSymbol)
+	var symbols queryv1.TreeSymbols
+	builder.Build(&symbols)
+	treeValuesByCallerLine := make(map[int64]int64)
+	tree.IterateStacks(func(_ model.LocationRefName, self int64, stack []model.LocationRefName) {
+		if self <= 0 {
+			return
+		}
+		leaf := symbols.Locations[stack[0]]
+		require.Equal(t, int64(0), leaf.Line[0].Line)
+		if len(stack) == 1 {
+			assert.Equal(t, int64(3), self)
+			return
+		}
+		caller := symbols.Locations[stack[1]]
+		treeValuesByCallerLine[caller.Line[0].Line] = self
+	})
+	assert.Equal(t, valuesByCallerLine, treeValuesByCallerLine)
 }
 
 // The test examines how strings are copied from the Symbols

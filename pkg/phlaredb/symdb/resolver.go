@@ -3,6 +3,7 @@ package symdb
 import (
 	"context"
 	"runtime"
+	"slices"
 	"sync"
 
 	"github.com/grafana/dskit/tracing"
@@ -270,6 +271,12 @@ func (r *Resolver) LocationRefNameTree() (*model.LocationRefNameTree, ResultBuil
 	var lock sync.Mutex
 	tree := new(model.LocationRefNameTree)
 	err := r.withSymbols(ctx, func(symbols *Symbols, appender *SampleAppender) error {
+		// PGO may append leaf-only location variants. Never mutate reader-owned symbols.
+		if r.sts.GetGoPgo().GetAggregateCallees() {
+			copy := *symbols
+			copy.Locations = slices.Clone(symbols.Locations)
+			symbols = &copy
+		}
 		locMap := make(map[uint32]struct{})
 		lookup := func(locID int32) model.LocationRefName {
 			locMap[uint32(locID)] = struct{}{}

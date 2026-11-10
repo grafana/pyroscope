@@ -649,6 +649,10 @@ func (o *Overrides) ReadPathOverrides(tenantID string) readpath.Config {
 	return o.getOverridesForTenant(tenantID).ReadPathOverrides
 }
 
+func (o *Overrides) QueryTreePGOEnabled(tenantID string) bool {
+	return o.getOverridesForTenant(tenantID).ReadPathOverrides.QueryTreePGOEnabled
+}
+
 func (o *Overrides) QueryTreeEnabled(tenantID string) bool {
 	return o.getOverridesForTenant(tenantID).ReadPathOverrides.QueryTreeEnabled
 }

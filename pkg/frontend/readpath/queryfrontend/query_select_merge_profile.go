@@ -81,13 +81,20 @@ func (q *QueryFrontend) selectMergeStacktracesPprof(
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 
-	// TODO: Remove this path and answer all queries using the tree
-	// PGO queries always use the pprof path, as query tree doesn't support the truncation
 	useQueryTree := false
-	if req.StackTraceSelector.GetGoPgo() == nil {
+	for _, tenantID := range tenantIDs {
+		if q.limits.QueryTreeEnabled(tenantID) {
+			useQueryTree = true
+			break
+		}
+	}
+
+	// Temporary rollout gate: every tenant must opt in for PGO. Remove once
+	// all deployed query backends implement PGO tree transformations.
+	if useQueryTree && req.StackTraceSelector.GetGoPgo() != nil {
 		for _, tenantID := range tenantIDs {
-			if q.limits.QueryTreeEnabled(tenantID) {
-				useQueryTree = true
+			if !q.limits.QueryTreePGOEnabled(tenantID) {
+				useQueryTree = false
 				break
 			}
 		}
