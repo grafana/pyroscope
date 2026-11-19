@@ -33,7 +33,8 @@ type K8sClient interface {
 }
 
 type k8sClient struct {
-	host       string
+	host string
+	// +checklocks:tokenLck
 	token      string
 	tokenLck   sync.RWMutex
 	httpClient *http.Client
