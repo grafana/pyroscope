@@ -48,11 +48,15 @@ type fakeDispatchCall struct {
 // once dispatched (distinct from HasCapacity returning false, which never
 // reaches Dispatch at all).
 type fakeDispatcher struct {
-	mu               sync.Mutex
-	calls            []fakeDispatchCall
+	mu sync.Mutex
+	// +checklocks:mu
+	calls []fakeDispatchCall
+	// +checklocks:mu
 	hasCapacityCalls int
-	atCapacity       bool // when true, HasCapacity reports no spare capacity; default (false) has capacity.
-	onDispatch       func(tenantID, requestID string, spec *querierv1.SelectMergeStacktracesRequest)
+	// +checklocks:mu
+	atCapacity bool // when true, HasCapacity reports no spare capacity; default (false) has capacity.
+	// +checklocksignore: Not concurrently modified
+	onDispatch func(tenantID, requestID string, spec *querierv1.SelectMergeStacktracesRequest)
 }
 
 func (f *fakeDispatcher) HasCapacity(tenantID string) bool {
