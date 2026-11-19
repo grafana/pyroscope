@@ -1113,8 +1113,10 @@ type pendingAggregate struct {
 
 	mu          sync.Mutex
 	reservation *inflight.Reservation
-	reserved    int64
-	released    bool
+	// +checklocks:mu
+	reserved int64
+	// +checklocks:mu
+	released bool
 }
 
 // charge conservatively adds the input size between reconciliations.
