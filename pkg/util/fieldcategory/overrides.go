@@ -35,7 +35,8 @@ func (c Category) String() string {
 // Only categorize fields here when you can't otherwise, since struct tags are less likely to become stale
 var (
 	overridesMu sync.RWMutex
-	overrides   = map[string]Category{}
+	// +checklocks:overridesMu
+	overrides = map[string]Category{}
 )
 
 func AddOverrides(o map[string]Category) {
