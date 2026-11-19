@@ -144,13 +144,17 @@ func (m *mockServers) Close() {
 
 func (m *mockServers) InitWrongLeader() func() {
 	type wrongLeaderState struct {
-		m            sync.Mutex
-		callNo       int
-		leaderIndex  int
+		m sync.Mutex
+		// +checklocks:m
+		callNo int
+		// +checklocks:m
+		leaderIndex int
+		// +checklocks:m
 		leaderCalled int
 	}
-	s := new(wrongLeaderState)
-	s.leaderIndex = -1
+	s := wrongLeaderState{
+		leaderIndex: -1,
+	}
 
 	nServers := len(m.servers)
 	for _, srv := range m.servers {

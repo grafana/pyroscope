@@ -77,7 +77,10 @@ func invoke[R any](ctx context.Context, cl *Client,
 		// A workaround to prevent retries for specific error codes. This needs a larger refactoring later on.
 		switch status.Code(errFromAttempt) {
 		case codes.InvalidArgument:
-			cl.logger.Log("msg", "skip metastore retries", "err", err, "leader", cl.leader)
+			cl.mu.Lock()
+			leader := cl.leader
+			cl.mu.Unlock()
+			cl.logger.Log("msg", "skip metastore retries", "err", err, "leader", leader)
 			err = errFromAttempt
 			return true
 		}
