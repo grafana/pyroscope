@@ -14,10 +14,12 @@ import (
 type MultiTenantAggregator[T any] struct {
 	*services.BasicService
 
-	limits     Limits
+	limits Limits
+	// +checklocksignore: Thread-safe object
 	registerer prometheus.Registerer
 
-	m       sync.RWMutex
+	m sync.RWMutex
+	// +checklocks:m
 	tenants map[tenantKey]*tenantAggregator[T]
 
 	closeOnce sync.Once
@@ -146,17 +148,18 @@ func (m *MultiTenantAggregator[T]) running(ctx context.Context) error {
 }
 
 func (m *MultiTenantAggregator[T]) removeStaleTenants() {
-	stale := make([]*tenantAggregator[T], len(m.tenants)/8)
 	m.m.Lock()
+	stale := make([]*tenantAggregator[T], 0, len(m.tenants)/8)
 	for _, v := range m.tenants {
 		if time.Since(v.lastSeen.Load()) > maxTenantAge {
 			stale = append(stale, v)
+			delete(m.tenants, v.key)
 		}
 	}
 	m.m.Unlock()
+
 	for _, v := range stale {
 		v.aggregator.Stop()
 		v.registerer.Unregister(v.collector)
-		delete(m.tenants, v.key)
 	}
 }

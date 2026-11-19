@@ -245,6 +245,6 @@ func Test_Aggregation_Pruning(t *testing.T) {
 	assert.NoError(t, r2.Wait())
 	// Evict stale aggregates and keys.
 	a.prune(int64(d) + a.now())
-	assert.Zero(t, len(a.aggregates))
+	assert.Zero(t, len(a.aggregates)) // +checklocksignore
 	assert.Zero(t, a.tracker.update(0, 1))
 }
