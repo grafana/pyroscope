@@ -85,7 +85,10 @@ func Test_tryFindGoFile(t *testing.T) {
 				client:   tt.clientMock,
 			}
 			_, err := sut.tryFindGoFile(ctx, tt.attempts)
-			assert.Equal(t, tt.expectedSearchedPaths, (*tt.clientMock).searchedSequence)
+			assert.Equal(t,
+				tt.expectedSearchedPaths,
+				(*tt.clientMock).searchedSequence, // +checklocksignore: searchedSequence is no longer being modified here
+			)
 			assert.Equal(t, tt.expectedError, err)
 		})
 	}

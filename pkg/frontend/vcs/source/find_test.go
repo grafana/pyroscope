@@ -51,8 +51,10 @@ func (f *mockFileResponse) url() string {
 }
 
 type mockVCSClient struct {
-	mtx              sync.Mutex
-	files            map[client.FileRequest]client.File
+	mtx sync.Mutex
+	// +checklocks:mtx
+	files map[client.FileRequest]client.File
+	// +checklocks:mtx
 	searchedSequence []string
 }
 
