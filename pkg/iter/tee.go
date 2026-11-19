@@ -57,13 +57,19 @@ func newTee[T any](iter Iterator[T], n, bufSize int) []Iterator[T] {
 }
 
 type sharedIterator[T any] struct {
+	// +checklocks:m
 	s int64
+	// +checklocks:m
 	i Iterator[T]
+	// +checklocks:m
 	e error
+	// +checklocks:m
 	t []int64
-	m sync.RWMutex
+	// +checklocks:m
 	v []T
+	// +checklocks:m
 	w int64
+	m sync.RWMutex
 }
 
 func (s *sharedIterator[T]) next(n int) bool {
@@ -102,6 +108,7 @@ func (s *sharedIterator[T]) next(n int) bool {
 	return false
 }
 
+// +checklocks:s.m
 func (s *sharedIterator[T]) clean() {
 	lo := int64(-1)
 	for _, v := range s.t {
