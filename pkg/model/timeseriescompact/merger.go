@@ -14,9 +14,11 @@ import (
 
 // Merger merges time series reports in compact format.
 type Merger struct {
-	mu       sync.Mutex
+	mu sync.Mutex
+	// +checklocksignore: Thread safe object
 	atMerger *attributetable.Merger
-	series   map[string]*compactSeries
+	// +checklocks:mu
+	series map[string]*compactSeries
 }
 
 type compactSeries struct {
@@ -43,37 +45,7 @@ func (m *Merger) MergeReport(r *queryv1.TimeSeriesCompactReport) {
 	}
 
 	m.atMerger.Merge(r.AttributeTable, func(remap *attributetable.Remapper) {
-		for _, s := range r.TimeSeries {
-			refs := remap.Refs(s.AttributeRefs)
-			key := seriesKey(refs)
-
-			existing, ok := m.series[key]
-			if !ok {
-				existing = &compactSeries{key: key, refs: refs}
-				m.series[key] = existing
-			}
-
-			existing.points = slices.Grow(existing.points, len(s.Points))
-			for _, p := range s.Points {
-				pt := &queryv1.Point{Timestamp: p.Timestamp, Value: p.Value}
-				if len(p.AnnotationRefs) > 0 {
-					pt.AnnotationRefs = remap.Refs(p.AnnotationRefs)
-				}
-				if len(p.Exemplars) > 0 {
-					pt.Exemplars = make([]*queryv1.Exemplar, len(p.Exemplars))
-					for i, ex := range p.Exemplars {
-						pt.Exemplars[i] = &queryv1.Exemplar{
-							Timestamp:     ex.Timestamp,
-							ProfileId:     ex.ProfileId,
-							SpanId:        ex.SpanId,
-							Value:         ex.Value,
-							AttributeRefs: remap.Refs(ex.AttributeRefs),
-						}
-					}
-				}
-				existing.points = append(existing.points, pt)
-			}
-		}
+		m.mergeInto(remap, r) // +checklocksignore: We already acquired the lock before this callback.
 	})
 }
 
@@ -111,6 +83,41 @@ func (m *Merger) BuildAttributeTable() *queryv1.AttributeTable {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.atMerger.BuildAttributeTable(nil)
+}
+
+// +checklocks:m.mu
+func (m *Merger) mergeInto(remap *attributetable.Remapper, r *queryv1.TimeSeriesCompactReport) {
+	for _, s := range r.TimeSeries {
+		refs := remap.Refs(s.AttributeRefs)
+		key := seriesKey(refs)
+
+		existing, ok := m.series[key]
+		if !ok {
+			existing = &compactSeries{key: key, refs: refs}
+			m.series[key] = existing
+		}
+
+		existing.points = slices.Grow(existing.points, len(s.Points))
+		for _, p := range s.Points {
+			pt := &queryv1.Point{Timestamp: p.Timestamp, Value: p.Value}
+			if len(p.AnnotationRefs) > 0 {
+				pt.AnnotationRefs = remap.Refs(p.AnnotationRefs)
+			}
+			if len(p.Exemplars) > 0 {
+				pt.Exemplars = make([]*queryv1.Exemplar, len(p.Exemplars))
+				for i, ex := range p.Exemplars {
+					pt.Exemplars[i] = &queryv1.Exemplar{
+						Timestamp:     ex.Timestamp,
+						ProfileId:     ex.ProfileId,
+						SpanId:        ex.SpanId,
+						Value:         ex.Value,
+						AttributeRefs: remap.Refs(ex.AttributeRefs),
+					}
+				}
+			}
+			existing.points = append(existing.points, pt)
+		}
+	}
 }
 
 func seriesKey(refs []int64) string {
