@@ -17,16 +17,20 @@ import (
 // The registry is only used on the leader node where Propose() is called. Followers will
 // not have contexts available and will use context.Background() instead.
 type ContextRegistry struct {
-	mu      sync.RWMutex
+	mu sync.RWMutex
+	// +checklocks:mu
 	entries map[string]*contextEntry
 	// cleanupInterval determines how often we scan for expired entries
+	// +checklocksignore: Read only config value
 	cleanupInterval time.Duration
 	// entryTTL is the maximum age of an entry before it's considered expired
+	// +checklocksignore: Read only config value
 	entryTTL time.Duration
 	stop     chan struct{}
 	done     chan struct{}
 
 	// sizeMetric tracks the number of entries in the registry
+	// +checklocksignore: Thread safe object
 	sizeMetric prometheus.Gauge
 }
 
