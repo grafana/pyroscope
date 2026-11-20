@@ -11,6 +11,7 @@ import (
 )
 
 // bufferPool is a pool of bytes.Buffers.
+// +checklocksignore: Thread safe object
 var bufferPool = sync.Pool{
 	New: func() interface{} {
 		buf := make([]byte, 0, 32*1024)
@@ -22,9 +23,11 @@ type optimizedReaderAt struct {
 	phlareobjstore.ReaderAtCloser
 	meta block.File
 
+	footerLock sync.RWMutex
+	// +checklocks:footerLock
 	footerCache *[]byte
-	footerLock  sync.RWMutex
-	footerLen   uint64
+	// +checklocksignore: Read only field
+	footerLen uint64
 }
 
 // NewOptimizedReader returns a reader that optimizes the reading of the parquet file.
@@ -76,6 +79,7 @@ func NewOptimizedReader(r phlareobjstore.ReaderAtCloser, meta block.File) phlare
 const magic = "PAR1"
 
 // note cache needs to be held to call this method
+// +checklocksread:r.footerLock
 func (r *optimizedReaderAt) serveFromCache(p []byte, off int64) (int, error) {
 	if r.footerCache == nil {
 		return 0, errors.New("footerCache is nil")
