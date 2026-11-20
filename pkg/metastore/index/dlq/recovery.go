@@ -41,9 +41,11 @@ type Recovery struct {
 	bucket    objstore.Bucket
 	metrics   *metrics
 
+	// +checklocks:m
 	started bool
-	cancel  func()
-	m       sync.Mutex
+	// +checklocks:m
+	cancel func()
+	m      sync.Mutex
 }
 
 func NewRecovery(logger log.Logger, config Config, metastore Metastore, bucket objstore.Bucket, reg prometheus.Registerer) *Recovery {
