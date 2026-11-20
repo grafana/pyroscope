@@ -490,7 +490,8 @@ type mockScheduler struct {
 
 	replyFunc func(f *Frontend, msg *schedulerpb.FrontendToScheduler) *schedulerpb.SchedulerToFrontend
 
-	mu           sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	frontendAddr map[string]int
 	msgs         []*schedulerpb.FrontendToScheduler
 

@@ -408,7 +408,8 @@ func (f *Frontend) CheckReady(_ context.Context) error {
 }
 
 type requestsInProgress struct {
-	mu       sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	requests map[uint64]*frontendRequest
 }
 
