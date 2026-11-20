@@ -247,6 +247,7 @@ func Test_rowRangesIter(t *testing.T) {
 	}
 }
 
+// +checklocksignore: Synchronous test
 func TestProfileIndex_Add_OutOfOrder(t *testing.T) {
 	head := newTestHead(t)
 	ctx := context.Background()

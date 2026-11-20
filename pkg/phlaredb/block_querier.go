@@ -313,6 +313,7 @@ type singleBlockQuerier struct {
 
 	queries  sync.WaitGroup
 	openLock sync.Mutex
+	// +checklocks:openLock
 	opened   bool
 	index    *index.Reader
 	profiles map[profileTableKey]*parquetReader[*schemav1.ProfilePersister]

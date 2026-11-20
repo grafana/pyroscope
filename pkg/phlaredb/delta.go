@@ -22,6 +22,7 @@ const (
 type deltaProfiles struct {
 	mtx sync.Mutex
 	// todo cleanup sample profiles that are not used anymore using a cleanup goroutine.
+	// +checklocks:mtx
 	highestSamples map[model.Fingerprint]map[uint32]uint64
 }
 
