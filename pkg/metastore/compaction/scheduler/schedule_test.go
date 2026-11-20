@@ -15,6 +15,7 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/test/mocks/mockscheduler"
 )
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_Update_LeaseRenewal(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -75,6 +76,7 @@ func TestSchedule_Update_LeaseRenewal(t *testing.T) {
 	}))
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_Update_JobCompleted(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -115,6 +117,7 @@ func TestSchedule_Update_JobCompleted(t *testing.T) {
 	}))
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_Assign(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -162,6 +165,7 @@ func TestSchedule_Assign(t *testing.T) {
 	})
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_ReAssign(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -223,6 +227,7 @@ func TestSchedule_ReAssign(t *testing.T) {
 	})
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_UpdateAssign(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -385,6 +390,7 @@ func TestSchedule_QueueSizeLimit(t *testing.T) {
 	})
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_AddRejectsExistingJob(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -413,6 +419,7 @@ func TestSchedule_AddRejectsExistingJob(t *testing.T) {
 // Eviction only trims the queue down to MaxQueueSize; it never frees a slot
 // for AddJob within the same schedule. Callers must not rely on an
 // evict-then-add retry to make room.
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_EvictDoesNotMakeRoomForAdd(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -442,6 +449,7 @@ func TestSchedule_EvictDoesNotMakeRoomForAdd(t *testing.T) {
 	})
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_AssignEvict(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -488,6 +496,7 @@ func TestSchedule_AssignEvict(t *testing.T) {
 	})
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_Evict(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -518,6 +527,7 @@ func TestSchedule_Evict(t *testing.T) {
 	})
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_NoEvict(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{
@@ -548,6 +558,7 @@ func TestSchedule_NoEvict(t *testing.T) {
 	})
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestSchedule_NoEvictNoQueueSizeLimit(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	config := Config{

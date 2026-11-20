@@ -74,6 +74,7 @@ type globalQueueStats struct {
 	batchesPerLevel []atomic.Int32
 }
 
+// +checklocks:p.scheduler.mu
 func newGlobalQueueStats(numLevels int) *globalQueueStats {
 	return &globalQueueStats{
 		blocksPerLevel:  make([]atomic.Int32, numLevels),

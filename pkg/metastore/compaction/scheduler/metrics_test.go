@@ -21,6 +21,7 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/test"
 )
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestCollectorRegistration(t *testing.T) {
 	reg := prometheus.NewRegistry()
 	config := Config{
@@ -39,6 +40,7 @@ func TestCollectorRegistration(t *testing.T) {
 	}
 }
 
+// +checklocksignore: Scheduler.queue is not concurrent here
 func TestCollectorCollect(t *testing.T) {
 	reg := prometheus.NewRegistry()
 	config := Config{

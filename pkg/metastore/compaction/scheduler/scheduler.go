@@ -56,10 +56,12 @@ func (c *Config) RegisterFlagsWithPrefix(prefix string, f *flag.FlagSet) {
 
 type Scheduler struct {
 	config Config
-	store  JobStore
+	// +checklocksignore: Thread safe object
+	store JobStore
 	// Although the job queue is only accessed synchronously,
 	// the mutex is needed to collect stats.
-	mu    sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	queue *schedulerQueue
 }
 
