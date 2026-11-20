@@ -508,7 +508,8 @@ type IgnoreDeletionMarkFilter struct {
 	concurrency int
 	bkt         objstore.BucketReader
 
-	mtx             sync.Mutex
+	mtx sync.Mutex
+	// +checklocks:mtx
 	deletionMarkMap map[ulid.ULID]*DeletionMark
 }
 
