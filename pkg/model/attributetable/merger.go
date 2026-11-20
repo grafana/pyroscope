@@ -10,7 +10,8 @@ import (
 
 // Merger provides generic merging functionality for series with attribute tables.
 type Merger struct {
-	mu    sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	table *Table
 }
 
