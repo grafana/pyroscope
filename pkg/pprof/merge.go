@@ -28,14 +28,21 @@ import (
 type ProfileMerge struct {
 	mu sync.Mutex
 
+	// +checklocks:mu
 	profile *profilev1.Profile
-	tmp     []uint32
+	// +checklocks:mu
+	tmp []uint32
 
-	stringTable   RewriteTable[string, string, string]
+	// +checklocks:mu
+	stringTable RewriteTable[string, string, string]
+	// +checklocks:mu
 	functionTable RewriteTable[FunctionKey, *profilev1.Function, *profilev1.Function]
-	mappingTable  RewriteTable[MappingKey, *profilev1.Mapping, *profilev1.Mapping]
+	// +checklocks:mu
+	mappingTable RewriteTable[MappingKey, *profilev1.Mapping, *profilev1.Mapping]
+	// +checklocks:mu
 	locationTable RewriteTable[LocationKey, *profilev1.Location, *profilev1.Location]
-	sampleTable   RewriteTable[SampleKey, *profilev1.Sample, *profilev1.Sample]
+	// +checklocks:mu
+	sampleTable RewriteTable[SampleKey, *profilev1.Sample, *profilev1.Sample]
 }
 
 // Merge adds p to the profile merge, cloning new objects.
@@ -109,6 +116,9 @@ func (m *ProfileMerge) MergeBytes(b []byte, sanitize bool) error {
 }
 
 func (m *ProfileMerge) Profile() *profilev1.Profile {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	if m.profile == nil {
 		return &profilev1.Profile{
 			SampleType:  []*profilev1.ValueType{new(profilev1.ValueType)},
@@ -133,6 +143,7 @@ func (m *ProfileMerge) Profile() *profilev1.Profile {
 	return m.profile
 }
 
+// +checklocks:m.mu
 func (m *ProfileMerge) init(x *profilev1.Profile) {
 	factor := 2
 	m.stringTable = NewRewriteTable(
