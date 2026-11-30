@@ -378,6 +378,8 @@ func TestSegmentTenantDatasetIndexes(t *testing.T) {
 		tenantName := meta.StringTable[ds.Tenant]
 		switch block.DatasetFormat(ds.Format) {
 		case block.DatasetFormat0:
+			require.Len(t, ds.TableOfContents, 6)
+			require.Equal(t, ds.TableOfContents[0]+ds.Size, ds.TableOfContents[3], "legacy readers need the dataset end as the symbols boundary")
 			realByTenant[tenantName] = append(realByTenant[tenantName], i)
 		case block.DatasetFormat1:
 			require.Nil(t, indexByTenant[tenantName], "more than one Format1 dataset for tenant %s", tenantName)

@@ -29,11 +29,24 @@ func (b *rangeCountingBucket) GetRange(ctx context.Context, name string, off, le
 }
 
 func TestSectionSizesWithTailMetadata(t *testing.T) {
-	for _, toc := range [][]uint64{{100, 300, 500}, {100, 300, 500, 80}, {100, 300, 500, 80, 50}} {
+	for _, toc := range [][]uint64{{100, 300, 500}, {100, 300, 500, 1100}, {100, 300, 500, 1100, 80, 50}} {
 		ds := &Dataset{meta: &metastorev1.Dataset{TableOfContents: toc, Size: 1000}}
 		require.Equal(t, int64(200), ds.sectionSize(SectionProfiles))
 		require.Equal(t, int64(200), ds.sectionSize(SectionTSDB))
 		require.Equal(t, int64(600), ds.sectionSize(SectionSymbols))
+		// Reproduce the pre-extension reader verbatim: it uses the next TOC
+		// entry as the boundary unless this is the final entry. The explicit
+		// dataset-end entry must keep all three section sizes unchanged.
+		for idx, section := range []Section{SectionProfiles, SectionTSDB, SectionSymbols} {
+			off := toc[idx]
+			var next uint64
+			if idx == len(toc)-1 {
+				next = toc[0] + ds.meta.Size
+			} else {
+				next = toc[idx+1]
+			}
+			require.Equal(t, ds.sectionSize(section), int64(next-off), "legacy reader section %d, TOC %v", idx, toc)
+		}
 		require.Equal(t, DatasetWeight{ProfilesBytes: 200, TSDBBytes: 200, SymbolsBytes: 600}, WeightOf(ds.meta))
 	}
 	ds := &Dataset{meta: &metastorev1.Dataset{Format: uint32(DatasetFormat1), TableOfContents: []uint64{100}, Size: 1000}}
@@ -52,7 +65,7 @@ func TestExactSymbolsTableOfContents(t *testing.T) {
 	require.NoError(t, bucket.Upload(ctx, "symbols", bytes.NewReader(payload)))
 	counter := &rangeCountingBucket{Bucket: bucket}
 	ds := &Dataset{
-		meta: &metastorev1.Dataset{TableOfContents: []uint64{17, 17, 17, 0, indexOffset}, Size: uint64(len(data))},
+		meta: &metastorev1.Dataset{TableOfContents: []uint64{17, 17, 17, uint64(len(payload)), 0, indexOffset}, Size: uint64(len(data))},
 		obj:  &Object{storage: objstore.NewBucket(counter), path: "symbols"},
 	}
 	require.NoError(t, openSymbols(ctx, ds))
@@ -73,7 +86,7 @@ func TestExactParquetFooter(t *testing.T) {
 	require.NoError(t, bucket.Upload(ctx, "profiles", bytes.NewReader(payload)))
 	counter := &rangeCountingBucket{Bucket: bucket}
 	ds := &Dataset{
-		meta: &metastorev1.Dataset{TableOfContents: []uint64{23, uint64(len(payload)), uint64(len(payload)), size, 0}, Size: uint64(data.Len())},
+		meta: &metastorev1.Dataset{TableOfContents: []uint64{23, uint64(len(payload)), uint64(len(payload)), uint64(len(payload)), size, 0}, Size: uint64(data.Len())},
 		obj:  &Object{storage: objstore.NewBucket(counter), path: "profiles"},
 	}
 	require.NoError(t, openProfileTable(ctx, ds))

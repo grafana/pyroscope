@@ -403,7 +403,7 @@ func concatSegmentHead(f *datasetFlush, w *writerOffset, s *metadata.StringTable
 
 	ptypes := f.flushed.Meta.ProfileTypeNames
 
-	offsets := []uint64{0, 0, 0, f.flushed.ProfilesFooterSize, f.flushed.SymbolsIndexOffset}
+	offsets := []uint64{0, 0, 0, 0, f.flushed.ProfilesFooterSize, f.flushed.SymbolsIndexOffset}
 
 	offsets[0] = uint64(w.offset)
 	_, _ = w.Write(f.flushed.Profiles)
@@ -413,6 +413,7 @@ func concatSegmentHead(f *datasetFlush, w *writerOffset, s *metadata.StringTable
 
 	offsets[2] = uint64(w.offset)
 	_, _ = w.Write(f.flushed.Symbols)
+	offsets[3] = uint64(w.offset)
 
 	tenantServiceSize := w.offset - tenantServiceOffset
 
@@ -425,8 +426,9 @@ func concatSegmentHead(f *datasetFlush, w *writerOffset, s *metadata.StringTable
 		//  - 0: profiles.parquet
 		//  - 1: index.tsdb
 		//  - 2: symbols.symdb
-		//  - 3: complete Parquet tail size
-		//  - 4: section-relative SymDB index offset
+		//  - 3: absolute dataset end (keeps legacy section-size calculations valid)
+		//  - 4: complete Parquet tail size
+		//  - 5: section-relative SymDB index offset
 		TableOfContents: offsets,
 		Labels:          nil,
 	}

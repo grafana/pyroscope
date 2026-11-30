@@ -8,7 +8,7 @@ import (
 )
 
 func TestQueryPreservesExactSectionMetadata(t *testing.T) {
-	for _, toc := range [][]uint64{{0, 1000, 2000}, {0, 1000, 2000, 456, 123}} {
+	for _, toc := range [][]uint64{{0, 1000, 2000}, {0, 1000, 2000, 3000, 456, 123}} {
 		original := &metastorev1.Dataset{TableOfContents: toc}
 		data, err := original.MarshalVT()
 		require.NoError(t, err)

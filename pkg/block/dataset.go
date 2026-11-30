@@ -80,8 +80,8 @@ func (w DatasetWeight) Total() uint64 {
 
 // Optional Format0 table-of-contents entries following the three section offsets.
 const (
-	tocProfilesFooterSize = 3
-	tocSymbolsIndexOffset = 4
+	tocProfilesFooterSize = 4
+	tocSymbolsIndexOffset = 5
 )
 
 type sectionDesc struct {

@@ -186,11 +186,13 @@ type Dataset struct {
 	//   - 2: symbols.symdb
 	//
 	// Optional trailing entries (absent in legacy datasets):
-	//   - 3: exact Parquet tail byte length, including column indexes, offset
+	//   - 3: absolute dataset end (entry 0 + size), so legacy readers still
+	//     calculate the correct symbols section size
+	//   - 4: exact Parquet tail byte length, including column indexes, offset
 	//     indexes, metadata, and the 8-byte trailer (zero means unavailable)
-	//   - 4: SymDB index offset relative to the symbols section
+	//   - 5: SymDB index offset relative to the symbols section
 	//
-	// These trailing entries are not section boundaries.
+	// Entries 4 and 5 are not section boundaries.
 	//
 	// Format 1 corresponds to the tenant-wide index:
 	//   - 0: index.tsdb (dataset index)

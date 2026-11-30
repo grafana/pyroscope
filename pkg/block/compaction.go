@@ -417,7 +417,7 @@ func (m *datasetCompaction) append(s *Dataset) {
 
 func (m *datasetCompaction) compact(ctx context.Context, w *Writer) (err error) {
 	off := w.Offset()
-	m.meta.TableOfContents = make([]uint64, 0, 5)
+	m.meta.TableOfContents = make([]uint64, 0, 6)
 	m.meta.TableOfContents = append(m.meta.TableOfContents, w.Offset())
 
 	if err = m.open(ctx, w); err != nil {
@@ -451,7 +451,7 @@ func (m *datasetCompaction) compact(ctx context.Context, w *Writer) (err error) 
 	if err != nil {
 		return err
 	}
-	m.meta.TableOfContents = append(m.meta.TableOfContents, profilesFooterSize, symbolsIndexOffset)
+	m.meta.TableOfContents = append(m.meta.TableOfContents, w.Offset(), profilesFooterSize, symbolsIndexOffset)
 	m.meta.Size = w.Offset() - off
 	m.meta.Labels = m.labels.Build()
 	return nil
