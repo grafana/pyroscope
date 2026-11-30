@@ -190,7 +190,7 @@ func TestExemplarBuilder_SharedLabelSetPreservedAcrossGroups(t *testing.T) {
 		{Name: "pod", Value: "pod-1"},
 	}
 	subset := phlaremodel.Labels{
-		{Name: "env", Value: "prod"},
+		{Name: "pod", Value: "pod-1"},
 	}
 	disjoint := phlaremodel.Labels{
 		{Name: "region", Value: "us-east"},
