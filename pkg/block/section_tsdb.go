@@ -16,24 +16,25 @@ func openDatasetIndex(ctx context.Context, s *Dataset) error {
 func openTSDB(ctx context.Context, s *Dataset) (err error) {
 	offset := s.sectionOffset(SectionTSDB)
 	size := s.sectionSize(SectionTSDB)
-	s.tsdb = new(tsdbBuffer)
+	tsdb := new(tsdbBuffer)
 	defer func() {
 		if err != nil {
-			_ = s.tsdb.Close()
+			_ = tsdb.Close()
 		}
 	}()
 	if buf := s.inMemoryBuffer(); buf != nil {
 		offset -= int64(s.offset())
-		s.tsdb.index, err = index.NewReader(index.RealByteSlice(buf[offset : offset+size]))
+		tsdb.index, err = index.NewReader(index.RealByteSlice(buf[offset : offset+size]))
 	} else {
-		s.tsdb.buf = bufferpool.GetBuffer(int(size))
-		if err = objstore.ReadRange(ctx, s.tsdb.buf, s.obj.path, s.obj.storage, offset, size); err == nil {
-			s.tsdb.index, err = index.NewReader(index.RealByteSlice(s.tsdb.buf.B))
+		tsdb.buf = bufferpool.GetBuffer(int(size))
+		if err = objstore.ReadRange(ctx, tsdb.buf, s.obj.path, s.obj.storage, offset, size); err == nil {
+			tsdb.index, err = index.NewReader(index.RealByteSlice(tsdb.buf.B))
 		}
 	}
 	if err != nil {
 		return fmt.Errorf("opening tsdb: %w", err)
 	}
+	s.tsdb = tsdb
 	return nil
 }
 
