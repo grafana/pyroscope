@@ -113,28 +113,28 @@ Use a custom namespace so that you don't have to overwrite the default namespace
 
    ```bash
    kubectl -n pyroscope-test get pods
-   NAME                                       READY   STATUS    RESTARTS   AGE
-   pyroscope-ad-hoc-profiles-7d75b4f9dc-xwpsw   1/1     Running   0          3m23s
-   pyroscope-admin-7c474947c-2p5cc              1/1     Running   0          3m23s
-   pyroscope-alloy-0                            1/1     Running   0          3m23s
-   pyroscope-compaction-worker-0                1/1     Running   0          5s
-   pyroscope-compaction-worker-1                1/1     Running   0          37s
-   pyroscope-compaction-worker-2                1/1     Running   0          69s
-   pyroscope-distributor-7c474947c-2p5cc        1/1     Running   0          3m23s
-   pyroscope-distributor-7c474947c-xbszv        1/1     Running   0          3m23s
+   NAME                                         READY   STATUS    RESTARTS   AGE
+   pyroscope-ad-hoc-profiles-5f85bdbbd5-ftnfp   1/1     Running   0          3m23s
+   pyroscope-admin-6d9c7b8f4c-x2l8q             1/1     Running   0          3m23s
+   pyroscope-alloy-0                            2/2     Running   0          3m23s
+   pyroscope-compaction-worker-0                1/1     Running   0          3m23s
+   pyroscope-compaction-worker-1                1/1     Running   0          3m23s
+   pyroscope-compaction-worker-2                1/1     Running   0          3m23s
+   pyroscope-distributor-6bdb598969-2slkq       1/1     Running   0          3m23s
+   pyroscope-distributor-6bdb598969-rw7pt       1/1     Running   0          3m23s
    pyroscope-metastore-0                        1/1     Running   0          3m23s
    pyroscope-metastore-1                        1/1     Running   0          3m23s
    pyroscope-metastore-2                        1/1     Running   0          3m23s
    pyroscope-minio-0                            1/1     Running   0          3m23s
-   pyroscope-query-backend-66bf58dfcc-89gb8     1/1     Running   0          3m23s
-   pyroscope-query-backend-66bf58dfcc-p7lnc     1/1     Running   0          3m23s
-   pyroscope-query-backend-66bf58dfcc-zbggm     1/1     Running   0          3m23s
-   pyroscope-query-frontend-66bf58dfcc-89gb8    1/1     Running   0          3m23s
-   pyroscope-query-frontend-66bf58dfcc-p7lnc    1/1     Running   0          3m23s
+   pyroscope-query-backend-7c9d8f6b5d-4kx2m     1/1     Running   0          3m23s
+   pyroscope-query-backend-7c9d8f6b5d-9qwzt     1/1     Running   0          3m23s
+   pyroscope-query-backend-7c9d8f6b5d-tz7lp     1/1     Running   0          3m23s
+   pyroscope-query-frontend-56bd8f57d7-pv9pk    1/1     Running   0          3m23s
+   pyroscope-query-frontend-56bd8f57d7-zgmqs    1/1     Running   0          3m23s
    pyroscope-segment-writer-0                   1/1     Running   0          3m23s
    pyroscope-segment-writer-1                   1/1     Running   0          3m23s
    pyroscope-segment-writer-2                   1/1     Running   0          3m23s
-   pyroscope-tenant-settings-7d75b4f9dc-xwpsw   1/1     Running   0          3m23s
+   pyroscope-tenant-settings-5978dc9ccf-nj8hq   1/1     Running   0          3m23s
    ```
 
    In single-binary mode, you should see `pyroscope-0` and `pyroscope-alloy-0`.
@@ -147,12 +147,12 @@ Set additional Pyroscope command-line arguments in `pyroscope.extraArgs` in your
 Keep `extraArgs` and `resources` at the same indentation level under `pyroscope`.
 The `resources` field only configures container resource requests and limits; arguments nested inside it are not added to the container command.
 
-For example, for a deployment using v1 storage, save the following as `values.yaml` to set the maximum block duration to 30 minutes:
+For example, save the following as `values.yaml` to set the segment writer upload timeout to 5 seconds:
 
 ```yaml
 pyroscope:
   extraArgs:
-    pyroscopedb.max-block-duration: 30m
+    segment-writer.upload-timeout: 5s
   resources:
     requests:
       cpu: 1
@@ -162,12 +162,11 @@ pyroscope:
       memory: 6Gi
 ```
 
-The `pyroscopedb.max-block-duration` option applies to the v1 ingester, not v2 segment writers.
-Before deploying, render the chart and verify that the Pyroscope container's `args` include `-pyroscopedb.max-block-duration=30m`:
+Before deploying, render the chart and verify that the Pyroscope container's `args` include `-segment-writer.upload-timeout=5s`:
 
 ```bash
 helm template pyroscope grafana/pyroscope --values values.yaml \
-  | grep -F -- '-pyroscopedb.max-block-duration=30m'
+  | grep -F -- '-segment-writer.upload-timeout=5s'
 ```
 
 ## Query profiles in Grafana
