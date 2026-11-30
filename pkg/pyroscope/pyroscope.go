@@ -117,6 +117,9 @@ type Config struct {
 
 	ConfigFile      string `yaml:"-"`
 	ConfigExpandEnv bool   `yaml:"-"`
+	// ConfigFileHash is the hex encoded sha256 of the config file, set when the
+	// file is loaded, and exposed as pyroscope_config_hash.
+	ConfigFileHash string `yaml:"-"`
 
 	DebugInfo debuginfo.Config    `yaml:"-"`
 	SetFlags  map[string]struct{} `yaml:"-"`

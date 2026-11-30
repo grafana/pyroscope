@@ -25,6 +25,14 @@ type SetFlagRecorder interface {
 	RecordSetFlag(name string)
 }
 
+// ConfigFileHashSetter is implemented by configs that keep the hash of the
+// config file they were loaded from. The YAML source sets it with the hex
+// encoded sha256 of the file, as read from disk, before any environment
+// variable expansion.
+type ConfigFileHashSetter interface {
+	SetConfigFileHash(hash string)
+}
+
 var (
 	ErrNotPointer = errors.New("dst is not a pointer")
 )
