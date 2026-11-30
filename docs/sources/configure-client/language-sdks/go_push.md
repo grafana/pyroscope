@@ -153,7 +153,7 @@ The profiler aims to sample an average of one blocking event per rate nanosecond
 Goroutine leak profiling helps you find leaked goroutines.
 A leaked goroutine waits forever on a concurrency primitive, such as a channel or `sync.Mutex`, because no other goroutine can ever release it.
 
-Goroutine leak profiling requires Go 1.26 or later, with your application built using the `goroutineleakprofile` experiment:
+Goroutine leak profiling requires `pyroscope-go` v1.5.0 or later and Go 1.26 or later, with your application built using the `goroutineleakprofile` experiment:
 
 ```bash
 GOEXPERIMENT=goroutineleakprofile go build

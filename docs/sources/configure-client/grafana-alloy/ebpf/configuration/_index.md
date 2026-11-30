@@ -85,8 +85,8 @@ can help you pin down a profiling target.
 By default, the `pyroscope.ebpf` component collects CPU profiles.
 You can also collect these profiles:
 
-- Off-CPU profiles: Set `off_cpu_threshold` to a value greater than `0` to record the time that threads spend off the CPU, for example while waiting on I/O or locks. Off-CPU profiles use the `offcpu` metric name.
-- Probe profiles: Set `probe_links` to collect a stack trace each time a process or the kernel calls the functions you specify. Probe profiles use the `process_cpu` metric name with the `uprobe` sample type, and count the number of calls.
+- Off-CPU profiles: Set `off_cpu_threshold` to a value greater than `0` to sample the time that threads spend off the CPU, for example while waiting on I/O or locks. Only the sampled fraction of events is recorded, so a threshold of `0.5` reports about half of the real off-CPU time. Off-CPU profiles use the `offcpu` metric name.
+- Probe profiles: Set `probe_links` to collect a stack trace each time a kernel or user-space probe you specify fires. `kprobe` and `uprobe` fire when a function is called, and `kretprobe` and `uretprobe` fire when it returns. Probe profiles use the `process_cpu` metric name with the `uprobe` sample type for all probe types, and count the number of events.
 
 The following example collects off-CPU profiles and profiles for calls to `malloc` in `libc`:
 
