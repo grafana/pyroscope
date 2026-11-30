@@ -78,6 +78,12 @@ func (w DatasetWeight) Total() uint64 {
 	return w.ProfilesBytes + w.TSDBBytes + w.SymbolsBytes
 }
 
+// Optional Format0 table-of-contents entries following the three section offsets.
+const (
+	tocProfilesFooterSize = 3
+	tocSymbolsIndexOffset = 4
+)
+
 type sectionDesc struct {
 	// The section entry index in the table of contents.
 	index int
@@ -276,7 +282,8 @@ func (s *Dataset) sectionSize(sc Section) int64 {
 	idx := s.section(sc).index
 	off := s.meta.TableOfContents[idx]
 	var next uint64
-	if idx == len(s.meta.TableOfContents)-1 {
+	// Optional tail metadata entries are not section boundaries.
+	if (s.meta.Format == uint32(DatasetFormat0) && idx == 2) || s.meta.Format == uint32(DatasetFormat1) {
 		next = s.offset() + s.meta.Size
 	} else {
 		next = s.meta.TableOfContents[idx+1]

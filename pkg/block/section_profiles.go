@@ -28,7 +28,9 @@ func openProfileTable(_ context.Context, s *Dataset) (err error) {
 	offset := s.sectionOffset(SectionProfiles)
 	size := s.sectionSize(SectionProfiles)
 	prefetchSize := estimateFooterSize(size)
-	if n := s.meta.ProfilesFooterSize; n != 0 {
+	exact := len(s.meta.TableOfContents) > tocProfilesFooterSize && s.meta.TableOfContents[tocProfilesFooterSize] != 0
+	if exact {
+		n := s.meta.TableOfContents[tocProfilesFooterSize]
 		if size < 8 || n < 8 || n > uint64(size) {
 			return fmt.Errorf("invalid profiles footer size %d for section size %d", n, size)
 		}
@@ -47,14 +49,14 @@ func openProfileTable(_ context.Context, s *Dataset) (err error) {
 		// and large buffers only hold more memory per column.
 		s.profiles, err = openParquetFileWithFooter(
 			s.obj.storage, s.obj.path, offset, size,
-			prefetchSize, s.meta.ProfilesFooterSize != 0,
+			prefetchSize, exact,
 			parquet.SkipBloomFilters(true),
 			parquet.FileReadMode(parquet.ReadModeSync),
 			parquet.ReadBufferSize(localReadBufferSize))
 	} else {
 		s.profiles, err = openParquetFileWithFooter(
 			s.obj.storage, s.obj.path, offset, size,
-			prefetchSize, s.meta.ProfilesFooterSize != 0,
+			prefetchSize, exact,
 			parquet.SkipBloomFilters(true),
 			parquet.FileReadMode(parquet.ReadModeAsync),
 			parquet.ReadBufferSize(estimateReadBufferSize(size)))

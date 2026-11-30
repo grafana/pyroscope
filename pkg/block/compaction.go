@@ -417,7 +417,7 @@ func (m *datasetCompaction) append(s *Dataset) {
 
 func (m *datasetCompaction) compact(ctx context.Context, w *Writer) (err error) {
 	off := w.Offset()
-	m.meta.TableOfContents = make([]uint64, 0, 3)
+	m.meta.TableOfContents = make([]uint64, 0, 5)
 	m.meta.TableOfContents = append(m.meta.TableOfContents, w.Offset())
 
 	if err = m.open(ctx, w); err != nil {
@@ -443,14 +443,15 @@ func (m *datasetCompaction) compact(ctx context.Context, w *Writer) (err error) 
 		return fmt.Errorf("failed to read symbols: %w", err)
 	}
 
-	if m.meta.ProfilesFooterSize, err = phlareparquet.FooterSize(m.profilesWriter.File()); err != nil {
+	profilesFooterSize, err := phlareparquet.FooterSize(m.profilesWriter.File())
+	if err != nil {
 		return err
 	}
 	symbolsIndexOffset, err := symdb.IndexOffset(m.symbolsRewriter.buf.Bytes())
 	if err != nil {
 		return err
 	}
-	m.meta.SymbolsIndexOffset = &symbolsIndexOffset
+	m.meta.TableOfContents = append(m.meta.TableOfContents, profilesFooterSize, symbolsIndexOffset)
 	m.meta.Size = w.Offset() - off
 	m.meta.Labels = m.labels.Build()
 	return nil

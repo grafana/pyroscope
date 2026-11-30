@@ -37,20 +37,13 @@ message BlockMeta {
 message Dataset {
   uint32 format = 9;
 
-  // Exact trailing Parquet bytes: column indexes, offset indexes, metadata,
-  // and the 8-byte trailer. Zero means unavailable (legacy datasets).
-  uint64 profiles_footer_size = 10;
-
-  // SymDB index offset relative to the symbols section.
-  optional uint64 symbols_index_offset = 11;
-
   int32 tenant = 1;
   int32 name = 2;
   int64 min_time = 3;
   int64 max_time = 4;
 
   // Table of contents lists data sections within the tenant
-  // service region. The offsets are absolute.
+  // service region. Section offsets are absolute.
   //
   // The interpretation of the table of contents is specific
   // to the format.
@@ -59,6 +52,11 @@ message Dataset {
   //  - 0: profiles.parquet
   //  - 1: index.tsdb
   //  - 2: symbols.symdb
+  // Optional trailing entries (absent in legacy datasets):
+  //  - 3: exact Parquet tail byte length, including column indexes, offset
+  //       indexes, metadata, and the 8-byte trailer (zero means unavailable)
+  //  - 4: SymDB index offset relative to the symbols section
+  // These trailing entries are not section boundaries.
   //
   // Format 1 corresponds to the tenant-wide index:
   //  - 0: index.tsdb (dataset index)

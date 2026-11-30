@@ -11,8 +11,8 @@ func openSymbols(ctx context.Context, s *Dataset) (err error) {
 	offset := s.sectionOffset(SectionSymbols)
 	size := s.sectionSize(SectionSymbols)
 	options := []symdb.Option{symdb.WithPrefetchSize(symbolsPrefetchSize)}
-	if s.meta.SymbolsIndexOffset != nil {
-		options = []symdb.Option{symdb.WithIndexOffset(*s.meta.SymbolsIndexOffset)}
+	if len(s.meta.TableOfContents) > tocSymbolsIndexOffset {
+		options = []symdb.Option{symdb.WithIndexOffset(s.meta.TableOfContents[tocSymbolsIndexOffset])}
 	}
 	if buf := s.inMemoryBuffer(); buf != nil {
 		offset -= int64(s.offset())
