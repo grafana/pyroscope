@@ -1,6 +1,9 @@
 package pprofsplit
 
 import (
+	"encoding/binary"
+	"encoding/hex"
+	"strconv"
 	"unsafe"
 
 	profilev1 "github.com/grafana/pyroscope/api/gen/proto/go/google/v1"
@@ -35,6 +38,7 @@ func VisitSampleSeries(
 	}()
 
 	pprof.RenameLabel(profile, pprof.ProfileIDLabelName, pprof.SpanIDLabelName)
+	normalizeSpanLabels(profile)
 	groups := pprof.GroupSamplesWithoutLabels(profile, pprof.TraceIDLabelName, pprof.SpanIDLabelName)
 	builder := phlaremodel.NewLabelsBuilder(nil)
 
@@ -99,6 +103,87 @@ func VisitSampleSeries(
 	}
 
 	return nil
+}
+
+// normalizeSpanLabels keeps span IDs at the sample level. Datadog labels use
+// decimal uint64 values, whereas span_id uses a zero-padded 16-digit hex string.
+func normalizeSpanLabels(p *profilev1.Profile) {
+	if p == nil || len(p.Sample) == 0 {
+		return
+	}
+	spanKey := pprof.LabelID(p, pprof.SpanIDLabelName)
+	ddKey := pprof.LabelID(p, "span id")
+	rootKey := pprof.LabelID(p, "local root span id")
+	if ddKey <= 0 && rootKey <= 0 {
+		return
+	}
+	values := make(map[string]int64, len(p.StringTable))
+	for i, value := range p.StringTable {
+		if i > 0 {
+			values[value] = int64(i)
+		}
+	}
+	var raw [8]byte
+	var hexBuf [16]byte
+	for _, s := range p.Sample {
+		if s == nil {
+			continue
+		}
+		var canonical, dd, root *profilev1.Label
+		labels := s.Label[:0]
+		for _, l := range s.Label {
+			if l == nil {
+				continue
+			}
+			switch {
+			case ddKey > 0 && l.Key == ddKey:
+				dd = l
+			case rootKey > 0 && l.Key == rootKey:
+				root = l
+			case spanKey > 0 && l.Key == spanKey:
+				if l.Str > 0 && int(l.Str) < len(p.StringTable) && p.StringTable[l.Str] != "" {
+					canonical = l
+					labels = append(labels, l)
+				}
+			default:
+				labels = append(labels, l)
+			}
+		}
+		// GroupSamplesWithoutLabels restores hidden labels from slice capacity;
+		// do not leave removed Datadog labels there to be resurrected.
+		clear(s.Label[len(labels):])
+		s.Label = labels
+		if canonical != nil {
+			continue
+		}
+		for _, l := range []*profilev1.Label{dd, root} {
+			if l == nil || l.Str <= 0 || int(l.Str) >= len(p.StringTable) {
+				continue
+			}
+			id, err := strconv.ParseUint(p.StringTable[l.Str], 10, 64)
+			if err != nil || id == 0 {
+				continue
+			}
+			if spanKey <= 0 {
+				if len(p.StringTable) == 0 {
+					p.StringTable = append(p.StringTable, "")
+				}
+				spanKey = int64(len(p.StringTable))
+				p.StringTable = append(p.StringTable, pprof.SpanIDLabelName)
+			}
+			binary.BigEndian.PutUint64(raw[:], id)
+			hex.Encode(hexBuf[:], raw[:])
+			value, ok := values[string(hexBuf[:])]
+			if !ok {
+				hexID := string(hexBuf[:])
+				value = int64(len(p.StringTable))
+				p.StringTable = append(p.StringTable, hexID)
+				values[hexID] = value
+			}
+			s.Label = append(s.Label, &profilev1.Label{Key: spanKey, Str: value})
+			break
+		}
+	}
 }
 
 // addSampleLabelsToLabelsBuilder: adds sample label that don't exists yet on the profile builder. So the existing labels take precedence.
