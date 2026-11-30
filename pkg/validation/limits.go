@@ -92,7 +92,7 @@ type Limits struct {
 	QueryAnalysisEnabled       bool           `yaml:"query_analysis_enabled" json:"query_analysis_enabled"`
 	QueryAnalysisSeriesEnabled bool           `yaml:"query_analysis_series_enabled" json:"query_analysis_series_enabled"`
 	IncludeStrippedProfiles    bool           `yaml:"include_stripped_profiles" json:"include_stripped_profiles"`
-	DatasetLookupFromMetadata  bool           `yaml:"dataset_lookup_from_metadata" json:"dataset_lookup_from_metadata" category:"experimental" doc:"hidden"`
+	DatasetLookupFromMetadata  bool           `yaml:"dataset_lookup_from_metadata" json:"dataset_lookup_from_metadata" category:"advanced" doc:"hidden"`
 
 	// Flame graph enforced limits.
 	MaxFlameGraphNodesDefault              int  `yaml:"max_flamegraph_nodes_default" json:"max_flamegraph_nodes_default"`

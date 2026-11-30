@@ -8,8 +8,8 @@ type Config struct {
 	EnableQueryBackend       bool             `yaml:"enable_query_backend" json:"enable_query_backend" category:"advanced" doc:"hidden"`
 	EnableQueryBackendFrom   QueryBackendFrom `yaml:"enable_query_backend_from" json:"enable_query_backend_from" doc:"hidden"`
 	QueryTreeEnabled         bool             `yaml:"query_tree_enabled" json:"query_tree_enabled" category:"experimental" doc:"hidden"`
-	ForceDatasetIndexLookup  bool             `yaml:"force_dataset_index_lookup" json:"force_dataset_index_lookup" category:"experimental" doc:"hidden"`
-	DatasetIndexShardPruning bool             `yaml:"dataset_index_shard_pruning" json:"dataset_index_shard_pruning" category:"experimental" doc:"hidden"`
+	ForceDatasetIndexLookup  bool             `yaml:"force_dataset_index_lookup" json:"force_dataset_index_lookup" category:"advanced" doc:"hidden"`
+	DatasetIndexShardPruning bool             `yaml:"dataset_index_shard_pruning" json:"dataset_index_shard_pruning" category:"advanced" doc:"hidden"`
 }
 
 func (o *Config) RegisterFlags(f *flag.FlagSet) {
