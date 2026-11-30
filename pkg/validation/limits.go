@@ -208,7 +208,7 @@ func (l *Limits) RegisterFlags(f *flag.FlagSet) {
 
 	f.BoolVar(&l.KeepStrippedProfiles, "distributor.sampling.keep-stripped-profiles", false, "When a profile is sampled out, retain its totals as a single sample with stacktraces and sample labels stripped (marked __sampled__) instead of dropping it.")
 	f.BoolVar(&l.IncludeStrippedProfiles, "query-backend.include-stripped-profiles", false, "Include profiles that were sampled out and stored with stacktraces stripped (marked __sampled__) in query results.")
-	f.BoolVar(&l.DatasetLookupFromMetadata, "query-backend.dataset-lookup-from-metadata", false, "Resolve the datasets of service_name queries from the dataset labels in the block metadata instead of the dataset index stored in the block.")
+	f.BoolVar(&l.DatasetLookupFromMetadata, "query-backend.dataset-lookup-from-metadata", true, "Resolve the datasets of service_name queries from the dataset labels in the block metadata instead of the dataset index stored in the block.")
 	f.Var(&l.DistributorAggregationWindow, "distributor.aggregation-window", "Duration of the distributor aggregation window. Requires aggregation period to be specified. 0 to disable.")
 	f.Var(&l.DistributorAggregationPeriod, "distributor.aggregation-period", "Duration of the distributor aggregation period. Requires aggregation window to be specified. 0 to disable.")
 

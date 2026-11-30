@@ -22,8 +22,8 @@ func (o *Config) RegisterFlags(f *flag.FlagSet) {
 			"determine the split point from the tenant's oldest profile time in the metastore.")
 	f.BoolVar(&o.QueryTreeEnabled, "querier.query-tree-enabled", false,
 		"Use the tree-based query path for SelectMergeProfile. Experimental.")
-	f.BoolVar(&o.ForceDatasetIndexLookup, "querier.force-dataset-index-lookup", false,
+	f.BoolVar(&o.ForceDatasetIndexLookup, "querier.force-dataset-index-lookup", true,
 		"Resolve the datasets to query from the dataset index stored in each block instead of the dataset entries in the metastore, regardless of the label selector.")
-	f.BoolVar(&o.DatasetIndexShardPruning, "querier.dataset-index-shard-pruning", false,
+	f.BoolVar(&o.DatasetIndexShardPruning, "querier.dataset-index-shard-pruning", true,
 		"When the dataset index lookup is forced, send the service_name matcher to the metastore so that it skips shards that do not contain the service.")
 }
