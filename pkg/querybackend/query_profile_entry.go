@@ -159,6 +159,41 @@ func (c queryColumns) join(q *queryContext) parquetquery.Iterator {
 	return result
 }
 
+func (c queryColumns) hasCandidateRowGroup(pf *parquet.File) (bool, error) {
+	rgs := pf.RowGroups()
+	if len(rgs) == 0 {
+		return false, nil
+	}
+	predColIndices := make([]int, 0, len(c))
+	preds := make([]parquetquery.Predicate, 0, len(c))
+	for _, col := range c {
+		idx, _ := parquetquery.GetColumnIndexByPath(pf.Root(), col.name)
+		if idx != -1 && col.predicate != nil {
+			predColIndices = append(predColIndices, idx)
+			preds = append(preds, col.predicate)
+		}
+	}
+
+	for _, rg := range rgs {
+		chunks := rg.ColumnChunks()
+		keep := true
+		for i, colIdx := range predColIndices {
+			ci, err := chunks[colIdx].ColumnIndex()
+			if err != nil {
+				return false, err
+			}
+			if !preds[i].KeepColumnChunk(ci) {
+				keep = false
+				break
+			}
+		}
+		if keep {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func profileEntryIterator(q *queryContext, options ...profileIteratorOption) (iter.Iterator[ProfileEntry], error) {
 	opts := iteratorOptsFromOptions(options)
 
@@ -170,6 +205,9 @@ func profileEntryIterator(q *queryContext, options ...profileIteratorOption) (it
 	series, err := getSeries(q.ds.Index(), matchers, options...)
 	if err != nil {
 		return nil, err
+	}
+	if len(series) == 0 {
+		return iter.NewEmptyIterator[ProfileEntry](), nil
 	}
 
 	columns := queryColumns{
@@ -197,7 +235,11 @@ func profileEntryIterator(q *queryContext, options ...profileIteratorOption) (it
 		)
 		if len(opts.profileIDSelector) > 0 {
 			predicate = parquetquery.NewStringInPredicate(opts.profileIDSelector)
-			priority = 5
+			// Evaluate SeriesIndex (10) and TimeNanos (15) before scanning ID (18):
+			// UUIDv8 profile IDs span [00.., ff..] in every row group without bloom
+			// filters, whereas SeriesIndex (~800B/RG) and TimeNanos prune non-matching
+			// row groups and rows before touching the 160KiB/RG ID column.
+			priority = 18
 		}
 		offset := len(columns)
 		columns = append(
@@ -213,6 +255,14 @@ func profileEntryIterator(q *queryContext, options ...profileIteratorOption) (it
 			copy(u[:], b)
 			e.ID = u.String()
 		})
+	}
+
+	hasCandidate, err := columns.hasCandidateRowGroup(q.ds.Profiles().File)
+	if err != nil {
+		return nil, err
+	}
+	if !hasCandidate {
+		return iter.NewEmptyIterator[ProfileEntry](), nil
 	}
 
 	buf := make([][]parquet.Value, len(columns))
