@@ -393,12 +393,19 @@ func (d *treeDecoder) unmarshal(t *parentPointerTree, r io.Reader) error {
 // returns: dst offset, bytes read, bytes remaining in src.
 func decodeU32Groups(dst []uint32, src []byte) (i, j, rm int) {
 	var n int
+	var g [maxGroupSize]byte
 	for i < len(dst) && j < len(src) {
 		n = groupvarint.BytesUsed[src[j]]
 		if rm = len(src[j:]); rm < n {
 			return i, j, rm
 		}
-		groupvarint.Decode4(dst[i:], src[j:])
+		if rm < maxGroupSize {
+			// Decode4 may read up to maxGroupSize bytes.
+			copy(g[:], src[j:])
+			groupvarint.Decode4(dst[i:], g[:])
+		} else {
+			groupvarint.Decode4(dst[i:], src[j:])
+		}
 		i += 4
 		j += n
 	}
