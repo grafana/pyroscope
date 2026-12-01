@@ -48,6 +48,7 @@ type segmentsWriter struct {
 	bucket    objstore.Bucket
 	metastore metastorev1.IndexServiceClient
 
+	// +checklocks:shardsLock
 	shards     map[shardKey]*shard
 	shardsLock sync.RWMutex
 	pool       workerPool
@@ -61,7 +62,8 @@ type segmentsWriter struct {
 }
 
 type shard struct {
-	wg        sync.WaitGroup
+	wg sync.WaitGroup
+	// +checklocksignore: Read only field
 	logger    log.Logger
 	concatBuf []byte
 	sw        *segmentsWriter
@@ -566,7 +568,8 @@ type segment struct {
 	sw     *segmentsWriter
 
 	// TODO(kolesnikovae): Revisit.
-	doneChan      chan struct{}
+	doneChan chan struct{}
+	// +checklocks:flushErrMutex
 	flushErr      error
 	flushErrMutex sync.Mutex
 
