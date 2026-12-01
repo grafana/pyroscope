@@ -11,7 +11,7 @@ RUN apt-get update && apt-get -y install wget git build-essential libssl-dev lib
     libreadline-dev gnupg
 
 ARG TARGETARCH
-ARG GO_VERSION=1.26.11
+ARG GO_VERSION=1.26.10
 RUN wget https://go.dev/dl/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz && \
     tar -C /usr/local -xzf go${GO_VERSION}.linux-${TARGETARCH}.tar.gz
 ENV PATH=$PATH:/usr/local/go/bin
