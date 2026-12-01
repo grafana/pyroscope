@@ -306,6 +306,7 @@ func (q *QueryFrontend) Query(
 			SanitizeOnMerge:    q.limits.QuerySanitizeOnMerge(tenants[0]),
 			CollectDiagnostics: collectDiagnostics,
 			Finalize:           true,
+			MaxConcurrency:     int32(async.MaxReadConcurrency(ctx)),
 		},
 		QueryPlan: p,
 		Query:     req.Query,

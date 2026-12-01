@@ -535,6 +535,37 @@ func TestQueryFrontend_BackendDeadline(t *testing.T) {
 	}
 }
 
+func TestQueryFrontend_BackendMaxConcurrency(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		async bool
+		want  int32
+	}{
+		{name: "sync", want: 0},
+		{name: "async", async: true, want: 7},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			backend := mockqueryfrontend.NewMockQueryBackend(t)
+			backend.On("Invoke", mock.Anything, mock.MatchedBy(func(req *queryv1.InvokeRequest) bool {
+				return req.Options.MaxConcurrency == tc.want
+			})).Return(&queryv1.InvokeResponse{}, nil).Once()
+			metadata := mockmetastorev1.NewMockMetadataQueryServiceClient(t)
+			metadata.On("QueryMetadata", mock.Anything, mock.Anything).
+				Return(&metastorev1.QueryMetadataResponse{Blocks: []*metastorev1.BlockMeta{{Id: "a"}}}, nil).Once()
+			limits := mockfrontend.NewMockLimits(t)
+			limits.On("QuerySanitizeOnMerge", "test-tenant").Return(false)
+			qf := NewQueryFrontend(log.NewNopLogger(), limits, frontend.Config{}, time.Minute, metadata, nil, backend, nil, nil)
+
+			ctx := tenant.InjectTenantID(t.Context(), "test-tenant")
+			if tc.async {
+				ctx = async.WithMaxReadConcurrency(ctx, 7)
+			}
+			_, err := qf.Query(ctx, &queryv1.QueryRequest{LabelSelector: "{}"})
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestQueryFrontend_BackendInflightWork(t *testing.T) {
 	reg := prometheus.NewRegistry()
 	blocks := []*metastorev1.BlockMeta{
