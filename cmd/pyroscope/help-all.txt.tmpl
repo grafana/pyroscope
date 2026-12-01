@@ -1137,6 +1137,8 @@ Usage of ./pyroscope:
     	Port to advertise to query-scheduler and querier (defaults to -server.http-listen-port).
   -query-frontend.max-async-query-concurrency int
     	Maximum number of concurrent async queries per tenant. 0 to disable async queries. (default 5)
+  -query-frontend.max-async-query-read-concurrency int
+    	[experimental] Maximum number of read requests that one async query runs in the query-backends at a time. Each read request covers up to 4 blocks. 0 to disable the limit. (default 10)
   -query-frontend.query-planner-strategy string
     	Sets the query planner strategy, options: classic, balanced (default "classic")
   -query-frontend.scheduler-worker-concurrency int

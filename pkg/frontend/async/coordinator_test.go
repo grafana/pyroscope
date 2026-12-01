@@ -67,15 +67,20 @@ func (f *fakeQuerierHandler) contextsSnapshot() []context.Context {
 // fixedLimits is a Limits fake allowing exactly max concurrent async
 // queries, the same for every tenant.
 type fixedLimits struct {
-	max int
+	max             int
+	readConcurrency int
 }
 
 func (l fixedLimits) MaxAsyncQueryConcurrency(string) int { return l.max }
+
+func (l fixedLimits) MaxAsyncQueryReadConcurrency(string) int { return l.readConcurrency }
 
 // unlimitedLimits is a Limits fake that never rejects a submit or dispatch.
 type unlimitedLimits struct{}
 
 func (unlimitedLimits) MaxAsyncQueryConcurrency(string) int { return 1 << 30 }
+
+func (unlimitedLimits) MaxAsyncQueryReadConcurrency(string) int { return 3 }
 
 func TestCoordinatorSubmit_PersistsSpecStripsAsyncAndDispatches(t *testing.T) {
 	ctx := t.Context()
@@ -84,7 +89,7 @@ func TestCoordinatorSubmit_PersistsSpecStripsAsyncAndDispatches(t *testing.T) {
 
 	want := &querierv1.SelectMergeStacktracesResponse{Tree: []byte("tree")}
 	fakeNext := &fakeQuerierHandler{resp: want}
-	coordinator := NewCoordinator(logger, store, fixedLimits{max: 5}, fakeNext, 7*time.Minute, nil)
+	coordinator := NewCoordinator(logger, store, fixedLimits{max: 5, readConcurrency: 4}, fakeNext, 7*time.Minute, nil)
 
 	const tenantID = "tenant-a"
 	req := &querierv1.SelectMergeStacktracesRequest{
@@ -106,6 +111,7 @@ func TestCoordinatorSubmit_PersistsSpecStripsAsyncAndDispatches(t *testing.T) {
 	require.Nil(t, calls[0].GetAsync())
 	queryCtx := fakeNext.contextsSnapshot()[0]
 	require.Equal(t, 7*time.Minute, QueryTimeout(queryCtx))
+	require.Equal(t, 4, MaxReadConcurrency(queryCtx))
 	_, hasDeadline := queryCtx.Deadline()
 	require.False(t, hasDeadline)
 
@@ -220,4 +226,5 @@ func TestAdoption_EndToEnd_ResumesOrphanedQuery(t *testing.T) {
 	require.True(t, proto.Equal(fakeNext.resp, result.Response))
 	require.Len(t, fakeNext.callsSnapshot(), 1)
 	require.Equal(t, 9*time.Minute, QueryTimeout(fakeNext.contextsSnapshot()[0]))
+	require.Equal(t, 3, MaxReadConcurrency(fakeNext.contextsSnapshot()[0]))
 }
