@@ -268,7 +268,8 @@ func TestSelectInUseInstances(t *testing.T) {
 
 type notificationsReceiverMock struct {
 	discoveredInstancesMx sync.Mutex
-	discoveredInstances   map[string]Instance
+	// +checklocks:discoveredInstancesMx
+	discoveredInstances map[string]Instance
 }
 
 func newNotificationsReceiverMock() *notificationsReceiverMock {
