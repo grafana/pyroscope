@@ -926,6 +926,13 @@ components:
           description: |-
             Run final report processing after this invocation completes. Set only for
              the root invocation; child invocations must clear this flag.
+        maxConcurrency:
+          type: integer
+          title: max_concurrency
+          format: int32
+          description: |-
+            Maximum number of read nodes that may run at a time below the node that
+             receives this request. 0 means no limit.
       title: InvokeOptions
       additionalProperties: false
     query.v1.InvokeRequest:
