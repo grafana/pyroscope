@@ -3,8 +3,10 @@ package refctr
 import "sync"
 
 type Counter struct {
-	m   sync.Mutex
-	c   int
+	m sync.Mutex
+	// +checklocks:m
+	c int
+	// +checklocks:m
 	err error
 }
 
