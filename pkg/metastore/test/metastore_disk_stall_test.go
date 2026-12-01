@@ -163,7 +163,8 @@ func TestMetastoreDiskStall_FollowerRecoversAfterStalledWriteLands(t *testing.T)
 type stallInjector struct {
 	store raft.LogStore
 	mu    sync.Mutex
-	gate  *stall
+	// +checklocks:mu
+	gate *stall
 }
 
 type stall struct {
