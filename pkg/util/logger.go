@@ -85,7 +85,8 @@ type AsyncWriter struct {
 	closeOnce     sync.Once
 	close         chan struct{}
 	done          chan error
-	closed        bool
+	// +checklocks:mu
+	closed bool
 }
 
 func NewAsyncWriter(w io.Writer, bufSize, maxBuffers, maxWrites int, flushInterval time.Duration) *AsyncWriter {

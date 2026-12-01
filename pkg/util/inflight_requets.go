@@ -22,8 +22,9 @@ import (
 // the instance is leaving, so requests may continue to arrive within a short
 // period of time. InflightRequests ensure that such requests will be rejected.
 type InflightRequests struct {
-	mu      sync.RWMutex
-	wg      sync.WaitGroup
+	mu sync.RWMutex
+	wg sync.WaitGroup
+	// +checklocks:mu
 	allowed bool
 }
 
