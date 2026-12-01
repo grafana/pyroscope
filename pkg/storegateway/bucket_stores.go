@@ -108,11 +108,14 @@ type BucketStores struct {
 	logger            log.Logger
 	syncBackoffConfig backoff.Config
 	shardingStrategy  ShardingStrategy
-	limits            Limits
-	reg               prometheus.Registerer
+	// +checklocksignore: Read only field
+	limits Limits
+	// +checklocksignore: Read only field
+	reg prometheus.Registerer
 	// Keeps a bucket store for each tenant.
 	storesMu sync.RWMutex
-	stores   map[string]*BucketStore
+	// +checklocks:storesMu
+	stores map[string]*BucketStore
 
 	// Metrics.
 	syncTimes         prometheus.Histogram
