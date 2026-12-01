@@ -165,6 +165,7 @@ func NewQueryFrontend(
 	return qf
 }
 
+// +checklocks:xrandMutex
 var xrand = rand.New(rand.NewSource(4349676827832284783))
 var xrandMutex = sync.Mutex{} // todo fix the race properly
 
