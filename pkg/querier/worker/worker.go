@@ -79,19 +79,23 @@ type processor interface {
 type serviceDiscoveryFactory func(receiver servicediscovery.Notifications) (services.Service, error)
 
 type querierWorker struct {
+	// +checklocksignore: Read only field
 	*services.BasicService
 
 	cfg Config
 	log log.Logger
 
+	// +checklocksignore: Read only field
 	processor processor
 
 	// Subservices manager.
 	subservices        *services.Manager
 	subservicesWatcher *services.FailureWatcher
 
-	mu        sync.Mutex
-	managers  map[string]*processorManager
+	mu sync.Mutex
+	// +checklocks:mu
+	managers map[string]*processorManager
+	// +checklocks:mu
 	instances map[string]servicediscovery.Instance
 }
 
@@ -274,6 +278,7 @@ func (w *querierWorker) InstanceChanged(instance servicediscovery.Instance) {
 }
 
 // Must be called with lock.
+// +checklocks:w.mu
 func (w *querierWorker) resetConcurrency() {
 	desiredConcurrency := w.getDesiredConcurrency()
 
@@ -293,6 +298,7 @@ func (w *querierWorker) resetConcurrency() {
 
 // getDesiredConcurrency returns the number of desired connections for each discovered query-frontend / query-scheduler instance.
 // Must be called with lock.
+// +checklocks:w.mu
 func (w *querierWorker) getDesiredConcurrency() map[string]int {
 	// Count the number of in-use instances.
 	numInUse := 0

@@ -148,6 +148,7 @@ func TestResetConcurrency(t *testing.T) {
 	}
 }
 
+// +checklocksignore: Synchronous test
 func TestQuerierWorker_getDesiredConcurrency(t *testing.T) {
 	tests := map[string]struct {
 		instances     []servicediscovery.Instance
