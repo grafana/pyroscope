@@ -2,6 +2,8 @@ module github.com/grafana/pyroscope/v2
 
 go 1.26.10
 
+toolchain go1.26.11
+
 require (
 	connectrpc.com/connect v1.19.2
 	connectrpc.com/grpchealth v1.4.0
