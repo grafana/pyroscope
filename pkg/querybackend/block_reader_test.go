@@ -608,7 +608,8 @@ type inflightSamplingBucket struct {
 	gauge   prometheus.Gauge
 	failing bool
 
-	mu        sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	peakValue float64
 }
 

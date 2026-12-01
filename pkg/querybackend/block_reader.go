@@ -276,8 +276,10 @@ func filterNotOwnedDatasets(b *metastorev1.BlockMeta, tenantMap map[string]struc
 // queryWeightCollector accumulates dataset section sizes across all blocks in a query,
 // including Format1 blocks whose datasets are resolved at runtime.
 type queryWeightCollector struct {
-	mu            sync.Mutex
-	weight        block.DatasetWeight
+	mu sync.Mutex
+	// +checklocks:mu
+	weight block.DatasetWeight
+	// +checklocks:mu
 	datasetsCount int64
 }
 
@@ -299,7 +301,8 @@ func datasetsWeight(datasets []*metastorev1.Dataset) block.DatasetWeight {
 
 // blockExecutionCollector collects per-block execution stats in a thread-safe manner.
 type blockExecutionCollector struct {
-	mu         sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	executions []*queryv1.BlockExecution
 }
 
