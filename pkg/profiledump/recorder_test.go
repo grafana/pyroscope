@@ -27,7 +27,8 @@ const resultEnqueued = "enqueued"
 var recorderNow = time.Date(2026, 9, 16, 12, 0, 0, 0, time.UTC)
 
 type policySet struct {
-	mu       sync.RWMutex
+	mu sync.RWMutex
+	// +checklocks:mu
 	policies map[string]Policy
 }
 
