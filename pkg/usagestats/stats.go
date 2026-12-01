@@ -345,8 +345,10 @@ func (s *Statistics) Record(v float64) {
 }
 
 type MultiStatistics struct {
-	m       sync.RWMutex
-	values  map[string]*Statistics
+	m sync.RWMutex
+	// +checklocks:m
+	values map[string]*Statistics
+	// +checklocksignore: Read only field
 	keyName string
 }
 
@@ -533,8 +535,10 @@ func (c *Counter) Value() map[string]interface{} {
 }
 
 type MultiCounter struct {
-	m       sync.RWMutex
-	values  map[string]*Counter
+	m sync.RWMutex
+	// +checklocks:m
+	values map[string]*Counter
+	// +checklocksignore: Read only field
 	keyName string
 }
 
