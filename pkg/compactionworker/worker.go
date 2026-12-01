@@ -100,10 +100,11 @@ type Worker struct {
 
 	// admissionMu serializes shutdown with the transition into execution.
 	admissionMu sync.Mutex
-	pending     map[*compactionJob]struct{}
-	stopped     atomic.Bool
-	closeOnce   sync.Once
-	wg          sync.WaitGroup
+	// +checklocks:admissionMu
+	pending   map[*compactionJob]struct{}
+	stopped   atomic.Bool
+	closeOnce sync.Once
+	wg        sync.WaitGroup
 
 	exporter metrics.Exporter
 	ruler    metrics.Ruler
