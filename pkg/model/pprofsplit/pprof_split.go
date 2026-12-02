@@ -3,6 +3,7 @@ package pprofsplit
 import (
 	"encoding/binary"
 	"encoding/hex"
+	"slices"
 	"strconv"
 	"unsafe"
 
@@ -39,6 +40,7 @@ func VisitSampleSeries(
 
 	pprof.RenameLabel(profile, pprof.ProfileIDLabelName, pprof.SpanIDLabelName)
 	normalizeSpanLabels(profile)
+	normalizeTraceLabels(profile)
 	groups := pprof.GroupSamplesWithoutLabels(profile, pprof.TraceIDLabelName, pprof.SpanIDLabelName)
 	builder := phlaremodel.NewLabelsBuilder(nil)
 
@@ -165,9 +167,6 @@ func normalizeSpanLabels(p *profilev1.Profile) {
 				continue
 			}
 			if spanKey <= 0 {
-				if len(p.StringTable) == 0 {
-					p.StringTable = append(p.StringTable, "")
-				}
 				spanKey = int64(len(p.StringTable))
 				p.StringTable = append(p.StringTable, pprof.SpanIDLabelName)
 			}
@@ -183,6 +182,38 @@ func normalizeSpanLabels(p *profilev1.Profile) {
 			s.Label = append(s.Label, &profilev1.Label{Key: spanKey, Str: value})
 			break
 		}
+	}
+}
+
+// normalizeTraceLabels renames Datadog's already hex-encoded trace ID.
+func normalizeTraceLabels(p *profilev1.Profile) {
+	ddKey := pprof.LabelID(p, "trace id")
+	if ddKey <= 0 {
+		return
+	}
+	traceKey := pprof.LabelID(p, pprof.TraceIDLabelName)
+	if traceKey <= 0 {
+		traceKey = int64(len(p.StringTable))
+		p.StringTable = append(p.StringTable, pprof.TraceIDLabelName)
+	}
+	for _, s := range p.Sample {
+		if s == nil {
+			continue
+		}
+		hasTrace := slices.ContainsFunc(s.Label, func(l *profilev1.Label) bool {
+			return l != nil && l.Key == traceKey
+		})
+		s.Label = slices.DeleteFunc(s.Label, func(l *profilev1.Label) bool {
+			if l == nil || l.Key != ddKey {
+				return false
+			}
+			if hasTrace {
+				return true
+			}
+			l.Key = traceKey
+			hasTrace = true
+			return false
+		})
 	}
 }
 
