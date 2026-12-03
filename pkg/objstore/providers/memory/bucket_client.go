@@ -231,6 +231,15 @@ func (b *InMemBucket) IsAccessDeniedErr(err error) bool {
 	return false
 }
 
+// IsConditionNotMetErr returns false, as conditional uploads are not supported.
+func (b *InMemBucket) IsConditionNotMetErr(error) bool {
+	return false
+}
+
+func (b *InMemBucket) SupportedObjectUploadOptions() []objstore.ObjectUploadOptionType {
+	return nil
+}
+
 func (b *InMemBucket) Close() error { return nil }
 
 // Name returns the bucket name.
