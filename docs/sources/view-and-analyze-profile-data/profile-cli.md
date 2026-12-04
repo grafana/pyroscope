@@ -598,6 +598,7 @@ Configure the command with these flags:
 - Set labels on every replayed profile with `--extra-labels`, for example `--extra-labels=replay_id=checkout-1`. You can repeat the flag. An extra label replaces a recorded label with the same name. Profile-type labels (`__profile_type__`, `__name__`, `__type__`, `__unit__`, `__period_type__`, and `__period_unit__`) can't be set.
 - Set the destination and credentials with the same connection flags as other commands, for example `--url`, `--username`, `--password`, and `--tenant-id`. Refer to [Common flags and environment variables](#common-flags-and-environment-variables).
 - Control replay behavior with `--loop` (default `true`), `--speed` (default `1`), `--batch-size` (default `100`), and `--batch-wait` (default `500ms`). A `--speed` of `2` replays twice as fast, and `0.5` replays half as fast. Use `--no-loop` to replay the window once and exit.
+- Keep the recorded profile timestamps with `--no-override-timestamps`, for example to restore a dump into another deployment. By default (`--override-timestamps`), each profile is pushed with its rescheduled replay time. Keeping the recorded timestamps requires `--no-loop`, and the destination must accept profiles of that age.
 
 The dump file must contain a single tenant. The command sends all profiles to one destination tenant, so multi-tenant dumps aren't supported.
 
@@ -617,6 +618,15 @@ profilecli replay push \
     --input=./checkout.replay \
     --no-loop \
     --speed=2
+```
+
+Example command restoring a dump with its original timestamps:
+
+```bash
+profilecli replay push \
+    --input=./checkout.replay \
+    --no-loop \
+    --no-override-timestamps
 ```
 
 To stop a looping replay, interrupt the command with Ctrl+C.
