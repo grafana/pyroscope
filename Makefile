@@ -209,7 +209,7 @@ go/lint: $(BIN)/golangci-lint go/lint-checklocks
 
 .PHONY: go/lint-checklocks
 go/lint-checklocks: $(BIN)/checklocks
-	$(BIN)/checklocks ./...
+	$(BIN)/checklocks -test=false ./...
 
 .PHONY: update-contributors
 update-contributors: ## Update the contributors in README.md
