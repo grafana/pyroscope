@@ -91,7 +91,7 @@ func (q *QueryFrontend) queryStacktraceAnomalies(
 			fmt.Errorf("anomaly_type ANOMALY_TYPE_STACKTRACE requires a single tenant, got %d", len(tenantIDs)))
 	}
 
-	empty, err := validation.SanitizeTimeRange(q.limits, tenantIDs, &req.Start, &req.End)
+	empty, err := validation.SanitizeTimeRange(q.limits, tenantIDs, &req.Start, &req.End, q.logger)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
