@@ -50,8 +50,10 @@ var ensureOrderBatchPool = sync.Pool{
 // EnsureOrder() must be called once before any reads are done. This allows for quick
 // unordered batch fills on startup.
 type MemPostings struct {
-	mtx     sync.RWMutex
-	m       map[string]map[string][]storage.SeriesRef
+	mtx sync.RWMutex
+	// +checklocks:mtx
+	m map[string]map[string][]storage.SeriesRef
+	// +checklocks:mtx
 	ordered bool
 }
 
@@ -361,6 +363,7 @@ func (p *MemPostings) Add(id storage.SeriesRef, lset phlaremodel.Labels) {
 	p.mtx.Unlock()
 }
 
+// +checklocks:p.mtx
 func (p *MemPostings) addFor(id storage.SeriesRef, l *typesv1.LabelPair) {
 	nm, ok := p.m[l.Name]
 	if !ok {
