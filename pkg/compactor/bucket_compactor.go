@@ -54,7 +54,8 @@ type Syncer struct {
 	fetcher *block.MetaFetcher
 	mtx     sync.Mutex
 	// +checklocks:mtx
-	blocks  map[ulid.ULID]*block.Meta
+	blocks map[ulid.ULID]*block.Meta
+	// +checklocksignore: Thread safe object
 	metrics *syncerMetrics
 	// +checklocksignore: Thread safe field
 	deduplicateBlocksFilter DeduplicateFilter
