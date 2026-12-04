@@ -225,7 +225,16 @@ func (p *partitionRewriter) appendRewrite(stacktraces []uint32) error {
 	}
 
 	if p.observer != nil {
-		p.observer.ObserveSymbols(p.dst.strings.slice, p.dst.functions.slice, p.dst.locations.slice, p.stacktraces.values, p.stacktraces.buf)
+		// This function only reads the buffers and the buffers have no concurrent
+		// writers at this point.
+		p.observer.ObserveSymbols(
+			p.dst.strings.slice,   // +checklocksignore
+			p.dst.functions.slice, // +checklocksignore
+			p.dst.locations.slice, // +checklocksignore
+			p.stacktraces.values,  // +checklocksignore
+			p.stacktraces.buf,     // +checklocksignore
+
+		)
 	}
 
 	return nil

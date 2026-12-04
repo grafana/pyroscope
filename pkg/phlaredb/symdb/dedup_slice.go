@@ -237,14 +237,17 @@ type Helper[M schemav1.Models, K comparable] interface {
 }
 
 type deduplicatingSlice[M schemav1.Models, K comparable, H Helper[M, K]] struct {
-	lock   sync.RWMutex
-	slice  []M
-	size   atomic.Uint64
+	lock sync.RWMutex
+	// +checklocks:lock
+	slice []M
+	size  atomic.Uint64
+	// +checklocks:lock
 	lookup map[K]int64
 
 	helper H
 }
 
+// +checklocksignore: Single-threaded initialization.
 func (s *deduplicatingSlice[M, K, H]) init() {
 	s.lookup = make(map[K]int64)
 }
@@ -333,8 +336,9 @@ func (s *deduplicatingSlice[M, K, H]) appendElems(dst []uint32, elems []M, clone
 		}
 	}
 	s.lock.RUnlock()
+
 	if len(missing) > 0 {
-		s.lock.RLock()
+		s.lock.Lock()
 		p := uint32(len(s.slice))
 		for _, i := range missing {
 			e := elems[i]
@@ -353,7 +357,7 @@ func (s *deduplicatingSlice[M, K, H]) appendElems(dst []uint32, elems []M, clone
 			dst[i] = p
 			p++
 		}
-		s.lock.RUnlock()
+		s.lock.Unlock()
 	}
 	int64SlicePool.Put(missing)
 }

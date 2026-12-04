@@ -245,6 +245,7 @@ func (s *SymDB) MemorySize() uint64 {
 	return m.MemorySize()
 }
 
+// +checklocksignore: Read only object
 var emptyMemoryStats MemoryStats
 
 func (s *SymDB) WriteMemoryStats(m *MemoryStats) {
