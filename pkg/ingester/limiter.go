@@ -14,7 +14,7 @@ import (
 )
 
 var (
-	activeSeriesTimeout = 10 * time.Minute
+	activeSeriesTimeout = 10 * time.Minute // +checklocksignore: Read only object
 	activeSeriesCleanup = time.Minute
 )
 
