@@ -59,7 +59,7 @@ func BenchmarkGetNextRequest(b *testing.B) {
 			querier := ""
 		b:
 			// Find querier with at least one request to avoid blocking in getNextRequestForQuerier.
-			for _, q := range queues[i].queues.userQueues {
+			for _, q := range queues[i].queues.userQueues { // +checklocksignore: Don't bother checking tests
 				for qid := range q.queriers {
 					querier = qid
 					break b
@@ -157,6 +157,7 @@ func TestRequestQueue_GetNextRequestForQuerier_ShouldGetRequestAfterReshardingBe
 	assert.GreaterOrEqual(t, waitTime.Milliseconds(), forgetDelay.Milliseconds())
 }
 
+// +checklocksignore: Test hands the lock off between goroutines.
 func TestContextCond(t *testing.T) {
 	t.Run("wait until broadcast", func(t *testing.T) {
 		t.Parallel()
