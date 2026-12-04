@@ -120,6 +120,11 @@ func (b *BlockReader) Invoke(
 	var fetchedBytes atomic.Uint64
 	countingStorage := objstore.NewCountingBucket(b.storage, &fetchedBytes)
 
+	// Per-invocation dataset concurrency budget: limits concurrent dataset
+	// groups (and Format1 index lookups) across all blocks in this Invoke RPC
+	// so object-store RTTs overlap without B * maxDatasetConcurrency fan-out.
+	datasetSem := make(chan struct{}, maxDatasetConcurrency)
+
 	var blocksCount, datasetsCount int64
 	for _, md := range req.QueryPlan.Root.Blocks {
 		md.Datasets, err = filterNotOwnedDatasets(md, tenantMap)
@@ -141,6 +146,7 @@ func (b *BlockReader) Invoke(
 			agg:                       agg,
 			obj:                       obj,
 			grp:                       g,
+			datasetSem:                datasetSem,
 			execCollector:             blockExecCollector,
 			weightCollector:           weightCollector,
 			inflightBytes:             b.metrics.inflightEstimatedBytes,
