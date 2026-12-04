@@ -24,6 +24,7 @@ type profileSeries struct {
 }
 
 type profilesIndex struct {
+	// +checklocks:mutex
 	ix *tsdb.BitPrefixInvertedIndex
 	// +checklocks:mutex
 	profilesPerFP map[model.Fingerprint]*profileSeries
