@@ -1,0 +1,47 @@
+series_count: 1
+total_points: 20
+series:
+  - labels:
+      - name: service_name
+        value: pyroscope
+    points:
+      - timestamp: 1739263344656
+        value: 8.0000008e+07
+      - timestamp: 1739263359656
+        value: 6.35380859332e+11
+      - timestamp: 1739263374656
+        value: 1.927700455579e+12
+      - timestamp: 1739263389656
+        value: 1.668527314862e+12
+      - timestamp: 1739263404656
+        value: 1.407952536683e+12
+      - timestamp: 1739263419656
+        value: 1.884162818417e+12
+      - timestamp: 1739263434656
+        value: 1.251319308151e+12
+      - timestamp: 1739263449656
+        value: 1.8658749142e+12
+      - timestamp: 1739263464656
+        value: 1.872927312487e+12
+      - timestamp: 1739263479656
+        value: 1.461952808951e+12
+      - timestamp: 1739263494656
+        value: 1.697916626513e+12
+      - timestamp: 1739263509656
+        value: 2.306226219459e+12
+      - timestamp: 1739263524656
+        value: 2.211961786785e+12
+      - timestamp: 1739263539656
+        value: 1.572745703826e+12
+      - timestamp: 1739263554656
+        value: 2.151602615729e+12
+      - timestamp: 1739263569656
+        value: 1.796915198983e+12
+      - timestamp: 1739263584656
+        value: 1.926044342616e+12
+      - timestamp: 1739263599656
+        value: 1.929512009264e+12
+      - timestamp: 1739263614656
+        value: 1.833489369611e+12
+      - timestamp: 1739263629656
+        value: 1.949575399445e+12
