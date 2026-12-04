@@ -67,8 +67,7 @@ func TestReplayPushCLIFlags(t *testing.T) {
 
 // fakePusherClient records every push request it receives.
 type fakePusherClient struct {
-	mu sync.Mutex
-	// +checklocks:mu
+	mu       sync.Mutex
 	requests []*pushv1.PushRequest
 }
 

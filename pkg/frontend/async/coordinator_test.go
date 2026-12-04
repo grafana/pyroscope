@@ -29,10 +29,8 @@ type fakeQuerierHandler struct {
 	err   error
 	block <-chan struct{}
 
-	mu sync.Mutex
-	// +checklocks:mu
-	calls []*querierv1.SelectMergeStacktracesRequest
-	// +checklocks:mu
+	mu       sync.Mutex
+	calls    []*querierv1.SelectMergeStacktracesRequest
 	contexts []context.Context
 }
 

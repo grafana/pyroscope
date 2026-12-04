@@ -166,5 +166,5 @@ func Test_Tee_BufferReuse(t *testing.T) {
 	// Might be flaky.
 	// Typically, for the given test, the expected
 	// buffer capacity is within [10K:100K].
-	assert.Less(t, cap(it[0].(*tee[int]).s.v), 2*items) // +checklocksignore: WaitGroup is completed
+	assert.Less(t, cap(it[0].(*tee[int]).s.v), 2*items)
 }

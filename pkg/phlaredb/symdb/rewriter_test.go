@@ -251,7 +251,6 @@ func otherFunctionsProfile() *profilev1.Profile {
 	}
 }
 
-// +checklocksignore: Synchronous test
 func Test_PartitionWriter_location_ownership(t *testing.T) {
 	newLocation := func(fn uint32) []schemav1.InMemoryLocation {
 		return []schemav1.InMemoryLocation{{MappingId: 1, Line: []schemav1.InMemoryLine{{FunctionId: fn, Line: 1}}}}

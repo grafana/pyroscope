@@ -11,7 +11,6 @@ import (
 )
 
 type mockAggregator struct {
-	// +checklocks:mu
 	reports []*queryv1.Report
 	mu      sync.Mutex
 }

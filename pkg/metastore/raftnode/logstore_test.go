@@ -30,12 +30,9 @@ func (g *writeGate) unblock() {
 type gatedLogStore struct {
 	store raft.LogStore
 
-	mu sync.Mutex
-	// +checklocks:mu
-	gate *writeGate
-	// +checklocks:mu
-	writes [][]raft.Log
-	// +checklocks:mu
+	mu      sync.Mutex
+	gate    *writeGate
+	writes  [][]raft.Log
 	deletes [][2]uint64
 }
 

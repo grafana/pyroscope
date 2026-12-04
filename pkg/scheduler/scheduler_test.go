@@ -547,8 +547,7 @@ func (l limits) MaxQueriersPerTenant(_ string) int {
 }
 
 type frontendMock struct {
-	mu sync.Mutex
-	// +checklocks:mu
+	mu   sync.Mutex
 	resp map[uint64]*httpgrpc.HTTPResponse
 
 	frontendpb.UnimplementedFrontendForQuerierServer

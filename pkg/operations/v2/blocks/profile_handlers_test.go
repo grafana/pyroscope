@@ -65,10 +65,8 @@ func (b *singleCloseBucket) ReaderAt(ctx context.Context, filename string) (objs
 }
 
 type singleCloseReader struct {
-	// +checklocksignore: Not concurrently accessed
 	objstore.ReaderAtCloser
-	mu sync.Mutex
-	// +checklocks:mu
+	mu     sync.Mutex
 	closed bool
 }
 

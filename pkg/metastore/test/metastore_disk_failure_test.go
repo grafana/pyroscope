@@ -156,9 +156,8 @@ func findLeader(t *testing.T, ms MetastoreSet) int {
 
 // faultInjector wraps a raft.LogStore and can be switched to blocking mode.
 type faultInjector struct {
-	store raft.LogStore
-	mu    sync.RWMutex
-	// +checklocks:mu
+	store   raft.LogStore
+	mu      sync.RWMutex
 	blocked chan struct{}
 }
 

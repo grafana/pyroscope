@@ -289,14 +289,11 @@ func TestPushBatch_MaxInflightBytes_IngesterQuorum(t *testing.T) {
 // inflightRecordingSegmentWriter captures, for every push, whether the request carried
 // an inflight reservation and how many bytes the limiter held at that moment.
 type inflightRecordingSegmentWriter struct {
-	// +checklocksignore: Thread-safe object
 	limiter *inflight.Limiter
 
-	mu sync.Mutex
-	// +checklocks:mu
+	mu       sync.Mutex
 	reserved []bool
-	// +checklocks:mu
-	bytes []int64
+	bytes    []int64
 }
 
 func (s *inflightRecordingSegmentWriter) CheckReady(context.Context) error { return nil }

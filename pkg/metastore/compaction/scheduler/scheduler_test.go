@@ -13,7 +13,6 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/test/mocks/mockscheduler"
 )
 
-// +checklocksignore: Scheduler.queue is not concurrent here
 func TestScheduler_UpdateSchedule(t *testing.T) {
 	store := new(mockscheduler.MockJobStore)
 	store.On("StoreJobPlan", mock.Anything, &raft_log.CompactionJobPlan{Name: "1"}).Return(nil).Once()

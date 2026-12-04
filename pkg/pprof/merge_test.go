@@ -46,8 +46,7 @@ const (
 )
 
 type eventSocket struct {
-	lck sync.Mutex
-	// +checklocks:lck
+	lck  sync.Mutex
 	fMap map[string]net.Conn
 }
 

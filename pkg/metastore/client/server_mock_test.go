@@ -144,12 +144,9 @@ func (m *mockServers) Close() {
 
 func (m *mockServers) InitWrongLeader() func() {
 	type wrongLeaderState struct {
-		m sync.Mutex
-		// +checklocks:m
-		callNo int
-		// +checklocks:m
-		leaderIndex int
-		// +checklocks:m
+		m            sync.Mutex
+		callNo       int
+		leaderIndex  int
 		leaderCalled int
 	}
 	s := wrongLeaderState{
