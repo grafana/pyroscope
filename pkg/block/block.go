@@ -27,20 +27,6 @@ const (
 	localReadBufferSize = 64 << 10
 )
 
-func estimateReadBufferSize(s int64) int {
-	const minSize = 64 << 10
-	const maxSize = 1 << 20
-	// Parquet has global buffer map, where buffer size is key,
-	// so we want a low cardinality here.
-	e := nextPowerOfTwo(uint32(s / 10))
-	if e < minSize {
-		return minSize
-	}
-	return int(min(e, maxSize))
-}
-
-// This is a verbatim copy of estimateReadBufferSize.
-// It's kept for the sake of clarity and to avoid confusion.
 func estimatePageBufferSize(s int64) int {
 	const minSize = 64 << 10
 	const maxSize = 1 << 20
