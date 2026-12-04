@@ -1,0 +1,182 @@
+series_count: 1
+total_count: 12
+series:
+  - labels:
+      - name: service_name
+        value: test-app
+    slots:
+      - timestamp: 1739264694822
+        y_min:
+          - 3
+          - 1.74000002e+08
+          - 3.48000002e+08
+          - 5.22000002e+08
+          - 6.96000002e+08
+          - 8.70000002e+08
+          - 1.044000002e+09
+          - 1.218000001e+09
+          - 1.392000001e+09
+          - 1.566000001e+09
+          - 1.740000001e+09
+          - 1.914000001e+09
+          - 2.088000001e+09
+          - 2.262000001e+09
+          - 2.436e+09
+          - 2.61e+09
+          - 2.784e+09
+          - 2.958e+09
+          - 3.132e+09
+          - 3.306e+09
+        counts:
+          - 7
+          - 0
+          - 1
+          - 0
+          - 2
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 1
+        exemplars:
+          - timestamp: 1739264694822
+            value: 3480000000
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000d
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: foo
+                value: bar
+              - name: function
+                value: slow
+              - name: instance
+                value: '"1"'
+              - name: pyroscope_spy
+                value: gospy
+          - timestamp: 1739264694822
+            value: 3260000000
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000d
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: foo
+                value: bar
+              - name: function
+                value: slow
+              - name: instance
+                value: '"1"'
+              - name: pyroscope_spy
+                value: gospy
+          - timestamp: 1739264694822
+            value: 750000000
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000c
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: foo
+                value: bar
+              - name: function
+                value: fast
+              - name: instance
+                value: '"1"'
+              - name: pyroscope_spy
+                value: gospy
+          - timestamp: 1739264694822
+            value: 460000000
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000e
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"1"'
+              - name: pyroscope_spy
+                value: gospy
+          - timestamp: 1739264694822
+            value: 30000000
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000e
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"1"'
+              - name: pyroscope_spy
+                value: gospy

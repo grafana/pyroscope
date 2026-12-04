@@ -1,0 +1,11 @@
+series_count: 1
+total_points: 2
+series:
+  - labels:
+      - name: service_name
+        value: test-app
+    points:
+      - timestamp: 1739263505577
+        value: 1.48410014841e+11
+      - timestamp: 1739263520577
+        value: 1.13490011349e+11
