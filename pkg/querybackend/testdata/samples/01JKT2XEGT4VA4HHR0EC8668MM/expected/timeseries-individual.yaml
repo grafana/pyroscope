@@ -1,0 +1,49 @@
+series_count: 1
+total_points: 2
+series:
+  - labels:
+      - name: service_name
+        value: test-app
+    points:
+      - timestamp: 1739263505577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263490577
+            value: 8730000873
+            profile_id: 025e42ee-3dc0-4718-9b6a-74d191cd95ce
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"2"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263520577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263507594
+            value: 8730000873
+            profile_id: 17629c4d-db43-4786-a7f2-7100bf1cf7fe
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"3"'
+              - name: pyroscope_spy
+                value: gospy

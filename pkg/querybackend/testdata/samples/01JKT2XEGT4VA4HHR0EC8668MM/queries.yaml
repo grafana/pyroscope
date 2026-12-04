@@ -1,0 +1,31 @@
+# Run from the repository root; see tools/blockbench/README.md.
+block: block.bin
+queries:
+  - name: tree
+    label_selector: '{}'
+    query_type: tree
+    max_nodes: 128
+    expected_file: expected/tree.yaml
+  - name: tree-full-symbols
+    label_selector: '{}'
+    query_type: tree-full-symbols
+    max_nodes: 128
+    expected_file: expected/tree-full-symbols.yaml
+  - name: timeseries
+    label_selector: '{}'
+    query_type: timeseries
+    step: 15
+    group_by: [service_name]
+    expected_file: expected/timeseries.yaml
+  - name: timeseries-individual
+    label_selector: '{}'
+    query_type: timeseries-individual
+    step: 15
+    group_by: [service_name]
+    expected_file: expected/timeseries-individual.yaml
+  - name: heatmap-span
+    label_selector: '{}'
+    query_type: heatmap-span
+    step: 15
+    group_by: [service_name]
+    expected_file: expected/heatmap-span.yaml
