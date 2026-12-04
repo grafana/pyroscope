@@ -33,8 +33,8 @@ const (
 )
 
 var (
-	handlerMutex  = new(sync.RWMutex)
-	queryHandlers = map[queryv1.QueryType]queryHandler{}
+	handlerMutex  = sync.RWMutex{}
+	queryHandlers = map[queryv1.QueryType]queryHandler{} // +checklocks:handlerMutex
 )
 
 type queryHandler func(*queryContext, *queryv1.Query) (*queryv1.Report, error)
