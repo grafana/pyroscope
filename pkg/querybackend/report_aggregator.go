@@ -8,10 +8,10 @@ import (
 )
 
 var (
-	aggregatorMutex = new(sync.RWMutex)
-	aggregators     = map[queryv1.ReportType]aggregatorProvider{}
-	alwaysAggregate = map[queryv1.ReportType]struct{}{}
-	queryReportType = map[queryv1.QueryType]queryv1.ReportType{}
+	aggregatorMutex = sync.RWMutex{}                              // Not needed at runtime, but necessary for testing
+	aggregators     = map[queryv1.ReportType]aggregatorProvider{} // +checklocks:aggregatorMutex
+	alwaysAggregate = map[queryv1.ReportType]struct{}{}           // +checklocks:aggregatorMutex
+	queryReportType = map[queryv1.QueryType]queryv1.ReportType{}  // +checklocks:aggregatorMutex
 )
 
 type aggregatorProvider func(*queryv1.InvokeRequest) aggregator

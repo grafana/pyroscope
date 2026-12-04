@@ -25,13 +25,18 @@ type Client struct {
 	service   services.Service
 	discovery discovery.Discovery
 
-	mu               sync.Mutex
-	leader           raft.ServerID
-	servers          map[raft.ServerID]*client
-	stopped          bool
-	logger           log.Logger
+	mu sync.Mutex
+	// +checklocks:mu
+	leader raft.ServerID
+	// +checklocks:mu
+	servers map[raft.ServerID]*client
+	// +checklocks:mu
+	stopped bool
+	logger  log.Logger
+	// +checklocksignore: Read only object set at initialization
 	grpcClientConfig grpcclient.Config
-	dialOpts         []grpc.DialOption
+	// +checklocksignore: Read only object set at initialization
+	dialOpts []grpc.DialOption
 }
 
 type client struct {

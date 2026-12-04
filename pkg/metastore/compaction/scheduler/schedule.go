@@ -61,6 +61,7 @@ func (p *schedule) UpdateJob(status *raft_log.CompactionJobStatusUpdate) *raft_l
 
 // handleStatusReport reports the job state change caused by the status report
 // from compaction worker. The function does not modify the actual job queue.
+// +checklocks:p.scheduler.mu
 func (p *schedule) newStateForStatusReport(status *raft_log.CompactionJobStatusUpdate) *raft_log.CompactionJobState {
 	state := p.scheduler.queue.jobs[status.Name]
 	if state == nil {
@@ -153,6 +154,7 @@ func (p *schedule) AddJob(plan *raft_log.CompactionJobPlan) *raft_log.Compaction
 	return state
 }
 
+// +checklocks:p.scheduler.mu
 func (p *schedule) nextAssignment() *raft_log.CompactionJobState {
 	// We don't need to check the job ownership here: the worker asks
 	// for a job assigment (new ownership).
@@ -204,6 +206,7 @@ func (p *schedule) allocateLease() int64 {
 	return p.now.Add(p.scheduler.config.LeaseDuration).UnixNano()
 }
 
+// +checklocks:p.scheduler.mu
 func (p *schedule) assignJob(e *jobEntry) *raft_log.CompactionJobState {
 	job := e.CloneVT()
 	job.Status = metastorev1.CompactionJobStatus_COMPACTION_STATUS_IN_PROGRESS
@@ -224,6 +227,7 @@ func (p *schedule) isFailed(job *jobEntry) bool {
 // The queue must not be modified by the assigner. Therefore, we're copying the
 // queue levels lazily. The queue is supposed to be small (hundreds of jobs
 // running concurrently); in the worst case, we have a ~24b alloc per entry.
+// +checklocks:p.scheduler.mu
 func (p *schedule) queueLevelCopy(i int) *priorityJobQueue {
 	s := i + 1 // Levels are 0-based.
 	if s > len(p.copied) {

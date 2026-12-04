@@ -13,7 +13,8 @@ import (
 )
 
 type Merger struct {
-	mu       sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	atMerger *attributetable.Merger
 	sum      bool
 	series   map[string]*atHeatmapSeries

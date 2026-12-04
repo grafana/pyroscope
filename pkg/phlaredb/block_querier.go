@@ -70,6 +70,7 @@ type BlockQuerier struct {
 
 	bkt phlareobj.Bucket
 
+	// +checklocks:queriersLock
 	queriers     []*singleBlockQuerier
 	queriersLock sync.RWMutex
 }
@@ -216,7 +217,7 @@ func (b *BlockQuerier) Sync(ctx context.Context) error {
 	}
 	// ensure queriers are in ascending order.
 	sort.Slice(b.queriers, func(i, j int) bool {
-		return b.queriers[i].meta.MinTime < b.queriers[j].meta.MinTime
+		return b.queriers[i].meta.MinTime < b.queriers[j].meta.MinTime // +checklocksignore: Lock held
 	})
 	b.queriersLock.Unlock()
 
@@ -235,7 +236,7 @@ func (b *BlockQuerier) AddBlockQuerierByMeta(m *block.Meta) {
 	b.queriersLock.Lock()
 	defer b.queriersLock.Unlock()
 	i := sort.Search(len(b.queriers), func(i int) bool {
-		return b.queriers[i].meta.MinTime >= m.MinTime
+		return b.queriers[i].meta.MinTime >= m.MinTime // +checklocksignore: Lock held
 	})
 	if i < len(b.queriers) && b.queriers[i].meta.ULID == m.ULID {
 		// Block with this meta is already present, skipping.
@@ -313,6 +314,7 @@ type singleBlockQuerier struct {
 
 	queries  sync.WaitGroup
 	openLock sync.Mutex
+	// +checklocks:openLock
 	opened   bool
 	index    *index.Reader
 	profiles map[profileTableKey]*parquetReader[*schemav1.ProfilePersister]

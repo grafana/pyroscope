@@ -40,10 +40,12 @@ func New(bucket objstore.Bucket, logger log.Logger, overrides *validation.Overri
 // RecordingRules is a collection that gathers rules coming from config and coming from the bucket storage.
 // Rules coming from config work as overrides of store rules, and in case of repeated ID, config rules prevail.
 type RecordingRules struct {
+	// +checklocksignore: Read only field
 	bucket objstore.Bucket
 	logger log.Logger
 
-	rw     sync.RWMutex
+	rw sync.RWMutex
+	// +checklocks:rw
 	stores map[store.Key]*bucketStore
 
 	overrides *validation.Overrides

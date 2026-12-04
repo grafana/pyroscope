@@ -24,9 +24,11 @@ var ErrNoV2Data = errors.New("no v2 data ingested for tenant")
 // are cached per tenant to avoid calling the metastore on every query.
 type MetastoreSplitTimeResolver struct {
 	client TenantServiceClient
-	ttl    time.Duration
+	// +checklocksignore: Read only field set at initialization
+	ttl time.Duration
 
-	mu    sync.RWMutex
+	mu sync.RWMutex
+	// +checklocks:mu
 	cache map[string]cachedSplitTime
 }
 

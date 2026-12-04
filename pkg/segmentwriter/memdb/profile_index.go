@@ -24,11 +24,14 @@ type profileSeries struct {
 }
 
 type profilesIndex struct {
-	ix            *tsdb.BitPrefixInvertedIndex
+	// +checklocks:mutex
+	ix *tsdb.BitPrefixInvertedIndex
+	// +checklocks:mutex
 	profilesPerFP map[model.Fingerprint]*profileSeries
 	mutex         sync.RWMutex
-	metrics       *HeadMetrics
-	totalSeries   *atomic.Int64
+	// +checklocksignore: Read only field
+	metrics     *HeadMetrics
+	totalSeries *atomic.Int64
 }
 
 func newProfileIndex(metrics *HeadMetrics) *profilesIndex {

@@ -21,6 +21,7 @@ type Flamebearer struct {
 	Format     Format `json:"format"`
 }
 
+// +checklocksignore: Read only data
 var lostDuringRenderingName = jsonableSlice("other")
 
 func (t *Tree) FlamebearerStruct(maxNodes int) *Flamebearer {

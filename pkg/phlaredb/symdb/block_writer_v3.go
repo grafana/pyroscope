@@ -110,6 +110,9 @@ func (w *writerV3) newFile(path string) (f *fileWriter, err error) {
 	return f, err
 }
 
+// +checklocksignore: Writing partitions occurs after concurrent access to the
+// partition writers has concluded. This function is called by a single thread,
+// removing the need for locking critical regions.
 func writePartitionV3(w *writerOffset, e *encodersV3, p *PartitionWriter) (err error) {
 	if p.header.V3.Strings, err = writeSymbolsBlock(w, p.strings.slice, e.stringsEncoder); err != nil {
 		return err

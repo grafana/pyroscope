@@ -7,7 +7,8 @@ import (
 )
 
 type ProfilePresenceMerger struct {
-	mu   sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	seen map[string]*queryv1.ProfilePresenceEntry
 }
 

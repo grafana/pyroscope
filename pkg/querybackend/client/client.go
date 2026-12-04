@@ -91,9 +91,11 @@ func (b *Client) Invoke(ctx context.Context, req *queryv1.InvokeRequest) (*query
 type retryTrackerKey struct{}
 
 type retryTracker struct {
-	mu          sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	lastAttempt time.Time
-	backoff     time.Duration
+	// +checklocks:mu
+	backoff time.Duration
 }
 
 func withRetryTracker(ctx context.Context) (context.Context, *retryTracker) {

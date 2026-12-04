@@ -76,6 +76,7 @@ func (c *statsCollector) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
+// +checklocks:c.s.mu
 func (c *statsCollector) collectStats(fn func(level int, stats queueStats)) {
 	for i, q := range c.s.queue.levels {
 		// Note that some levels may be empty.

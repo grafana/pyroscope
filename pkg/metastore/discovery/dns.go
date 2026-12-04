@@ -16,8 +16,8 @@ type DNSDiscovery struct {
 	addr     string
 	provider *dns.Provider
 	m        sync.Mutex
-	upd      Updates
-	resolved []Server
+	// +checklocks:m
+	upd Updates
 }
 
 func NewDNSDiscovery(l log.Logger, addr string, p *dns.Provider) *DNSDiscovery {
@@ -70,7 +70,6 @@ func (d *DNSDiscovery) resolve() {
 	}
 	d.m.Lock()
 	defer d.m.Unlock()
-	d.resolved = servers
 	if d.upd != nil {
 		d.upd.Servers(servers)
 	}

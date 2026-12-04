@@ -52,6 +52,7 @@ type frontendSchedulerWorkers struct {
 
 	mu sync.Mutex
 	// Set to nil when stop is called... no more workers are created afterwards.
+	// +checklocks:mu
 	workers map[string]*frontendSchedulerWorker
 
 	enqueuedRequests *prometheus.CounterVec

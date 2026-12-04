@@ -45,6 +45,9 @@ func newWriterV2(c *Config) *writerV2 {
 	}
 }
 
+// +checklocksignore: Writing partitions occurs after concurrent access to the
+// partition writers has concluded. This function is called by a single thread,
+// removing the need for locking critical regions.
 func (w *writerV2) writePartitions(partitions []*PartitionWriter) error {
 	if err := w.createDir(); err != nil {
 		return err

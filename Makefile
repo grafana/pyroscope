@@ -201,11 +201,15 @@ go/bin-profilecli:
 	$(call go_build_profilecli,-s -w $(GO_LDFLAGS),)
 
 .PHONY: go/lint
-go/lint: $(BIN)/golangci-lint
+go/lint: $(BIN)/golangci-lint go/lint-checklocks
 	$(BIN)/golangci-lint run ./...
 	$(GO) vet ./...
 	cd api && $(BIN)/golangci-lint run ./... && $(GO) vet ./...
 	cd lidia && $(BIN)/golangci-lint run ./... && $(GO) vet ./...
+
+.PHONY: go/lint-checklocks
+go/lint-checklocks: $(BIN)/checklocks
+	$(BIN)/checklocks -test=false ./...
 
 .PHONY: update-contributors
 update-contributors: ## Update the contributors in README.md
@@ -348,6 +352,10 @@ $(BIN)/buf: Makefile
 $(BIN)/golangci-lint: Makefile
 	@mkdir -p $(@D)
 	GOBIN=$(abspath $(@D)) $(GO) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.2.2
+
+$(BIN)/checklocks: Makefile
+	@mkdir -p $(@D)
+	GOTOOLCHAIN=go1.27.4 GOBIN=$(abspath $(@D)) $(GO) install gvisor.dev/gvisor/tools/checklocks/cmd/checklocks@v0.0.0-20261119195144-981cd1bb7dca
 
 $(BIN)/protoc-gen-go: Makefile go.mod
 	@mkdir -p $(@D)

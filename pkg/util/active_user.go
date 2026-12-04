@@ -17,7 +17,8 @@ import (
 // ActiveUsers keeps track of latest user's activity timestamp,
 // and allows purging users that are no longer active.
 type ActiveUsers struct {
-	mu         sync.RWMutex
+	mu sync.RWMutex
+	// +checklocks:mu
 	timestamps map[string]*atomic.Int64 // As long as unit used by Update and Purge is the same, it doesn't matter what it is.
 }
 

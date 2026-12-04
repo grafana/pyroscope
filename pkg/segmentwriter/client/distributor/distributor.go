@@ -22,9 +22,11 @@ var op = ring.NewOp([]ring.InstanceState{ring.ACTIVE, ring.LEAVING, ring.PENDING
 const defaultRingUpdateInterval = 5 * time.Second
 
 type Distributor struct {
-	mu           sync.RWMutex
-	ring         ring.ReadRing
-	placement    placement.Placement
+	mu   sync.RWMutex
+	ring ring.ReadRing
+	// +checklocksignore: Read only field
+	placement placement.Placement
+	// +checklocks:mu
 	distribution *distribution
 
 	RingUpdateInterval time.Duration
@@ -72,6 +74,7 @@ func (d *Distributor) updateDistribution(r ring.ReadRing, maxAge time.Duration) 
 // emptyMapping is returned by distributor if the ring is empty.
 // This helps to handle a case when requests arrive before the
 // ring is populated (no instances registered).
+// +checklocksignore: Read only object
 var emptyMapping = &placement.ShardMapping{
 	Instances: iter.NewEmptyIterator[ring.InstanceDesc](),
 	Shard:     0,
@@ -333,7 +336,8 @@ func (p *perm) resize(n int) {
 
 var (
 	stepsMu sync.Mutex
-	steps   []uint32
+	// +checklocks:stepsMu
+	steps []uint32
 )
 
 // The seed impacts mapping of shards to nodes.

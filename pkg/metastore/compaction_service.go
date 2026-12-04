@@ -19,8 +19,12 @@ import (
 type CompactionService struct {
 	metastorev1.CompactionServiceServer
 
-	logger          log.Logger
-	mu              sync.Mutex
+	// +checklocksignore: Mutex is used to ensure one compaction change is
+	// submitted at a time. It doesn't protect an particular field.
+	logger log.Logger
+	mu     sync.Mutex
+	// +checklocksignore: Mutex is used to ensure one compaction change is
+	// submitted at a time. It doesn't protect an particular field.
 	raft            Raft
 	state           State
 	deletionHandler *CompactionCommandHandler

@@ -40,9 +40,11 @@ type Coordinator struct {
 	next         querierv1connect.QuerierServiceHandler
 	queryTimeout time.Duration
 
-	mu       sync.Mutex
+	mu sync.Mutex
+	// +checklocks:mu
 	inFlight map[string]int // tenantID -> count
 
+	// +checklocksignore: Thread-safe object
 	asyncQueriesCurrent *prometheus.GaugeVec
 	asyncQueriesMax     *prometheus.GaugeVec
 }

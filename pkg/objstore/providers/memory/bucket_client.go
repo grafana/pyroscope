@@ -23,9 +23,11 @@ var _ objstore.Bucket = &InMemBucket{}
 // InMemBucket implements the objstore.Bucket interfaces against local memory.
 // Methods from Bucket interface are thread-safe. Objects are assumed to be immutable.
 type InMemBucket struct {
-	mtx     sync.RWMutex
+	mtx sync.RWMutex
+	// +checklocks:mtx
 	objects map[string][]byte
-	attrs   map[string]objstore.ObjectAttributes
+	// +checklocks:mtx
+	attrs map[string]objstore.ObjectAttributes
 }
 
 // NewInMemBucket returns a new in memory Bucket.

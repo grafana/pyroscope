@@ -144,12 +144,15 @@ type profileSeries struct {
 type profilesIndex struct {
 	ix *tsdb.BitPrefixInvertedIndex
 	// todo: like the inverted index we might want to shard fingerprint to avoid contentions.
-	profilesPerFP   map[model.Fingerprint]*profileSeries
-	mutex           sync.RWMutex
-	totalProfiles   *atomic.Int64
-	totalSeries     *atomic.Int64
+	// +checklocks:mutex
+	profilesPerFP map[model.Fingerprint]*profileSeries
+	mutex         sync.RWMutex
+	totalProfiles *atomic.Int64
+	totalSeries   *atomic.Int64
+	// +checklocks:mutex
 	rowGroupsOnDisk int
 
+	// +checklocksignore: Thread safe field
 	metrics *headMetrics
 }
 

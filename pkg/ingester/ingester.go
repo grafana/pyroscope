@@ -35,6 +35,7 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/validation"
 )
 
+// +checklocksignore: Read only object
 var activeTenantsStats = usagestats.NewInt("ingester_active_tenants")
 
 type Config struct {
@@ -53,20 +54,24 @@ func (cfg *Config) Validate() error {
 type Ingester struct {
 	services.Service
 
-	cfg       Config
-	dbConfig  phlaredb.Config
-	logger    log.Logger
+	cfg      Config
+	dbConfig phlaredb.Config
+	logger   log.Logger
+	// +checklocksignore: Read only field
 	phlarectx context.Context
 
 	lifecycler         *ring.Lifecycler
 	subservices        *services.Manager
 	subservicesWatcher *services.FailureWatcher
 
-	localBucket   phlareobj.Bucket
+	// +checklocksignore: Read only field
+	localBucket phlareobj.Bucket
+	// +checklocksignore: Read only field
 	storageBucket phlareobj.Bucket
 
-	instances    map[string]*instance
 	instancesMtx sync.RWMutex
+	// +checklocks:instancesMtx
+	instances map[string]*instance
 
 	limits              Limits
 	reg                 prometheus.Registerer

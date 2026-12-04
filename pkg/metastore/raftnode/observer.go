@@ -21,6 +21,7 @@ type Observer struct {
 	observer *raft.Observer
 	state    *prometheus.GaugeVec
 	mu       sync.Mutex
+	// +checklocks:mu
 	handlers []StateHandler
 	c        chan raft.Observation
 	stop     chan struct{}

@@ -36,6 +36,7 @@ func NewIndexPageContent() *IndexPageContent {
 type IndexPageContent struct {
 	mu sync.Mutex
 
+	// +checklocks:mu
 	elements []IndexPageLinkGroup
 }
 

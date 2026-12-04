@@ -46,12 +46,18 @@ type DeduplicateFilter interface {
 // Syncer synchronizes block metas from a bucket into a local directory.
 // It sorts them into compaction groups based on equal label sets.
 type Syncer struct {
-	logger                  log.Logger
-	bkt                     objstore.Bucket
-	fetcher                 *block.MetaFetcher
-	mtx                     sync.Mutex
-	blocks                  map[ulid.ULID]*block.Meta
-	metrics                 *syncerMetrics
+	// +checklocksignore: Thread safe field
+	logger log.Logger
+	// +checklocksignore: Thread safe field
+	bkt objstore.Bucket
+	// +checklocksignore: Thread safe field
+	fetcher *block.MetaFetcher
+	mtx     sync.Mutex
+	// +checklocks:mtx
+	blocks map[ulid.ULID]*block.Meta
+	// +checklocksignore: Thread safe object
+	metrics *syncerMetrics
+	// +checklocksignore: Thread safe field
 	deduplicateBlocksFilter DeduplicateFilter
 }
 

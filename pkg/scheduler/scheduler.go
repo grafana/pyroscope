@@ -51,13 +51,15 @@ type Scheduler struct {
 	limits Limits
 
 	connectedFrontendsMu sync.Mutex
-	connectedFrontends   map[string]*connectedFrontend
+	// +checklocks:connectedFrontendsMu
+	connectedFrontends map[string]*connectedFrontend
 
 	requestQueue *queue.RequestQueue
 	activeUsers  *util.ActiveUsersCleanupService
 
 	pendingRequestsMu sync.Mutex
-	pendingRequests   map[requestKey]*schedulerRequest // Request is kept in this map even after being dispatched to querier. It can still be canceled at that time.
+	// +checklocks:pendingRequestsMu
+	pendingRequests map[requestKey]*schedulerRequest // Request is kept in this map even after being dispatched to querier. It can still be canceled at that time.
 
 	// The ring is used to let other components discover query-scheduler replicas.
 	// The ring is optional.
@@ -382,6 +384,7 @@ func (s *Scheduler) cancelRequestAndRemoveFromPending(frontendAddr string, query
 // BidiStreamCloser is a wrapper around BidiStream that allows to close it.
 // Once closed, it will return io.EOF on Receive and Send.
 type BidiStreamCloser[Req, Res any] struct {
+	// +checklocks:lock
 	stream *connect.BidiStream[Req, Res]
 	lock   sync.Mutex
 }

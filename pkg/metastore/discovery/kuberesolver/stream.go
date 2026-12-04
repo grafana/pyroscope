@@ -25,11 +25,13 @@ type watchInterface interface {
 // StreamWatcher turns any stream for which you can write a Decoder interface
 // into a watch.Interface.
 type streamWatcher struct {
-	result  chan Event
+	result chan Event
+	// +checklocks:mu
 	r       io.ReadCloser
 	decoder *json.Decoder
-	sync.Mutex
+	// +checklocks:mu
 	stopped bool
+	mu      sync.Mutex
 }
 
 // NewStreamWatcher creates a StreamWatcher from the given io.ReadClosers.
@@ -50,8 +52,8 @@ func (sw *streamWatcher) ResultChan() <-chan Event {
 
 // Stop implements Interface.
 func (sw *streamWatcher) Stop() {
-	sw.Lock()
-	defer sw.Unlock()
+	sw.mu.Lock()
+	defer sw.mu.Unlock()
 	if !sw.stopped {
 		sw.stopped = true
 		sw.r.Close()
@@ -60,8 +62,8 @@ func (sw *streamWatcher) Stop() {
 
 // stopping returns true if Stop() was called previously.
 func (sw *streamWatcher) stopping() bool {
-	sw.Lock()
-	defer sw.Unlock()
+	sw.mu.Lock()
+	defer sw.mu.Unlock()
 	return sw.stopped
 }
 
@@ -70,7 +72,7 @@ func (sw *streamWatcher) receive() {
 	defer close(sw.result)
 	defer sw.Stop()
 	for {
-		obj, err := sw.Decode()
+		obj, err := sw.decode()
 		if err != nil {
 			// Ignore expected error.
 			if sw.stopping() {
@@ -92,9 +94,9 @@ func (sw *streamWatcher) receive() {
 	}
 }
 
-// Decode blocks until it can return the next object in the writer. Returns an error
+// decode blocks until it can return the next object in the writer. Returns an error
 // if the writer is closed or an object can't be decoded.
-func (sw *streamWatcher) Decode() (Event, error) {
+func (sw *streamWatcher) decode() (Event, error) {
 	var got Event
 	if err := sw.decoder.Decode(&got); err != nil {
 		return Event{}, err

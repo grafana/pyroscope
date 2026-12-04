@@ -41,9 +41,11 @@ type Cleaner struct {
 	config    Config
 	index     Index
 
+	mu sync.Mutex
+	// +checklocks:mu
 	started bool
-	cancel  context.CancelFunc
-	mu      sync.Mutex
+	// +checklocks:mu
+	cancel context.CancelFunc
 }
 
 func NewCleaner(logger log.Logger, overrides retention.Overrides, config Config, index Index) *Cleaner {

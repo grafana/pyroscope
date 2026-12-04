@@ -19,10 +19,12 @@ import (
 
 type instance struct {
 	*phlaredb.PhlareDB
+	// +checklocks:shipperLock
 	shipper     *shipper.Shipper
 	shipperLock sync.Mutex
-	logger      log.Logger
-	reg         prometheus.Registerer
+	// +checklocksignore: Thread safe object
+	logger log.Logger
+	reg    prometheus.Registerer
 
 	cancel   context.CancelFunc
 	wg       sync.WaitGroup

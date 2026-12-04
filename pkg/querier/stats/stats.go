@@ -47,7 +47,7 @@ func (s *Stats) AddWallTime(t time.Duration) {
 		return
 	}
 
-	atomic.AddInt64(&s.WallTime, int64(t))
+	atomic.AddInt64(&s.WallTime, int64(t)) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 // LoadWallTime returns current wall time.
@@ -56,7 +56,7 @@ func (s *Stats) LoadWallTime() time.Duration {
 		return 0
 	}
 
-	return time.Duration(atomic.LoadInt64((&s.WallTime)))
+	return time.Duration(atomic.LoadInt64((&s.WallTime))) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) AddFetchedSeries(series uint64) {
@@ -64,7 +64,7 @@ func (s *Stats) AddFetchedSeries(series uint64) {
 		return
 	}
 
-	atomic.AddUint64(&s.FetchedSeriesCount, series)
+	atomic.AddUint64(&s.FetchedSeriesCount, series) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) LoadFetchedSeries() uint64 {
@@ -72,7 +72,7 @@ func (s *Stats) LoadFetchedSeries() uint64 {
 		return 0
 	}
 
-	return atomic.LoadUint64(&s.FetchedSeriesCount)
+	return atomic.LoadUint64(&s.FetchedSeriesCount) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) AddFetchedChunkBytes(bytes uint64) {
@@ -80,7 +80,7 @@ func (s *Stats) AddFetchedChunkBytes(bytes uint64) {
 		return
 	}
 
-	atomic.AddUint64(&s.FetchedChunkBytes, bytes)
+	atomic.AddUint64(&s.FetchedChunkBytes, bytes) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) LoadFetchedChunkBytes() uint64 {
@@ -88,7 +88,7 @@ func (s *Stats) LoadFetchedChunkBytes() uint64 {
 		return 0
 	}
 
-	return atomic.LoadUint64(&s.FetchedChunkBytes)
+	return atomic.LoadUint64(&s.FetchedChunkBytes) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) AddFetchedChunks(chunks uint64) {
@@ -96,7 +96,7 @@ func (s *Stats) AddFetchedChunks(chunks uint64) {
 		return
 	}
 
-	atomic.AddUint64(&s.FetchedChunksCount, chunks)
+	atomic.AddUint64(&s.FetchedChunksCount, chunks) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) LoadFetchedChunks() uint64 {
@@ -104,7 +104,7 @@ func (s *Stats) LoadFetchedChunks() uint64 {
 		return 0
 	}
 
-	return atomic.LoadUint64(&s.FetchedChunksCount)
+	return atomic.LoadUint64(&s.FetchedChunksCount) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) AddFetchedIndexBytes(indexBytes uint64) {
@@ -112,7 +112,7 @@ func (s *Stats) AddFetchedIndexBytes(indexBytes uint64) {
 		return
 	}
 
-	atomic.AddUint64(&s.FetchedIndexBytes, indexBytes)
+	atomic.AddUint64(&s.FetchedIndexBytes, indexBytes) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) LoadFetchedIndexBytes() uint64 {
@@ -120,7 +120,7 @@ func (s *Stats) LoadFetchedIndexBytes() uint64 {
 		return 0
 	}
 
-	return atomic.LoadUint64(&s.FetchedIndexBytes)
+	return atomic.LoadUint64(&s.FetchedIndexBytes) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) AddShardedQueries(num uint32) {
@@ -128,7 +128,7 @@ func (s *Stats) AddShardedQueries(num uint32) {
 		return
 	}
 
-	atomic.AddUint32(&s.ShardedQueries, num)
+	atomic.AddUint32(&s.ShardedQueries, num) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) LoadShardedQueries() uint32 {
@@ -136,7 +136,7 @@ func (s *Stats) LoadShardedQueries() uint32 {
 		return 0
 	}
 
-	return atomic.LoadUint32(&s.ShardedQueries)
+	return atomic.LoadUint32(&s.ShardedQueries) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) AddSplitQueries(num uint32) {
@@ -144,7 +144,7 @@ func (s *Stats) AddSplitQueries(num uint32) {
 		return
 	}
 
-	atomic.AddUint32(&s.SplitQueries, num)
+	atomic.AddUint32(&s.SplitQueries, num) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 func (s *Stats) LoadSplitQueries() uint32 {
@@ -152,7 +152,7 @@ func (s *Stats) LoadSplitQueries() uint32 {
 		return 0
 	}
 
-	return atomic.LoadUint32(&s.SplitQueries)
+	return atomic.LoadUint32(&s.SplitQueries) // +checklocksignore: Stats is generated and cannot be annotated directly.
 }
 
 // Merge the provided Stats into this one.

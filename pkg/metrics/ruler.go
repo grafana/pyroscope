@@ -39,11 +39,13 @@ func (ruler StaticRuler) RecordingRules(tenant string) []*model.RecordingRule {
 // CachedRemoteRuler is a thread-safe ruler that retrieves rules from an external service.
 // It has a per-tenant cache: rulesPerTenant
 type CachedRemoteRuler struct {
+	// +checklocks:mu
 	rulesPerTenant map[string]*tenantCache
 	mu             sync.RWMutex
 
 	client RecordingRulesClient
 
+	// +checklocksignore: Thread safe object
 	logger log.Logger
 }
 
@@ -89,11 +91,15 @@ func (r *CachedRemoteRuler) RecordingRules(tenant string) []*model.RecordingRule
 
 // tenantCache is a thread-safe cache that holds an expirable array of rules.
 type tenantCache struct {
-	value    []*model.RecordingRule
-	ttl      time.Time
+	// +checklocks:mu
+	value []*model.RecordingRule
+	// +checklocksignore: Read only field
+	ttl time.Time
+	// +checklocksignore: Read only field
 	initFunc func() ([]*model.RecordingRule, error)
 	mu       sync.RWMutex
-	logger   log.Logger
+	// +checklocksignore: Thread safe object
+	logger log.Logger
 }
 
 // get returns the stored value if present and not expired.

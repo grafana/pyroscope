@@ -13,6 +13,7 @@ import (
 )
 
 type TxGaugeVec struct {
+	// +checklocks:mtx
 	current      *prometheus.GaugeVec
 	mtx          sync.Mutex
 	newMetricVal func() *prometheus.GaugeVec

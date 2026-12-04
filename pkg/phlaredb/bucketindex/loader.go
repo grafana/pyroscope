@@ -35,13 +35,15 @@ type LoaderConfig struct {
 type Loader struct {
 	services.Service
 
-	bkt         objstore.Bucket
-	logger      log.Logger
+	bkt    objstore.Bucket
+	logger log.Logger
+	// +checklocksignore: Read only field
 	cfg         LoaderConfig
 	cfgProvider objstore.TenantConfigProvider
 
 	indexesMx sync.RWMutex
-	indexes   map[string]*cachedIndex
+	// +checklocks:indexesMx
+	indexes map[string]*cachedIndex
 
 	// Metrics.
 	loadAttempts prometheus.Counter

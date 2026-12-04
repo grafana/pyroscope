@@ -13,9 +13,10 @@ type Aggregator[T any] struct {
 	period int64
 	now    func() int64
 
-	m          sync.RWMutex
-	tracker    *tracker
+	m sync.RWMutex
+	// +checklocks:m
 	aggregates map[aggregationKey]*AggregationResult[T]
+	tracker    *tracker
 
 	close chan struct{}
 	done  chan struct{}
@@ -246,7 +247,9 @@ func (t *tracker) len() int {
 
 type shard struct {
 	m sync.Mutex
+	// +checklocks:m
 	v map[uint64]int64
+	// +checklocks:m
 	s int
 }
 

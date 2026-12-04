@@ -10,8 +10,10 @@ import (
 )
 
 type tenantTracker struct {
-	mu                sync.Mutex
-	lastRequestTime   time.Time
+	mu sync.Mutex
+	// +checklocks:mu
+	lastRequestTime time.Time
+	// +checklocks:mu
 	remainingRequests int
 }
 
@@ -26,7 +28,8 @@ type tenantTracker struct {
 type Sampler struct {
 	*services.BasicService
 
-	mu      sync.RWMutex
+	mu sync.RWMutex
+	// +checklocks:mu
 	tenants map[string]*tenantTracker
 
 	// needed for adjusting the probability function with the number of replicas
@@ -34,10 +37,11 @@ type Sampler struct {
 
 	// cleanup of the tenants map to prevent build-up
 	cleanupInterval time.Duration
-	maxAge          time.Duration
-	closeOnce       sync.Once
-	stop            chan struct{}
-	done            chan struct{}
+	// +checklocksignore: Readonly field set at initialization
+	maxAge    time.Duration
+	closeOnce sync.Once
+	stop      chan struct{}
+	done      chan struct{}
 }
 
 type InstanceCountProvider interface {
@@ -134,7 +138,11 @@ func (s *Sampler) removeStaleTenants() {
 	s.mu.Lock()
 	cutoff := time.Now().Add(-s.maxAge)
 	for tenantID, tracker := range s.tenants {
-		if tracker.lastRequestTime.Before(cutoff) {
+		tracker.mu.Lock()
+		stale := tracker.lastRequestTime.Before(cutoff)
+		tracker.mu.Unlock()
+
+		if stale {
 			delete(s.tenants, tenantID)
 		}
 	}

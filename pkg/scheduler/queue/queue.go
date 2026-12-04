@@ -22,8 +22,10 @@ const (
 )
 
 var (
+	// +checklocksignore: Read only value
 	ErrTooManyRequests = errors.New("too many outstanding requests")
-	ErrStopped         = errors.New("queue is stopped")
+	// +checklocksignore: Read only value
+	ErrStopped = errors.New("queue is stopped")
 )
 
 // UserIndex is opaque type that allows to resume iteration over users between successive calls
@@ -56,12 +58,17 @@ type RequestQueue struct {
 
 	connectedQuerierWorkers *atomic.Int32
 
-	mtx     sync.Mutex
-	cond    contextCond // Notified when request is enqueued or dequeued, or querier is disconnected.
-	queues  *queues
+	mtx sync.Mutex
+	// +checklocksignore
+	cond contextCond // Notified when request is enqueued or dequeued, or querier is disconnected.
+	// +checklocks:mtx
+	queues *queues
+	// +checklocks:mtx
 	stopped bool
 
-	queueLength       *prometheus.GaugeVec   // Per user and reason.
+	// +checklocksignore: Thread-safe
+	queueLength *prometheus.GaugeVec // Per user and reason.
+	// +checklocksignore: Thread-safe
 	discardedRequests *prometheus.CounterVec // Per user.
 }
 

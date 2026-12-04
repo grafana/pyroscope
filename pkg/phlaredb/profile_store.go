@@ -34,7 +34,7 @@ type profileStore struct {
 	totalSize atomic.Uint64
 
 	logger  log.Logger
-	cfg     *ParquetConfig
+	cfg     *ParquetConfig // +checklocksignore: Read only object
 	metrics *headMetrics
 
 	path      string
@@ -46,7 +46,8 @@ type profileStore struct {
 	// only purpose is to accommodate the parquet writer: slice is never
 	// accessed for reads.
 	profilesLock sync.Mutex
-	slice        []schemav1.InMemoryProfile
+	// +checklocks:profilesLock
+	slice []schemav1.InMemoryProfile
 
 	// Rows lock synchronises access to the on-disk row groups.
 	// When the in-memory index (profiles) is being flushed on disk,
@@ -105,6 +106,7 @@ func (s *profileStore) MemorySize() uint64 {
 }
 
 // resets the store
+// +checklocksignore: Called during init
 func (s *profileStore) Init(path string, cfg *ParquetConfig, metrics *headMetrics) (err error) {
 	// close previous iteration
 	if err := s.Close(); err != nil {
@@ -152,8 +154,9 @@ func (s *profileStore) RowGroups() (rowGroups []parquet.RowGroup) {
 }
 
 // Flush writes row groups and the index to files on disk.
-// The call is thread-safe for reading but adding new profiles
-// should not be allowed during and after the call.
+//
+// +checklocksignore: The call is thread-safe for reading but adding new
+// profiles should not be allowed during and after the call.
 func (s *profileStore) Flush(ctx context.Context) (numRows uint64, numRowGroups uint64, err error) {
 	if err := s.Close(); err != nil {
 		return 0, 0, err

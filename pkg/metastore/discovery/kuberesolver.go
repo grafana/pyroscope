@@ -19,11 +19,14 @@ import (
 type KubeDiscovery struct {
 	l        log.Logger
 	resolver *kuberesolver.KResolver
-	ti       targetInfo
+	// +checklocksignore: Read only object set at initialization
+	ti targetInfo
 
+	mu sync.Mutex
+	// +checklocks:mu
+	upd Updates
+	// +checklocks:mu
 	servers []Server
-	updLock sync.Mutex
-	upd     Updates
 }
 
 func (g *KubeDiscovery) Rediscover() {
@@ -66,15 +69,15 @@ func NewKubeResolverDiscovery(l log.Logger, target string, client kuberesolver.K
 }
 
 func (g *KubeDiscovery) Subscribe(upd Updates) {
-	g.updLock.Lock()
-	defer g.updLock.Unlock()
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	g.upd = upd
 	g.upd.Servers(g.servers)
 }
 
 func (g *KubeDiscovery) Close() {
-	g.updLock.Lock()
-	defer g.updLock.Unlock()
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	g.upd = nil
 	g.resolver.Close()
 }
@@ -85,8 +88,8 @@ func (g *KubeDiscovery) resolved(e kuberesolver.Endpoints) {
 			level.Debug(g.l).Log("msg", "resolved", "ip", addr.IP, "targetRef", fmt.Sprintf("%+v", addr.TargetRef))
 		}
 	}
-	g.updLock.Lock()
-	defer g.updLock.Unlock()
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	g.servers = convertEndpoints(e, g.ti)
 	if g.upd != nil {
 		g.upd.Servers(g.servers)

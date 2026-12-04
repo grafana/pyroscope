@@ -149,8 +149,9 @@ func (m *mockServers) InitWrongLeader() func() {
 		leaderIndex  int
 		leaderCalled int
 	}
-	s := new(wrongLeaderState)
-	s.leaderIndex = -1
+	s := wrongLeaderState{
+		leaderIndex: -1,
+	}
 
 	nServers := len(m.servers)
 	for _, srv := range m.servers {

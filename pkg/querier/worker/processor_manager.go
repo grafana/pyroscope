@@ -25,12 +25,14 @@ type processorManager struct {
 	address string
 
 	// Main context to control all goroutines.
+	// +checklocksignore: Read only field
 	ctx context.Context
 	wg  sync.WaitGroup
 
 	// Cancel functions for individual goroutines.
 	cancelsMu sync.Mutex
-	cancels   []context.CancelFunc
+	// +checklocks:cancelsMu
+	cancels []context.CancelFunc
 
 	currentProcessors *atomic.Int32
 }
