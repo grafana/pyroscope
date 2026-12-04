@@ -48,6 +48,6 @@
   "resolutions": {
     "brace-expansion@npm:^1.1.7": "npm:brace-expansion@1.1.21",
     "js-yaml@npm:^4.3.0": "npm:4.3.2",
-    "tar@npm:^7.5.4": "npm:tar@8.0.2"
+    "tar": "npm:tar@8.0.2"
   }
 }
