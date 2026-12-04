@@ -35,17 +35,24 @@ func init() {
 	)
 }
 
-func rowsIndividual(q *queryContext, b *heatmap.Builder) error {
-	entries, err := profileEntryIterator(q, withAllLabels(), withFetchPartition(false), withFetchProfileIDs(true), withExcludeSampled())
-	if err != nil {
-		return err
-	}
-	defer runutil.CloseWithErrCapture(&err, entries, "failed to close profile entry iterator")
-
+func rowsIndividual(q *queryContext, b *heatmap.Builder) (err error) {
 	totalValue, err := schemav1.ResolveColumnByPath(q.ds.Profiles().Schema(), strings.Split("TotalValue", "."))
 	if err != nil {
 		return err
 	}
+
+	entries, err := profileEntryIterator(
+		q,
+		withAllLabels(),
+		withFetchPartition(false),
+		withFetchProfileIDs(true),
+		withExcludeSampled(),
+		withPrefetchColumns(totalValue.ColumnIndex),
+	)
+	if err != nil {
+		return err
+	}
+	defer runutil.CloseWithErrCapture(&err, entries, "failed to close profile entry iterator")
 
 	rows := parquetquery.NewRepeatedRowIteratorBatchSize(
 		q.ctx,
@@ -86,17 +93,10 @@ func rowsSpans(q *queryContext, b *heatmap.Builder) (err error) {
 		return nil
 	}
 
-	ranges := spanRowRanges(q.ds.Profiles().RowGroups(), columns.SpanID.ColumnIndex)
+	ranges, spanRGs := spanRowRanges(q.ds.Profiles().RowGroups(), columns.SpanID.ColumnIndex)
 	if len(ranges) == 0 {
 		return nil
 	}
-	entries, err := profileEntryIterator(q, withAllLabels(), withFetchPartition(false), withExcludeSampled())
-	if err != nil {
-		return err
-	}
-	defer runutil.CloseWithErrCapture(&err, entries, "failed to close profile entry iterator")
-	filtered := &spanProfileIterator{Iterator: entries, ranges: ranges}
-
 	indices := []int{
 		columns.SpanID.ColumnIndex,
 		columns.Value.ColumnIndex,
@@ -105,9 +105,25 @@ func rowsSpans(q *queryContext, b *heatmap.Builder) (err error) {
 		indices = append(indices, columns.TraceID.ColumnIndex)
 	}
 
+	entries, err := profileEntryIterator(
+		q,
+		withAllLabels(),
+		withFetchPartition(false),
+		withExcludeSampled(),
+		withPrefetchColumns(indices...),
+		withAllowedRowGroups(spanRGs),
+		withEntryFilter(func(src iter.Iterator[ProfileEntry]) iter.Iterator[ProfileEntry] {
+			return &spanProfileIterator{Iterator: src, ranges: ranges}
+		}),
+	)
+	if err != nil {
+		return err
+	}
+	defer runutil.CloseWithErrCapture(&err, entries, "failed to close profile entry iterator")
+
 	rows := parquetquery.NewRepeatedRowIterator(
 		q.ctx,
-		filtered,
+		entries,
 		q.ds.Profiles().RowGroups(),
 		indices...,
 	)
@@ -144,19 +160,22 @@ func rowsSpans(q *queryContext, b *heatmap.Builder) (err error) {
 }
 
 // spanRowRanges preserves global row numbers: removing row groups themselves
-// would shift the offsets used by the repeated-row reader.
-func spanRowRanges(groups []parquet.RowGroup, column int) [][2]int64 {
+// would shift the offsets used by the repeated-row reader. It also returns the
+// matching row-group indices so speculative prefetching skips spanless row groups.
+func spanRowRanges(groups []parquet.RowGroup, column int) ([][2]int64, []int) {
 	var ranges [][2]int64
+	var rgIndices []int
 	var start int64
-	for _, rg := range groups {
+	for rgIdx, rg := range groups {
 		end := start + rg.NumRows()
 		ci, err := rg.ColumnChunks()[column].ColumnIndex()
 		if err != nil || columnMayHaveSpans(ci) {
 			ranges = append(ranges, [2]int64{start, end})
+			rgIndices = append(rgIndices, rgIdx)
 		}
 		start = end
 	}
-	return ranges
+	return ranges, rgIndices
 }
 
 func columnMayHaveSpans(ci parquet.ColumnIndex) bool {

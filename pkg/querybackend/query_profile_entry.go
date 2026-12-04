@@ -19,7 +19,11 @@ import (
 
 // As we expect rows to be very small, we want to fetch a bigger
 // batch of rows at once to amortize the latency of reading.
-const bigBatchSize = 2 << 10
+const (
+	bigBatchSize = 2 << 10
+	// maxSamplePrefetchChunkSize limits speculative reads of sample chunks.
+	maxSamplePrefetchChunkSize = 4 << 20
+)
 
 type ProfileEntry struct {
 	RowNum      int64
@@ -95,11 +99,40 @@ func withProfileIDSelector(ids ...string) (profileIteratorOption, error) {
 	}, nil
 }
 
+func withPrefetchColumns(columns ...int) profileIteratorOption {
+	return profileIteratorOption{
+		iterator: func(opts *iteratorOpts) {
+			opts.prefetchColumns = append(opts.prefetchColumns, columns...)
+		},
+	}
+}
+
+func withAllowedRowGroups(rowGroups []int) profileIteratorOption {
+	return profileIteratorOption{
+		iterator: func(opts *iteratorOpts) {
+			opts.allowedRowGroups = rowGroups
+			opts.hasAllowedRowGroups = true
+		},
+	}
+}
+
+func withEntryFilter(filter func(iter.Iterator[ProfileEntry]) iter.Iterator[ProfileEntry]) profileIteratorOption {
+	return profileIteratorOption{
+		iterator: func(opts *iteratorOpts) {
+			opts.entryFilter = filter
+		},
+	}
+}
+
 type iteratorOpts struct {
-	profileIDSelector []string // this is a slice of the byte form of the UUID
-	fetchProfileIDs   bool
-	fetchPartition    bool
-	excludeSampled    bool
+	profileIDSelector   []string // this is a slice of the byte form of the UUID
+	prefetchColumns     []int
+	allowedRowGroups    []int
+	hasAllowedRowGroups bool
+	entryFilter         func(iter.Iterator[ProfileEntry]) iter.Iterator[ProfileEntry]
+	fetchProfileIDs     bool
+	fetchPartition      bool
+	excludeSampled      bool
 }
 
 func iteratorOptsFromOptions(options []profileIteratorOption) iteratorOpts {
@@ -159,6 +192,48 @@ func (c queryColumns) join(q *queryContext) parquetquery.Iterator {
 	return result
 }
 
+// prefetchPlan limits speculative reads to row groups that may match.
+func (c queryColumns) prefetchPlan(pf *parquet.File) ([]int, []int, error) {
+	rgs := pf.RowGroups()
+	if len(rgs) == 0 {
+		return nil, nil, nil
+	}
+	colIndices := make([]int, 0, len(c))
+	predColIndices := make([]int, 0, len(c))
+	preds := make([]parquetquery.Predicate, 0, len(c))
+	for _, col := range c {
+		idx, _ := parquetquery.GetColumnIndexByPath(pf.Root(), col.name)
+		if idx == -1 {
+			continue
+		}
+		colIndices = append(colIndices, idx)
+		if col.predicate != nil {
+			predColIndices = append(predColIndices, idx)
+			preds = append(preds, col.predicate)
+		}
+	}
+
+	matchingRGs := make([]int, 0, len(rgs))
+	for rgIdx, rg := range rgs {
+		chunks := rg.ColumnChunks()
+		keep := true
+		for i, colIdx := range predColIndices {
+			ci, err := chunks[colIdx].ColumnIndex()
+			if err != nil {
+				return nil, nil, err
+			}
+			if !preds[i].KeepColumnChunk(ci) {
+				keep = false
+				break
+			}
+		}
+		if keep {
+			matchingRGs = append(matchingRGs, rgIdx)
+		}
+	}
+	return matchingRGs, colIndices, nil
+}
+
 func profileEntryIterator(q *queryContext, options ...profileIteratorOption) (iter.Iterator[ProfileEntry], error) {
 	opts := iteratorOptsFromOptions(options)
 
@@ -215,10 +290,51 @@ func profileEntryIterator(q *queryContext, options ...profileIteratorOption) (it
 		})
 	}
 
+	matchingRGs, entryCols, err := columns.prefetchPlan(q.ds.Profiles().File)
+	if err != nil {
+		return nil, err
+	}
+
+	sampleRGs := matchingRGs
+	if opts.hasAllowedRowGroups {
+		sampleRGs = intersectSortedInts(matchingRGs, opts.allowedRowGroups)
+	}
+
+	streamSamplePrefetch := false
+	if len(opts.prefetchColumns) > 0 && len(sampleRGs) > 0 {
+		if len(opts.profileIDSelector) == 0 &&
+			q.ds.Profiles().MaxColumnChunkCompressedBytes(sampleRGs, opts.prefetchColumns) <= maxSamplePrefetchChunkSize {
+			if len(sampleRGs) == len(matchingRGs) {
+				prefetchCols := make([]int, 0, len(entryCols)+len(opts.prefetchColumns))
+				prefetchCols = append(prefetchCols, entryCols...)
+				prefetchCols = append(prefetchCols, opts.prefetchColumns...)
+				if err := q.ds.Profiles().PrefetchColumns(q.ctx, matchingRGs, prefetchCols); err != nil {
+					return nil, err
+				}
+			} else {
+				if err := q.ds.Profiles().PrefetchColumns(q.ctx, matchingRGs, entryCols); err != nil {
+					return nil, err
+				}
+				if err := q.ds.Profiles().PrefetchColumns(q.ctx, sampleRGs, opts.prefetchColumns); err != nil {
+					return nil, err
+				}
+			}
+		} else {
+			if err := q.ds.Profiles().PrefetchColumns(q.ctx, matchingRGs, entryCols); err != nil {
+				return nil, err
+			}
+			streamSamplePrefetch = true
+		}
+	} else {
+		if err := q.ds.Profiles().PrefetchColumns(q.ctx, matchingRGs, entryCols); err != nil {
+			return nil, err
+		}
+	}
+
 	buf := make([][]parquet.Value, len(columns))
 	columnNames := columns.names()
 
-	entries := iter.NewAsyncBatchIterator[*parquetquery.IteratorResult, ProfileEntry](
+	var entries iter.Iterator[ProfileEntry] = iter.NewAsyncBatchIterator[*parquetquery.IteratorResult, ProfileEntry](
 		columns.join(q), bigBatchSize,
 		func(r *parquetquery.IteratorResult) ProfileEntry {
 			buf = r.Columns(buf, columnNames...)
@@ -236,7 +352,150 @@ func profileEntryIterator(q *queryContext, options ...profileIteratorOption) (it
 		},
 		func([]ProfileEntry) {},
 	)
+	if opts.entryFilter != nil {
+		entries = opts.entryFilter(entries)
+	}
+	if streamSamplePrefetch {
+		return newSamplePrefetchEntryIterator(q, entries, opts.prefetchColumns), nil
+	}
 	return entries, nil
+}
+
+func intersectSortedInts(a, b []int) []int {
+	if len(a) == 0 || len(b) == 0 {
+		return nil
+	}
+	out := make([]int, 0, min(len(a), len(b)))
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		switch {
+		case a[i] < b[j]:
+			i++
+		case a[i] > b[j]:
+			j++
+		default:
+			out = append(out, a[i])
+			i++
+			j++
+		}
+	}
+	return out
+}
+
+// samplePrefetchEntryIterator streams matched ProfileEntry rows in bounded
+// per-row-group batches and prefetches only the Parquet sample pages covering
+// each batch before yielding its entries, avoiding both full-dataset entry
+// materialization and uncoalesced per-page GetRange fallback reads.
+type samplePrefetchEntryIterator struct {
+	q       *queryContext
+	src     iter.Iterator[ProfileEntry]
+	cols    []int
+	rgs     []parquet.RowGroup
+	rgIdx   int
+	rgStart int64
+
+	hasPeek bool
+	peek    ProfileEntry
+
+	batch   []ProfileEntry
+	rowNums []int64
+	idx     int
+	err     error
+}
+
+func newSamplePrefetchEntryIterator(
+	q *queryContext,
+	src iter.Iterator[ProfileEntry],
+	cols []int,
+) *samplePrefetchEntryIterator {
+	return &samplePrefetchEntryIterator{
+		q:    q,
+		src:  src,
+		cols: cols,
+		rgs:  q.ds.Profiles().RowGroups(),
+		idx:  -1,
+	}
+}
+
+func (it *samplePrefetchEntryIterator) Next() bool {
+	if it.err != nil {
+		return false
+	}
+	if it.idx+1 < len(it.batch) {
+		it.idx++
+		return true
+	}
+
+	it.batch = it.batch[:0]
+	it.rowNums = it.rowNums[:0]
+	it.idx = -1
+
+	var first ProfileEntry
+	if it.hasPeek {
+		first = it.peek
+		it.hasPeek = false
+	} else {
+		if !it.src.Next() {
+			it.err = it.src.Err()
+			return false
+		}
+		first = it.src.At()
+	}
+
+	for it.rgIdx < len(it.rgs) && first.RowNum >= it.rgStart+it.rgs[it.rgIdx].NumRows() {
+		it.rgStart += it.rgs[it.rgIdx].NumRows()
+		it.rgIdx++
+	}
+	rgEnd := first.RowNum + 1
+	if it.rgIdx < len(it.rgs) {
+		rgEnd = it.rgStart + it.rgs[it.rgIdx].NumRows()
+	}
+
+	it.batch = append(it.batch, first)
+	it.rowNums = append(it.rowNums, first.RowNum)
+
+	// Cap each streaming batch by row-group end (typically maxRowsPerRowGroup = 10,240
+	// rows) so an entire row group's matched sample pages are coalesced in one pass
+	// without materializing entries across the whole file.
+	const maxSamplePrefetchBatch = 16 << 10
+	for len(it.batch) < maxSamplePrefetchBatch {
+		if !it.src.Next() {
+			if err := it.src.Err(); err != nil {
+				it.err = err
+				return false
+			}
+			break
+		}
+		e := it.src.At()
+		if e.RowNum >= rgEnd {
+			it.peek = e
+			it.hasPeek = true
+			break
+		}
+		it.batch = append(it.batch, e)
+		it.rowNums = append(it.rowNums, e.RowNum)
+	}
+
+	if err := it.q.ds.Profiles().PrefetchColumnRows(it.q.ctx, it.rowNums, it.cols); err != nil {
+		it.err = err
+		return false
+	}
+	it.idx = 0
+	return true
+}
+
+func (it *samplePrefetchEntryIterator) At() ProfileEntry {
+	return it.batch[it.idx]
+}
+
+func (it *samplePrefetchEntryIterator) Err() error {
+	return it.err
+}
+
+func (it *samplePrefetchEntryIterator) Close() error {
+	it.batch = nil
+	it.rowNums = nil
+	return it.src.Close()
 }
 
 type series struct {
