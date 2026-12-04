@@ -167,7 +167,7 @@ func profileEntryIterator(q *queryContext, options ...profileIteratorOption) (it
 		matchers = append(matchers[:len(matchers):len(matchers)],
 			labels.MustNewMatcher(labels.MatchNotEqual, phlaremodel.LabelNameSampled, "true"))
 	}
-	series, err := getSeries(q.ds.Index(), matchers, options...)
+	series, err := q.resolveProfileSeries(matchers, options...)
 	if err != nil {
 		return nil, err
 	}
@@ -239,6 +239,20 @@ func profileEntryIterator(q *queryContext, options ...profileIteratorOption) (it
 	return entries, nil
 }
 
+func (q *queryContext) resolveProfileSeries(matchers []*labels.Matcher, options ...profileIteratorOption) (map[uint32]series, error) {
+	series, err := getSeries(q.ds.Index(), matchers, options...)
+	if err != nil {
+		return nil, err
+	}
+	// Other queries in the same invocation may still need the index.
+	if len(q.req.src.GetQuery()) == 1 {
+		if err := q.ds.ReleaseIndex(); err != nil {
+			return nil, err
+		}
+	}
+	return series, nil
+}
+
 type series struct {
 	fingerprint model.Fingerprint
 	labels      phlaremodel.Labels
@@ -261,6 +275,9 @@ func getSeries(reader phlaredb.IndexReader, matchers []*labels.Matcher, options 
 	if err != nil {
 		return nil, err
 	}
+	defer func() {
+		_ = postings.Close()
+	}()
 	chunks := make([]index.ChunkMeta, 1)
 	s := make(map[uint32]series)
 	l := make(phlaremodel.Labels, 0, 6)
