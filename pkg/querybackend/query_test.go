@@ -3,8 +3,14 @@ package querybackend
 import (
 	"bytes"
 	"context"
+	"io"
+	"os"
+	"path/filepath"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/prometheus/prometheus/model/labels"
 	"github.com/stretchr/testify/require"
@@ -17,6 +23,7 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/objstore"
 	"github.com/grafana/pyroscope/v2/pkg/objstore/providers/memory"
 	"github.com/grafana/pyroscope/v2/pkg/test"
+	"github.com/grafana/pyroscope/v2/pkg/validation"
 )
 
 const cpuProfileType = "process_cpu:cpu:nanoseconds:cpu:nanoseconds"
@@ -169,4 +176,122 @@ func queryMetadataResponse(footer *metastorev1.BlockMeta, tenants ...string) *me
 	}
 	shard.Export(resp)
 	return resp
+}
+
+type peakConcurrencyBucket struct {
+	*memory.InMemBucket
+	inFlight atomic.Int64
+	peak     atomic.Int64
+	gate     chan struct{}
+	entered  atomic.Int64
+	reached  chan struct{}
+	once     sync.Once
+}
+
+func (b *peakConcurrencyBucket) GetRange(ctx context.Context, name string, off, length int64) (io.ReadCloser, error) {
+	cur := b.inFlight.Add(1)
+	for {
+		prev := b.peak.Load()
+		if cur <= prev || b.peak.CompareAndSwap(prev, cur) {
+			break
+		}
+	}
+	if b.entered.Add(1) >= maxDatasetConcurrency {
+		b.once.Do(func() { close(b.reached) })
+	}
+	select {
+	case <-b.gate:
+	case <-ctx.Done():
+		b.inFlight.Add(-1)
+		return nil, ctx.Err()
+	}
+	rc, err := b.InMemBucket.GetRange(ctx, name, off, length)
+	b.inFlight.Add(-1)
+	return rc, err
+}
+
+func TestInvokeCapsDatasetConcurrencyAcrossBlocks(t *testing.T) {
+	rawBucket := memory.NewInMemBucket()
+	var sampleData []byte
+	var sampleMeta metastorev1.BlockMeta
+	err := filepath.WalkDir("testdata/samples", func(path string, e os.DirEntry, err error) error {
+		if err != nil || e.IsDir() || len(sampleData) > 0 {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if err := metadata.Decode(data, &sampleMeta); err != nil {
+			return err
+		}
+		sampleMeta.Size = uint64(len(data))
+		sampleData = data
+		return nil
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, sampleData)
+
+	// Replicate the block under 16 distinct ULIDs so a single Invoke spans 16 blocks
+	// (> maxDatasetConcurrency = 8) while sharing the gated bucket.
+	const numBlocks = 16
+	blocks := make([]*metastorev1.BlockMeta, 0, numBlocks)
+	var tenants []string
+	for i := range numBlocks {
+		md := sampleMeta.CloneVT()
+		md.Id = test.ULID(time.Date(2024, 1, 1, 10, i, 0, 0, time.UTC).Format(time.RFC3339))
+		require.NoError(t, rawBucket.Upload(context.Background(), block.ObjectPath(md), bytes.NewReader(sampleData)))
+		blocks = append(blocks, md)
+		if i == 0 {
+			for _, d := range md.Datasets {
+				tenants = append(tenants, md.StringTable[d.Tenant])
+			}
+		}
+	}
+	sanitizeMetadata(blocks)
+
+	gated := &peakConcurrencyBucket{
+		InMemBucket: rawBucket,
+		gate:        make(chan struct{}),
+		reached:     make(chan struct{}),
+	}
+	reader := NewBlockReader(
+		test.NewTestingLogger(t),
+		&objstore.ReaderAtBucket{Bucket: gated},
+		nil,
+		validation.MockDefaultOverrides(),
+	)
+
+	req := &queryv1.InvokeRequest{
+		StartTime:     0,
+		EndTime:       time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC).UnixMilli(),
+		LabelSelector: "{}",
+		QueryPlan:     &queryv1.QueryPlan{Root: &queryv1.QueryNode{Type: queryv1.QueryNode_READ, Blocks: blocks}},
+		Query: []*queryv1.Query{{
+			QueryType:  queryv1.QueryType_QUERY_LABEL_NAMES,
+			LabelNames: &queryv1.LabelNamesQuery{},
+		}},
+		Tenant: tenants,
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		_, invokeErr := reader.Invoke(context.Background(), req)
+		done <- invokeErr
+	}()
+
+	select {
+	case <-gated.reached:
+	case <-time.After(5 * time.Second):
+		close(gated.gate)
+		t.Fatal("timed out waiting for maxDatasetConcurrency concurrent reads")
+	}
+
+	// Give any extra unthrottled block goroutines a chance to hit GetRange if broken.
+	time.Sleep(25 * time.Millisecond)
+	require.LessOrEqual(t, gated.peak.Load(), int64(maxDatasetConcurrency))
+
+	close(gated.gate)
+	require.NoError(t, <-done)
+	require.LessOrEqual(t, gated.peak.Load(), int64(maxDatasetConcurrency))
 }
