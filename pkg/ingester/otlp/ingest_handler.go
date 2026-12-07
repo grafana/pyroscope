@@ -205,7 +205,7 @@ func (h *ingestHandler) handleHTTPRequest(w http.ResponseWriter, r *http.Request
 	resp, err := h.export(r.Context(), req)
 	if err != nil {
 		switch {
-		case isKnownValidationError(err):
+		case isKnownValidationError(err), connect.CodeOf(err) == connect.CodeInvalidArgument:
 			level.Warn(h.log).Log("msg", "rejecting invalid profiles", "err", err)
 			http.Error(w, err.Error(), http.StatusBadRequest)
 		case connect.CodeOf(err) == connect.CodeResourceExhausted:
