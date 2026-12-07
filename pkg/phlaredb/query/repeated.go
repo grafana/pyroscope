@@ -140,7 +140,7 @@ func NewMultiColumnIterator(
 	}
 	for i, column := range columns {
 		m.c[i] = iter.NewAsyncBatchIterator[[]parquet.Value](
-			NewRepeatedRowColumnIterator(ctx, m.r[i], rowGroups, column),
+			newRepeatedRowColumnIterator(ctx, m.r[i], rowGroups, column),
 			batchSize,
 			CloneParquetValues,
 			ReleaseParquetValues,
@@ -208,7 +208,11 @@ type repeatedRowColumnIterator struct {
 	err  error
 }
 
-func NewRepeatedRowColumnIterator(ctx context.Context, rows iter.Iterator[int64], rgs []parquet.RowGroup, column int) iter.Iterator[[]parquet.Value] {
+// newRepeatedRowColumnIterator reads repeated values per row from a single column.
+// Returned []parquet.Value slices alias the underlying Parquet page buffers and
+// remain valid only until the next Next or Close call; callers must clone values
+// if retaining them across calls.
+func newRepeatedRowColumnIterator(ctx context.Context, rows iter.Iterator[int64], rgs []parquet.RowGroup, column int) iter.Iterator[[]parquet.Value] {
 	r := repeatedRowColumnIterator{
 		rows:     rows,
 		rgs:      rgs,
@@ -285,9 +289,16 @@ func (x *repeatedRowColumnIterator) seekRowGroup(rn int64) bool {
 	return false
 }
 
-func (x *repeatedRowColumnIterator) openChunk(rg parquet.RowGroup) bool {
-	x.page = nil
+func (x *repeatedRowColumnIterator) releasePage() {
 	x.vit.reset(nil, 0)
+	if x.page != nil {
+		parquet.Release(x.page)
+		x.page = nil
+	}
+}
+
+func (x *repeatedRowColumnIterator) openChunk(rg parquet.RowGroup) bool {
+	x.releasePage()
 	if x.pages != nil {
 		if x.err = x.pages.Close(); x.err != nil {
 			return false
@@ -298,15 +309,27 @@ func (x *repeatedRowColumnIterator) openChunk(rg parquet.RowGroup) bool {
 }
 
 func (x *repeatedRowColumnIterator) readPage(rn int64) bool {
+	hadPage := x.page != nil
+	expectedNextRow := x.maxPageRowNum
+	x.releasePage()
 	if x.err = x.ctx.Err(); x.err != nil {
 		return false
 	}
-	if x.err = x.pages.SeekToRow(rn); x.err != nil {
-		return false
+	// SeekToRow can reset the buffered reader and restart the 1 MiB async
+	// prefetch. At the exact next page boundary, the reader is already
+	// positioned for ReadPage, so skip the seek. This assumes page boundaries
+	// are row boundaries. DataPageV1 can split rows across pages, but
+	// Phlare/Pyroscope has always written DataPageV2.
+	if !hadPage || rn != expectedNextRow {
+		if x.err = x.pages.SeekToRow(rn); x.err != nil {
+			return false
+		}
 	}
 	readPageStart := time.Now()
 	if x.page, x.err = x.pages.ReadPage(); x.err != nil {
 		if x.err != io.EOF {
+			parquet.Release(x.page)
+			x.page = nil
 			x.span.RecordError(x.err)
 			x.span.SetStatus(codes.Error, x.err.Error())
 			return false
@@ -320,6 +343,13 @@ func (x *repeatedRowColumnIterator) readPage(rn int64) bool {
 	}
 	x.pageReads.Add(1)
 	pageReadDurationMs := time.Since(readPageStart).Milliseconds()
+	if repLvls := x.page.RepetitionLevels(); len(repLvls) > 0 && repLvls[0] != 0 {
+		x.releasePage()
+		x.err = fmt.Errorf("parquet page does not start at a row boundary (split DataPageV1 repeated rows are unsupported)")
+		x.span.RecordError(x.err)
+		x.span.SetStatus(codes.Error, x.err.Error())
+		return false
+	}
 	// NumRows return the number of row in the page
 	// not counting skipped ones (because of SeekToRow).
 	// The implementation is quite expensive, therefore
@@ -344,6 +374,7 @@ func (x *repeatedRowColumnIterator) readPage(rn int64) bool {
 func (x *repeatedRowColumnIterator) At() []parquet.Value { return x.vit.At() }
 func (x *repeatedRowColumnIterator) Err() error          { return x.err }
 func (x *repeatedRowColumnIterator) Close() (err error) {
+	x.releasePage()
 	putRepeatedValuePageIteratorToPool(x.vit)
 	if x.pages != nil {
 		err = x.pages.Close()
