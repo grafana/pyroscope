@@ -660,8 +660,10 @@ func (p *Profile) clearSampleReferences(samples []*profilev1.Sample) {
 func (p *Profile) visitAllNameReferences(fn func(*int64)) {
 	fn(&p.DropFrames)
 	fn(&p.KeepFrames)
-	fn(&p.PeriodType.Type)
-	fn(&p.PeriodType.Unit)
+	if pt := p.PeriodType; pt != nil {
+		fn(&pt.Type)
+		fn(&pt.Unit)
+	}
 	for _, st := range p.SampleType {
 		fn(&st.Type)
 		fn(&st.Unit)
