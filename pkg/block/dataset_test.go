@@ -32,5 +32,7 @@ func TestDatasetOpenTSDBErrorLeavesNilTSDB(t *testing.T) {
 
 	require.Error(t, ds.Open(t.Context(), SectionTSDB))
 	require.Nil(t, ds.tsdb)
-	require.Nil(t, ds.Index())
+	require.PanicsWithValue(t, "bug: dataset TSDB index is not open or has been released", func() {
+		ds.Index()
+	})
 }

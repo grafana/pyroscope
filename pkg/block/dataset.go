@@ -253,9 +253,10 @@ func (s *Dataset) ProfileRowReader() parquet.RowReader { return s.profiles.RowRe
 
 func (s *Dataset) Symbols() symdb.SymbolsReader { return s.symbols }
 
+// Index returns the open TSDB index. It panics if the TSDB section is not open.
 func (s *Dataset) Index() phlaredb.IndexReader {
 	if s.tsdb == nil {
-		return nil
+		panic("bug: dataset TSDB index is not open or has been released")
 	}
 	return s.tsdb.index
 }

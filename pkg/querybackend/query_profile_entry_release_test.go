@@ -62,7 +62,9 @@ func TestResolveProfileSeriesIndexLifetime(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, want, got[7].labels)
 			if tc.queries == 1 {
-				require.Nil(t, ds.Index())
+				require.PanicsWithValue(t, "bug: dataset TSDB index is not open or has been released", func() {
+					ds.Index()
+				})
 			} else {
 				require.NotNil(t, ds.Index())
 				again, err := q.resolveProfileSeries(nil, withAllLabels())
