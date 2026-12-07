@@ -7,13 +7,16 @@ package gcs
 
 import (
 	"context"
+	"io"
 
+	"cloud.google.com/go/storage"
 	"github.com/go-kit/log"
 	"github.com/prometheus/common/model"
 	"github.com/thanos-io/objstore"
 	"github.com/thanos-io/objstore/exthttp"
 	"github.com/thanos-io/objstore/providers/gcs"
 	"go.yaml.in/yaml/v3"
+	"google.golang.org/api/googleapi"
 )
 
 // NewBucketClient creates a new GCS bucket client
@@ -40,5 +43,36 @@ func NewBucketClient(ctx context.Context, cfg Config, name string, logger log.Lo
 		return nil, err
 	}
 
-	return gcs.NewBucket(ctx, logger, serialized, name, nil)
+	bkt, err := gcs.NewBucket(ctx, logger, serialized, name, nil)
+	if err != nil {
+		return nil, err
+	}
+	return &bucket{Bucket: bkt, handle: bkt.Handle()}, nil
+}
+
+type bucket struct {
+	objstore.Bucket
+	handle *storage.BucketHandle
+}
+
+func (b *bucket) Upload(ctx context.Context, name string, r io.Reader, opts ...objstore.ObjectUploadOption) error {
+	size, err := objstore.TryToGetSize(r)
+	if err != nil || size >= googleapi.DefaultUploadChunkSize {
+		return b.Bucket.Upload(ctx, name, r, opts...)
+	}
+	return b.upload(ctx, name, r, uploadChunkSize(size), opts...)
+}
+
+func (b *bucket) upload(ctx context.Context, name string, r io.Reader, chunkSize int, opts ...objstore.ObjectUploadOption) error {
+	w := b.handle.Object(name).NewWriter(ctx)
+	w.ChunkSize = chunkSize
+	w.ContentType = objstore.ApplyObjectUploadOptions(opts...).ContentType
+	if _, err := io.Copy(w, r); err != nil {
+		return err
+	}
+	return w.Close()
+}
+
+func uploadChunkSize(size int64) int {
+	return int((size/googleapi.MinUploadChunkSize + 1) * googleapi.MinUploadChunkSize)
 }
