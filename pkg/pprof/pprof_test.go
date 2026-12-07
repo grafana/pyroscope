@@ -242,6 +242,48 @@ func TestNormalizeProfile_SampleLabels(t *testing.T) {
 
 // TestNormalizeProfile_LabelStrShiftedAfterFunctionRemoval specifically tests the
 // case where unused functions cause string table compaction that must shift label.Str.
+func TestNormalizeProfile_OptionalPeriodType(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		periodType *profilev1.ValueType
+	}{
+		{name: "absent"},
+		{name: "present", periodType: &profilev1.ValueType{Type: 5, Unit: 6}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := &Profile{Profile: &profilev1.Profile{
+				StringTable: []string{"", "removed", "gpu_launches", "count", "kept", "cpu", "nanoseconds"},
+				SampleType:  []*profilev1.ValueType{{Type: 2, Unit: 3}},
+				PeriodType:  tc.periodType,
+				Sample: []*profilev1.Sample{
+					{LocationId: []uint64{1}, Value: []int64{0}},
+					{LocationId: []uint64{2}, Value: []int64{3}},
+				},
+				Mapping: []*profilev1.Mapping{{Id: 1, HasFunctions: true}},
+				Location: []*profilev1.Location{
+					{Id: 1, MappingId: 1, Line: []*profilev1.Line{{FunctionId: 1}}},
+					{Id: 2, MappingId: 1, Line: []*profilev1.Line{{FunctionId: 2}}},
+				},
+				Function: []*profilev1.Function{{Id: 1, Name: 1}, {Id: 2, Name: 4}},
+			}}
+			p.Normalize()
+
+			require.Len(t, p.Sample, 1)
+			require.Equal(t, []int64{3}, p.Sample[0].Value)
+			require.NotContains(t, p.StringTable, "removed")
+			require.Equal(t, "gpu_launches", p.StringTable[p.SampleType[0].Type])
+			require.Equal(t, "count", p.StringTable[p.SampleType[0].Unit])
+			if tc.periodType == nil {
+				require.Nil(t, p.PeriodType)
+			} else {
+				require.NotNil(t, p.PeriodType)
+				require.Equal(t, "cpu", p.StringTable[p.PeriodType.Type])
+				require.Equal(t, "nanoseconds", p.StringTable[p.PeriodType.Unit])
+			}
+		})
+	}
+}
+
 func TestNormalizeProfile_LabelStrShiftedAfterFunctionRemoval(t *testing.T) {
 	// Build a profile where:
 	//   - Sample 1 uses location 1 (function "kept_func") and has label Str pointing to "label_val"
