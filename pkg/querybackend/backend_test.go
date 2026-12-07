@@ -292,8 +292,7 @@ func TestQueryBackend_MergeCriticalPathStats(t *testing.T) {
 }
 
 func TestQueryBackend_MergeMaxConcurrency(t *testing.T) {
-	// 27 reads of one block each under three levels of merge nodes with three
-	// children each.
+	// 27 reads of one block each under one merge node.
 	const reads = 27
 	for _, tc := range []struct {
 		maxConcurrency int32
@@ -337,7 +336,7 @@ func TestQueryBackend_MergeMaxConcurrency(t *testing.T) {
 				client.invoke = q.Invoke
 
 				resp, err := q.Invoke(t.Context(), &queryv1.InvokeRequest{
-					QueryPlan: queryplan.Build(blocks, 1, 3),
+					QueryPlan: queryplan.Build(blocks, 1, reads),
 					Options:   &queryv1.InvokeOptions{MaxConcurrency: tc.maxConcurrency},
 				})
 				require.NoError(t, err)

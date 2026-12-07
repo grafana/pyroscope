@@ -342,8 +342,7 @@ type InvokeOptions struct {
 	// Run final report processing after this invocation completes. Set only for
 	// the root invocation; child invocations must clear this flag.
 	Finalize bool `protobuf:"varint,3,opt,name=finalize,proto3" json:"finalize,omitempty"`
-	// Maximum number of read nodes that may run at a time below the node that
-	// receives this request. 0 means no limit.
+	// Maximum number of children a merge node runs at a time. 0 means no limit.
 	MaxConcurrency int32 `protobuf:"varint,4,opt,name=max_concurrency,json=maxConcurrency,proto3" json:"max_concurrency,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache

@@ -270,12 +270,19 @@ func (q *QueryFrontend) Query(
 	})
 	xrandMutex.Unlock()
 
+	maxMerges := 20
+	maxConcurrency := async.MaxReadConcurrency(ctx)
+	if maxConcurrency > 0 {
+		// One merge node over every read: the limit the root backend applies to
+		// its children then covers the whole query.
+		maxMerges = max(maxMerges, len(blocks))
+	}
 	var p *queryv1.QueryPlan
 	switch q.queryPlanType {
 	case "balanced":
-		p = queryplan.BuildBalanced(blocks, 4, 20)
+		p = queryplan.BuildBalanced(blocks, 4, maxMerges)
 	default: // Always fallback to the classic planner
-		p = queryplan.Build(blocks, 4, 20)
+		p = queryplan.Build(blocks, 4, maxMerges)
 	}
 
 	// Measure only the underlying query backend call
@@ -306,7 +313,7 @@ func (q *QueryFrontend) Query(
 			SanitizeOnMerge:    q.limits.QuerySanitizeOnMerge(tenants[0]),
 			CollectDiagnostics: collectDiagnostics,
 			Finalize:           true,
-			MaxConcurrency:     int32(async.MaxReadConcurrency(ctx)),
+			MaxConcurrency:     int32(maxConcurrency),
 		},
 		QueryPlan: p,
 		Query:     req.Query,
