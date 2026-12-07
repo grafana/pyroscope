@@ -3,6 +3,7 @@ package queryfrontend
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -536,33 +537,46 @@ func TestQueryFrontend_BackendDeadline(t *testing.T) {
 }
 
 func TestQueryFrontend_BackendMaxConcurrency(t *testing.T) {
-	for _, tc := range []struct {
-		name  string
-		async bool
-		want  int32
-	}{
-		{name: "sync", want: 0},
-		{name: "async", async: true, want: 7},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			backend := mockqueryfrontend.NewMockQueryBackend(t)
-			backend.On("Invoke", mock.Anything, mock.MatchedBy(func(req *queryv1.InvokeRequest) bool {
-				return req.Options.MaxConcurrency == tc.want
-			})).Return(&queryv1.InvokeResponse{}, nil).Once()
-			metadata := mockmetastorev1.NewMockMetadataQueryServiceClient(t)
-			metadata.On("QueryMetadata", mock.Anything, mock.Anything).
-				Return(&metastorev1.QueryMetadataResponse{Blocks: []*metastorev1.BlockMeta{{Id: "a"}}}, nil).Once()
-			limits := mockfrontend.NewMockLimits(t)
-			limits.On("QuerySanitizeOnMerge", "test-tenant").Return(false)
-			qf := NewQueryFrontend(log.NewNopLogger(), limits, frontend.Config{}, time.Minute, metadata, nil, backend, nil, nil)
+	// 100 blocks make 25 reads, more than one merge node holds in a nested plan.
+	blocks := make([]*metastorev1.BlockMeta, 100)
+	for i := range blocks {
+		blocks[i] = &metastorev1.BlockMeta{Id: fmt.Sprint(i)}
+	}
+	for _, planner := range []string{"classic", "balanced"} {
+		for _, tc := range []struct {
+			name         string
+			async        bool
+			want         int32
+			wantChildren queryv1.QueryNode_Type
+		}{
+			{name: "sync", want: 0, wantChildren: queryv1.QueryNode_MERGE},
+			{name: "async", async: true, want: 7, wantChildren: queryv1.QueryNode_READ},
+		} {
+			t.Run(planner+" "+tc.name, func(t *testing.T) {
+				backend := mockqueryfrontend.NewMockQueryBackend(t)
+				backend.On("Invoke", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+					req := args.Get(1).(*queryv1.InvokeRequest)
+					require.Equal(t, tc.want, req.Options.MaxConcurrency)
+					for _, child := range req.QueryPlan.Root.Children {
+						require.Equal(t, tc.wantChildren, child.Type)
+					}
+				}).Return(&queryv1.InvokeResponse{}, nil).Once()
+				metadata := mockmetastorev1.NewMockMetadataQueryServiceClient(t)
+				metadata.On("QueryMetadata", mock.Anything, mock.Anything).
+					Return(&metastorev1.QueryMetadataResponse{Blocks: slices.Clone(blocks)}, nil).Once()
+				limits := mockfrontend.NewMockLimits(t)
+				limits.On("QuerySanitizeOnMerge", "test-tenant").Return(false)
+				cfg := frontend.Config{QueryPlannerStrategy: planner}
+				qf := NewQueryFrontend(log.NewNopLogger(), limits, cfg, time.Minute, metadata, nil, backend, nil, nil)
 
-			ctx := tenant.InjectTenantID(t.Context(), "test-tenant")
-			if tc.async {
-				ctx = async.WithMaxReadConcurrency(ctx, 7)
-			}
-			_, err := qf.Query(ctx, &queryv1.QueryRequest{LabelSelector: "{}"})
-			require.NoError(t, err)
-		})
+				ctx := tenant.InjectTenantID(t.Context(), "test-tenant")
+				if tc.async {
+					ctx = async.WithMaxReadConcurrency(ctx, 7)
+				}
+				_, err := qf.Query(ctx, &queryv1.QueryRequest{LabelSelector: "{}"})
+				require.NoError(t, err)
+			})
+		}
 	}
 }
 

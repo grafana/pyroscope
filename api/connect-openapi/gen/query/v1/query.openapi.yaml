@@ -930,9 +930,7 @@ components:
           type: integer
           title: max_concurrency
           format: int32
-          description: |-
-            Maximum number of read nodes that may run at a time below the node that
-             receives this request. 0 means no limit.
+          description: Maximum number of children a merge node runs at a time. 0 means no limit.
       title: InvokeOptions
       additionalProperties: false
     query.v1.InvokeRequest:

@@ -46,8 +46,7 @@ message InvokeOptions {
   // Run final report processing after this invocation completes. Set only for
   // the root invocation; child invocations must clear this flag.
   bool finalize = 3;
-  // Maximum number of read nodes that may run at a time below the node that
-  // receives this request. 0 means no limit.
+  // Maximum number of children a merge node runs at a time. 0 means no limit.
   int32 max_concurrency = 4;
 }
 

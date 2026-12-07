@@ -206,9 +206,8 @@ func (q *QueryBackend) merge(
 	request.QueryPlan = nil
 	m := newAggregator(request)
 	g, ctx := errgroup.WithContext(ctx)
-	budget := int(request.GetOptions().GetMaxConcurrency())
-	if budget > 0 {
-		g.SetLimit(budget)
+	if limit := int(request.GetOptions().GetMaxConcurrency()); limit > 0 {
+		g.SetLimit(limit)
 	}
 
 	childExecNodes := make([]*queryv1.ExecutionNode, len(children))
@@ -225,7 +224,6 @@ func (q *QueryBackend) merge(
 		req := request.CloneVT()
 		if req.Options != nil {
 			req.Options.Finalize = false
-			req.Options.MaxConcurrency = childConcurrency(budget, len(children), i)
 		}
 		req.QueryPlan = &queryv1.QueryPlan{
 			Root: child,
@@ -293,24 +291,6 @@ func (q *QueryBackend) merge(
 		BackoffDurationNs:     criticalBackoffNs,
 		UnaccountedDurationNs: criticalUnaccountedNs,
 	}, nil
-}
-
-// childConcurrency returns the share of a merge node's read budget that child i
-// of n gets. Children that run at the same time never hold more than the budget
-// in total: with more children than budget, each gets 1 and the node runs only
-// budget of them at a time.
-func childConcurrency(budget, n, i int) int32 {
-	switch {
-	case budget <= 0:
-		return 0
-	case budget <= n:
-		return 1
-	}
-	share := budget / n
-	if i < budget%n {
-		share++
-	}
-	return int32(share)
 }
 
 func (q *QueryBackend) read(
