@@ -15,7 +15,7 @@ The query-scheduler is a stateless component that retains a queue of queries to 
 
 The query-scheduler is a required component when using the [query-frontend](../query-frontend/).
 
-![Query-scheduler architecture](query-scheduler-architecture.png)
+![Query-scheduler architecture](/media/inherited/content/docs/pyroscope/next/reference-pyroscope-architecture/components/query-scheduler/query-scheduler-architecture.png)
 
 [//]: # "Diagram source at https://docs.google.com/presentation/d/1bHp8_zcoWCYoNU2AhO2lSagQyuIrghkCncViSqn14cU/edit"
 
