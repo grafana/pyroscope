@@ -50,7 +50,7 @@ Randomly picking two tenants yields the following probabilities:
 - 0.08% chance that they share 3 instances
 - 0.0004% chance that their instances fully overlap
 
-![Shuffle sharding probability](shuffle-sharding-probability.png)
+![Shuffle sharding probability](/media/inherited/content/docs/pyroscope/next/configure-server/configure-shuffle-sharding/shuffle-sharding-probability.png)
 
 [//]: # "Diagram source of shuffle-sharding probability at https://docs.google.com/spreadsheets/d/1FXbiWTXi6bdERtamH-IfmpgFq1fNL4GP_KX_yJvbRi4/edit"
 
