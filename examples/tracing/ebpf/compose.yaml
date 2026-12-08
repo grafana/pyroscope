@@ -1,0 +1,67 @@
+services:
+  workload:
+    image: python:3.13-slim
+    command: [python, /app/workload.py]
+    environment:
+      OTEL_SERVICE_NAME: span-workload
+    volumes:
+      - ./workload.py:/app/workload.py:ro
+  traffic:
+    image: curlimages/curl:8.17.0
+    entrypoint: [sh, -c, 'while true; do curl -fsS http://workload:8080/ || sleep 1; done']
+  tempo:
+    image: grafana/tempo:2.10.10
+    environment:
+      OTEL_SERVICE_NAME: tempo
+    command: [-config.file=/etc/tempo.yml]
+    volumes:
+      - ./tempo.yml:/etc/tempo.yml:ro
+    ports: ["127.0.0.1:3200:3200"]
+  pyroscope:
+    image: grafana/pyroscope:2.5.1
+    environment:
+      OTEL_SERVICE_NAME: pyroscope
+    command: [-architecture.storage=v2, -self-profiling.disable-push=true]
+    ports: ["127.0.0.1:4040:4040"]
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./grafana-provisioning:/etc/grafana/provisioning:ro
+    ports: ["127.0.0.1:3000:3000"]
+  obi:
+    profiles: [otel]
+    image: otel/ebpf-instrument:v1.0.0
+    privileged: true
+    pid: host
+    environment:
+      # Workload HTTP, Pyroscope HTTP, and Tempo HTTP and OTLP.
+      OTEL_EBPF_OPEN_PORT: '8080,4040,3200,4317,4318'
+      OTEL_EBPF_BPF_POPULATE_TRACE_CONTEXT: 'true'
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo:4317
+      OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: grpc
+    volumes:
+      - /sys/fs/bpf:/sys/fs/bpf
+  profiler:
+    profiles: [otel]
+    image: otel/opentelemetry-collector-ebpf-profiler:0.166.0
+    privileged: true
+    pid: host
+    command: [--config=/etc/profiler.yaml, --feature-gates=service.profilesSupport]
+    volumes:
+      - /sys/fs/bpf:/sys/fs/bpf
+      - /sys/kernel/tracing:/sys/kernel/tracing:ro
+      - ./profiler.yaml:/etc/profiler.yaml:ro
+  alloy:
+    profiles: [alloy]
+    image: grafana/alloy:v1.22.0
+    privileged: true
+    pid: host
+    command: [run, /etc/span-demo]
+    volumes:
+      - /sys/fs/bpf:/sys/fs/bpf
+      - /sys/kernel/tracing:/sys/kernel/tracing:ro
+      - ./beyla.alloy:/etc/span-demo/beyla.alloy:ro
+      - ./profiler.alloy:/etc/span-demo/profiler.alloy:ro
