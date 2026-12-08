@@ -227,6 +227,7 @@ func (s *Dataset) closeErr(err error) error {
 	var merr multierror.MultiError
 	if s.tsdb != nil {
 		merr.Add(s.tsdb.Close())
+		s.tsdb = nil
 	}
 	if s.symbols != nil {
 		merr.Add(s.symbols.Close())
@@ -252,7 +253,26 @@ func (s *Dataset) ProfileRowReader() parquet.RowReader { return s.profiles.RowRe
 
 func (s *Dataset) Symbols() symdb.SymbolsReader { return s.symbols }
 
-func (s *Dataset) Index() phlaredb.IndexReader { return s.tsdb.index }
+// Index returns the open TSDB index. It panics if the TSDB section is not open.
+func (s *Dataset) Index() phlaredb.IndexReader {
+	if s.tsdb == nil {
+		panic("bug: dataset TSDB index is not open or has been released")
+	}
+	return s.tsdb.index
+}
+
+// ReleaseIndex closes the dataset's TSDB section and returns its backing buffer
+// to bufferpool early once series resolution has copied all needed labels.
+// Callers must only invoke ReleaseIndex when no concurrent reader will access
+// Index() on this dataset.
+func (s *Dataset) ReleaseIndex() error {
+	if s.tsdb == nil {
+		return nil
+	}
+	err := s.tsdb.Close()
+	s.tsdb = nil
+	return err
+}
 
 // Offset of the dataset section within the object.
 func (s *Dataset) offset() uint64 { return s.meta.TableOfContents[0] }
