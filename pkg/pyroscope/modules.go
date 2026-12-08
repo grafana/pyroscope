@@ -489,6 +489,7 @@ func (f *Pyroscope) initStoreGateway() (serv services.Service, err error) {
 
 func (f *Pyroscope) initServer() (services.Service, error) {
 	f.reg.MustRegister(version.NewCollector("pyroscope"))
+	registerConfigHash(f.reg, f.Cfg.ConfigFileHash)
 	f.reg.Unregister(collectors.NewGoCollector())
 	// register collector with additional metrics
 	f.reg.MustRegister(collectors.NewGoCollector(

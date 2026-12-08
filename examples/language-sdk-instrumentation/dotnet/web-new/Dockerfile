@@ -1,4 +1,4 @@
-ARG PROFILER_VERSION=1.6.1
+ARG PROFILER_VERSION=1.6.2
 
 # Fetch the profiler artifacts from the GitHub release.
 FROM --platform=linux/amd64 alpine:3 AS sdk

@@ -169,6 +169,20 @@ ProfileTypes: []pyroscope.ProfileType{
 ```
 
 If your application isn't built with the experiment, the SDK logs a message and doesn't collect goroutine leak profiles.
+## Set namespace labels for profile correlation
+
+To show profiles in the trace view, set a `service_namespace` label on your profiles.
+For example, add it to the `Tags` map in your `pyroscope.Config`:
+
+```go
+pyroscope.Start(pyroscope.Config{
+  ApplicationName: "simple.golang.app",
+  Tags:            map[string]string{"service_namespace": "accessmanager"},
+  // ...
+})
+```
+
+{{< docs/shared source="pyroscope" lookup="correlate-profiles-namespace-labels.md" version="latest" >}}
 
 ## Send data to Pyroscope OSS or Grafana Cloud Profiles
 
