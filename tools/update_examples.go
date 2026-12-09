@@ -238,6 +238,13 @@ func updatePython() {
 	replaceInplace(re, "examples/language-sdk-instrumentation/python/rideshare/fastapi/requirements.txt", repl)
 	replaceInplace(re, "examples/language-sdk-instrumentation/python/rideshare/django/app/requirements.txt", repl)
 
+	otelTags := getTagsV("grafana/otel-profiling-python", extractGoVersion(""))
+	lastOtel := otelTags[len(otelTags)-1]
+	fmt.Println(lastOtel)
+
+	reOtel := regexp.MustCompile(`pyroscope-otel==\d+\.\d+\.\d+`)
+	replOtel := fmt.Sprintf("pyroscope-otel==%s", lastOtel.version())
+	replaceInplace(reOtel, "examples/language-sdk-instrumentation/python/rideshare/flask/requirements.txt", replOtel)
 }
 
 func updateRuby() {
