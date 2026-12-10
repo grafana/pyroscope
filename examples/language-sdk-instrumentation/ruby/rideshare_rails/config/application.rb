@@ -35,6 +35,5 @@ module RideshareRails
     # Don't generate system test files.
     config.generators.system_tests = nil
     config.action_controller.include_all_helpers = true
-    config.active_record.sqlite3_production_warning=false
   end
 end
