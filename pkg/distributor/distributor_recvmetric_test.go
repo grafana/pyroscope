@@ -48,14 +48,14 @@ func TestDistributorPushWithDifferentTenantStages(t *testing.T) {
 			},
 		},
 		{
-			name:        "rate limit - only received stage",
+			name:        "burst size limit - only received stage",
 			profilePath: "../../pkg/og/convert/testdata/cpu.pprof",
 			limitOverrides: func(l *validation.Limits) {
 				l.IngestionRateMB = 0.000001
 				l.IngestionBurstSizeMB = 0.000001
 			},
 			expectErr:      true,
-			expectedErrMsg: "rate limit",
+			expectedErrMsg: "burst size limit",
 			expectedMetrics: []string{
 				`pyroscope_distributor_received_decompressed_bytes_total_sum{stage="received",tenant="239"} 2198`,
 			},

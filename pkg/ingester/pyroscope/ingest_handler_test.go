@@ -218,6 +218,11 @@ func TestIngestPropagatesLimitStatus(t *testing.T) {
 			pushErr:    fmt.Errorf("boom"),
 			wantStatus: http.StatusUnprocessableEntity,
 		},
+		{
+			name:       "burst size exceeded maps to 422",
+			pushErr:    connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("push burst size limit (3.0 MiB) exceeded while adding 5.3 MiB")),
+			wantStatus: http.StatusUnprocessableEntity,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewPyroscopeIngestHandler(&errorPushService{err: tc.pushErr}, validation.MockLimits{}, log.NewNopLogger())

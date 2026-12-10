@@ -1399,6 +1399,11 @@ func TestHTTPExportErrorStatusCodes(t *testing.T) {
 			wantStatus: http.StatusBadRequest,
 		},
 		{
+			name:       "connect invalid argument is a client error (400)",
+			pushErr:    connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("push burst size limit (3.0 MiB) exceeded while adding 5.3 MiB")),
+			wantStatus: http.StatusBadRequest,
+		},
+		{
 			// 500 reads as permanent to the OpenTelemetry Collector, which
 			// drops the batch instead of retrying it.
 			name:       "instance over capacity is retryable (503)",
