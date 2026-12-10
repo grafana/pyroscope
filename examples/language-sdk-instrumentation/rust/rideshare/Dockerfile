@@ -1,4 +1,4 @@
-FROM rust:latest as deps
+FROM rust:1-trixie as deps
 
 WORKDIR /usr/src/server
 # Copy only files needed for dependency resolution
@@ -16,7 +16,8 @@ COPY server/src ./src
 # Build the application
 RUN cargo install --profile release --path .
 
-FROM rust:slim as runtime
+FROM debian:trixie-slim as runtime
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /usr/local/cargo/bin/server /usr/local/bin/server
 EXPOSE 5000
 CMD ["server"]
