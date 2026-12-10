@@ -1,4 +1,4 @@
-ARG SDK_VERSION=8.0
+ARG SDK_VERSION=10.0
 ARG PROFILER_VERSION=1.6.3
 # The build images takes an SDK image of the buildplatform, so the platform the build is running on.
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:$SDK_VERSION-alpine AS build
@@ -20,7 +20,7 @@ ADD example/BikeService.cs \
 RUN sed -i -E 's|<TargetFramework>.*</TargetFramework>|<TargetFramework>net'$SDK_VERSION'</TargetFramework>|' Example.csproj
 
 # We hardcode linux-x64 here, as the profiler doesn't support any other platform
-RUN dotnet publish -o . --framework net$SDK_VERSION --runtime linux-musl-x64 --no-self-contained
+RUN dotnet publish -o out --framework net$SDK_VERSION --runtime linux-musl-x64 --no-self-contained
 
 # Fetch the profiler artifacts from the GitHub release.
 FROM --platform=linux/amd64 alpine:3 AS sdk
@@ -38,7 +38,7 @@ WORKDIR /dotnet
 
 COPY --from=sdk /pyroscope/Pyroscope.Profiler.Native.so ./Pyroscope.Profiler.Native.so
 COPY --from=sdk /pyroscope/Pyroscope.Linux.ApiWrapper.x64.so ./Pyroscope.Linux.ApiWrapper.x64.so
-COPY --from=build /dotnet/ ./
+COPY --from=build /dotnet/out/ ./
 
 
 ENV CORECLR_ENABLE_PROFILING=1
