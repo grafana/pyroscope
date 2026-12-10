@@ -33,8 +33,8 @@ ENV PATH=$PATH:/usr/local/bin
 ARG YARN_VERSION=1.22.22
 RUN npm install --global yarn@${YARN_VERSION}
 
-# Keep aligned with the examples; Ruby 3.3.13 requires pyroscope >= 1.1.7.
-ARG RUBY_VERSION=3.3.13
+# Keep aligned with the examples; Ruby 3.3.14 requires pyroscope >= 1.1.8.
+ARG RUBY_VERSION=3.3.14
 ARG RVM_COMMIT=e8b5355926f73f6b5b796f7b3b1c368c7d7db77f
 RUN curl -fsSL -o /tmp/rvm-installer https://raw.githubusercontent.com/rvm/rvm/${RVM_COMMIT}/binscripts/rvm-installer && \
     bash /tmp/rvm-installer --branch ${RVM_COMMIT} && \

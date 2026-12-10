@@ -1,4 +1,4 @@
-FROM ruby:3.3.13-slim
+FROM ruby:3.3.14-slim
 
 RUN mkdir -p /usr/src/app
 WORKDIR /usr/src/app
@@ -14,6 +14,7 @@ COPY Gemfile.lock /usr/src/app/
 # Build deps are installed, used and purged in one layer so the compiler and
 # linux-libc-dev never reach the runtime image.
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
         libsqlite3-0 \
         libyaml-0-2 \
