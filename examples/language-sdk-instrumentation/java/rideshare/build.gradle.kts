@@ -11,6 +11,9 @@ repositories {
     mavenCentral()
 }
 
+extra["tomcat.version"] = "10.1.63"
+extra["jackson-bom.version"] = "2.21.9"
+
 dependencies {
     implementation("io.pyroscope:agent:2.9.2")
     implementation("org.jetbrains:annotations:26.0.2")
