@@ -1,5 +1,8 @@
 # Must stay glibc: the SDK ships prebuilt binaries.
-FROM node:25-trixie-slim
+FROM node:24-trixie-slim
+
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 WORKDIR /app
 
