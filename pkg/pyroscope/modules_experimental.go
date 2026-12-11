@@ -96,10 +96,13 @@ func (f *Pyroscope) initQueryFrontendV2() (services.Service, error) {
 		f.reg,
 	)
 
-	// Wrap the query frontend: diagnostics wrapper -> spanlogger wrapper -> query frontend
+	// Wrap the query frontend: diagnostics wrapper -> spanlogger wrapper -> throughput wrapper -> query frontend
 	handler := diagnostics.NewWrapper(
 		log.With(f.logger, "component", "diagnostics-wrapper"),
-		spanlogger.NewLogSpanParametersWrapper(f.queryFrontend, queryFrontendLogger),
+		spanlogger.NewLogSpanParametersWrapper(
+			queryfrontend.NewThroughputWrapper(f.queryFrontend, f.reg),
+			queryFrontendLogger,
+		),
 		f.queryDiagnosticsStore,
 	)
 
@@ -170,7 +173,10 @@ func (f *Pyroscope) initQueryFrontendV12() (services.Service, error) {
 		f.queryFrontend,
 	)
 
-	wrappedHandler := spanlogger.NewLogSpanParametersWrapper(handler, queryFrontendLogger)
+	wrappedHandler := spanlogger.NewLogSpanParametersWrapper(
+		queryfrontend.NewThroughputWrapper(handler, f.reg),
+		queryFrontendLogger,
+	)
 
 	querierHandler := querierv1connect.QuerierServiceHandler(wrappedHandler)
 
