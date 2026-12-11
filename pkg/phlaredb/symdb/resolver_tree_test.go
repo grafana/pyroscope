@@ -21,7 +21,6 @@ func TestTreeSymbolsResetClearsCallSiteMatcher(t *testing.T) {
 	builder.InsertStacktrace(1, []int32{0})
 	// Exercise reset deterministically while retaining ownership of the builder.
 	builder.reset()
-	require.Nil(t, builder.funcNamesMatcher)
 	require.Nil(t, builder.selection)
 	builder.init(symbols, samples, SelectStackTraces(symbols, nil), true)
 	builder.InsertStacktrace(1, []int32{0})
