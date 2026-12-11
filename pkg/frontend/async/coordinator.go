@@ -22,6 +22,7 @@ import (
 
 type Limits interface {
 	MaxAsyncQueryConcurrency(tenantID string) int
+	MaxAsyncQueryReadConcurrency(tenantID string) int
 }
 
 // queryResult is the result of a query execution sent over a channel.
@@ -145,6 +146,7 @@ func (c *Coordinator) Dispatch(tenantID, requestID string, spec *querierv1.Selec
 // this path once their concurrency slot is reserved.
 func (c *Coordinator) dispatch(tenantID, requestID string, spec *querierv1.SelectMergeStacktracesRequest) {
 	queryCtx := WithQueryTimeout(tenant.InjectTenantID(context.Background(), tenantID), c.queryTimeout)
+	queryCtx = WithMaxReadConcurrency(queryCtx, c.limits.MaxAsyncQueryReadConcurrency(tenantID))
 	resultCh := make(chan queryResult, 1)
 	started := time.Now()
 

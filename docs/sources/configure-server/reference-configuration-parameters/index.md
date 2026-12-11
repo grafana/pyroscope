@@ -3419,6 +3419,12 @@ distributor_usage_groups:
 # CLI flag: -query-frontend.max-async-query-concurrency
 [max_async_query_concurrency: <int> | default = 5]
 
+# (experimental) Maximum number of read requests that one async query runs in
+# the query-backends at a time. Each read request covers up to 4 blocks. 0 to
+# disable the limit.
+# CLI flag: -query-frontend.max-async-query-read-concurrency
+[max_async_query_read_concurrency: <int> | default = 10]
+
 # [v1 storage only] Delete blocks containing samples older than the specified
 # retention period. 0 to disable.
 # CLI flag: -compactor.blocks-retention-period
