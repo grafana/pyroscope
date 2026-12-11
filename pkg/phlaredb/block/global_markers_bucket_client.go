@@ -146,6 +146,16 @@ func (b *globalMarkersBucket) IsAccessDeniedErr(err error) bool {
 	return b.parent.IsAccessDeniedErr(err)
 }
 
+// IsConditionNotMetErr implements objstore.Bucket.
+func (b *globalMarkersBucket) IsConditionNotMetErr(err error) bool {
+	return b.parent.IsConditionNotMetErr(err)
+}
+
+// SupportedObjectUploadOptions implements objstore.Bucket.
+func (b *globalMarkersBucket) SupportedObjectUploadOptions() []thanosobjstore.ObjectUploadOptionType {
+	return b.parent.SupportedObjectUploadOptions()
+}
+
 // Attributes implements objstore.Bucket.
 func (b *globalMarkersBucket) Attributes(ctx context.Context, name string) (thanosobjstore.ObjectAttributes, error) {
 	return b.parent.Attributes(ctx, name)

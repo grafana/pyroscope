@@ -2,11 +2,8 @@ package filesystem
 
 import (
 	"context"
-	"io"
-	"math/rand/v2"
 	"os"
 	"path/filepath"
-	"strconv"
 
 	"github.com/thanos-io/objstore"
 	"github.com/thanos-io/objstore/providers/filesystem"
@@ -36,18 +33,6 @@ func NewBucket(rootDir string, middlewares ...func(objstore.Bucket) (objstore.Bu
 		}
 	}
 	return &Bucket{Bucket: b, rootDir: rootDir}, nil
-}
-
-// Upload makes the object visible only once its content is complete, as object
-// stores do. The embedded bucket creates the file before it writes to it, so a
-// concurrent reader could see an empty or partial object.
-func (b *Bucket) Upload(ctx context.Context, name string, r io.Reader, opts ...objstore.ObjectUploadOption) error {
-	tmp := name + ".tmp-" + strconv.FormatUint(rand.Uint64(), 36)
-	if err := b.Bucket.Upload(ctx, tmp, r, opts...); err != nil {
-		_ = os.Remove(filepath.Join(b.rootDir, tmp))
-		return err
-	}
-	return os.Rename(filepath.Join(b.rootDir, tmp), filepath.Join(b.rootDir, name))
 }
 
 func (b *Bucket) ReaderAt(ctx context.Context, filename string) (phlareobjstore.ReaderAtCloser, error) {

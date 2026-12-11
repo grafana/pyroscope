@@ -97,6 +97,8 @@ func (f *ReadOnlyFile) IsObjNotFoundErr(err error) bool { return os.IsNotExist(e
 
 func (f *ReadOnlyFile) IsAccessDeniedErr(err error) bool { return os.IsPermission(err) }
 
+func (f *ReadOnlyFile) IsConditionNotMetErr(error) bool { return false }
+
 func (f *ReadOnlyFile) Attributes(_ context.Context, name string) (attrs objstore.ObjectAttributes, err error) {
 	if name != f.name {
 		return attrs, os.ErrNotExist
