@@ -133,6 +133,23 @@ func TestSpeedscope(t *testing.T) {
 		require.Empty(t, ingester.actual)
 	})
 
+	t.Run("Returns error instead of panicking for out-of-range frame index in sampled profile", func(t *testing.T) {
+		data := []byte(`{"$schema":"https://www.speedscope.app/file-format-schema.json","shared":{"frames":[{"name":"a"}]},"profiles":[{"type":"sampled","unit":"seconds","name":"poc","startValue":0,"endValue":1,"samples":[[1]],"weights":[1]}]}`)
+
+		key, err := labelset.Parse("foo")
+		require.NoError(t, err)
+
+		ingester := new(mockIngester)
+		profile := &RawProfile{RawData: data}
+
+		md := ingestion.Metadata{LabelSet: key, SampleRate: 100}
+		require.NotPanics(t, func() {
+			err = profile.Parse(context.Background(), ingester, nil, md, nil)
+		})
+		require.Error(t, err)
+		require.Empty(t, ingester.actual)
+	})
+
 	t.Run("Merges duplicate profiles", func(t *testing.T) {
 		data, err := os.ReadFile("testdata/duplicates.speedscope.json")
 		require.NoError(t, err)
