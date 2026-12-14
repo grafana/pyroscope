@@ -219,6 +219,9 @@
           }
         },
         "compaction-worker": {
+          "extraArgs": {
+            "compaction-worker.temp-dir": "/data"
+          },
           "kind": "StatefulSet",
           "persistence": {
             "enabled": false
@@ -436,6 +439,7 @@
         "ReadWriteOnce"
       ],
       "annotations": {},
+      "emptyDir": {},
       "enabled": false,
       "metastore": {
         "subPath": ".metastore"

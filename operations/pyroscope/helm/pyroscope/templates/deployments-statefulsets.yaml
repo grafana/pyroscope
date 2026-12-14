@@ -268,7 +268,12 @@ spec:
   {{- $persistence := $values.persistence }}
   {{- if not $persistence.enabled }}
         - name: data
+  {{- with $persistence.emptyDir }}
+          emptyDir:
+    {{- toYaml . | nindent 12 }}
+  {{- else }}
           emptyDir: {}
+  {{- end }}
   {{- else if $persistence.existingClaim}}
         - name: data
           persistentVolumeClaim:
