@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -107,7 +109,7 @@ func TestIter(t *testing.T) {
 	}
 }
 
-func TestUpload_ObjectNotVisibleUntilComplete(t *testing.T) {
+func TestUpload(t *testing.T) {
 	// upload starts an Upload and returns once it has consumed the first write,
 	// so it is past creating its file and is blocked waiting for more content.
 	upload := func(t *testing.T) (*Bucket, *io.PipeWriter, <-chan error) {
@@ -156,4 +158,33 @@ func TestUpload_ObjectNotVisibleUntilComplete(t *testing.T) {
 		require.ErrorContains(t, <-done, "boom")
 		require.Empty(t, listed(t, bkt))
 	})
+
+	t.Run("concurrent upload of the same key", func(t *testing.T) {
+		bkt, pw, done := upload(t)
+		require.NoError(t, bkt.Upload(t.Context(), "dir/object", bytes.NewReader([]byte("other"))))
+
+		_, err := pw.Write([]byte(" content"))
+		require.NoError(t, err)
+		require.NoError(t, pw.Close())
+		require.NoError(t, <-done)
+
+		r, err := bkt.Get(t.Context(), "dir/object")
+		require.NoError(t, err)
+		defer r.Close()
+		data, err := io.ReadAll(r)
+		require.NoError(t, err)
+		require.Equal(t, "partial content", string(data))
+	})
+}
+
+func TestUpload_StaleSwapFileDoesNotBlockKey(t *testing.T) {
+	dir := t.TempDir()
+	bkt, err := NewBucket(dir)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = bkt.Close() })
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "dir"), 0o755))
+	// Left behind by a crash during an upload with thanos-io/objstore#178.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "dir", "object.swap"), []byte("partial"), 0o644))
+
+	require.NoError(t, bkt.Upload(t.Context(), "dir/object", bytes.NewReader([]byte("content"))))
 }

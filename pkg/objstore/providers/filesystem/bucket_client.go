@@ -38,9 +38,17 @@ func NewBucket(rootDir string, middlewares ...func(objstore.Bucket) (objstore.Bu
 	return &Bucket{Bucket: b, rootDir: rootDir}, nil
 }
 
-// Upload makes the object visible only once its content is complete, as object
-// stores do. The embedded bucket creates the file before it writes to it, so a
-// concurrent reader could see an empty or partial object.
+// Upload gives the filesystem object store semantics: an object is visible only
+// once its content is complete, and concurrent uploads of the same key all
+// succeed, the last to finish winning. Each upload writes to a unique temporary
+// name and renames it into place. In-flight temporary files are visible to Iter.
+//
+// Keep this when updating thanos-io/objstore. Older versions write in place, so
+// readers see partial objects and overlapping uploads corrupt each other. Newer
+// versions (https://github.com/thanos-io/objstore/pull/178) lock each key with a
+// fixed <name>.swap file instead: a concurrent upload of the same key fails with
+// "upload already in progress", and a .swap left by a crash blocks the key until
+// it is deleted. See https://github.com/grafana/mimir/pull/16217.
 func (b *Bucket) Upload(ctx context.Context, name string, r io.Reader, opts ...objstore.ObjectUploadOption) error {
 	tmp := name + ".tmp-" + strconv.FormatUint(rand.Uint64(), 36)
 	if err := b.Bucket.Upload(ctx, tmp, r, opts...); err != nil {
