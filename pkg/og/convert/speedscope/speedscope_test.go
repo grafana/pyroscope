@@ -11,7 +11,29 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/og/ingestion"
 	"github.com/grafana/pyroscope/v2/pkg/og/storage"
 	"github.com/grafana/pyroscope/v2/pkg/og/storage/metadata"
+	"github.com/grafana/pyroscope/v2/pkg/og/storage/tree"
 )
+
+func TestParseSampled_FrameIndexOutOfRange(t *testing.T) {
+	// A single shared frame means the only valid frame index is 0.
+	frames := []frame{{Name: "main"}}
+
+	// Frame indices are read from untrusted, uploaded Speedscope JSON. A
+	// sample referencing frame index 1 is out of range and must be rejected
+	// with an error, not crash the ingester with an index-out-of-range panic.
+	prof := &profile{
+		Type:    profileSampled,
+		Unit:    unitNone,
+		Samples: []sample{{1}},
+		Weights: []float64{10},
+	}
+	err := parseSampled(tree.New(), prof, frames)
+	require.Error(t, err)
+
+	// A valid, in-range frame index must still be accepted.
+	prof.Samples = []sample{{0}}
+	require.NoError(t, parseSampled(tree.New(), prof, frames))
+}
 
 type mockIngester struct{ actual []*storage.PutInput }
 
