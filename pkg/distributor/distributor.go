@@ -1293,9 +1293,16 @@ func (d *Distributor) limitMaxSessionsPerSeries(maxSessionsPerSeries int, labels
 }
 
 func (d *Distributor) rateLimit(tenantID string, req *distributormodel.ProfileSeries) error {
-	if !d.ingestionRateLimiter.AllowN(time.Now(), tenantID, int(req.TotalBytesUncompressed)) {
+	now := time.Now()
+	if !d.ingestionRateLimiter.AllowN(now, tenantID, int(req.TotalBytesUncompressed)) {
 		validation.DiscardedProfiles.WithLabelValues(string(validation.RateLimited), tenantID).Add(float64(req.TotalProfiles))
 		validation.DiscardedBytes.WithLabelValues(string(validation.RateLimited), tenantID).Add(float64(req.TotalBytesUncompressed))
+		burstBytes := d.ingestionRateLimiter.Burst(now, tenantID)
+		if req.TotalBytesUncompressed > int64(burstBytes) {
+			return connect.NewError(connect.CodeInvalidArgument,
+				fmt.Errorf("push burst size limit (%s) exceeded while adding %s", humanize.IBytes(uint64(burstBytes)), humanize.IBytes(uint64(req.TotalBytesUncompressed))),
+			)
+		}
 		return connect.NewError(connect.CodeResourceExhausted,
 			fmt.Errorf("push rate limit (%s) exceeded while adding %s", humanize.IBytes(uint64(d.limits.IngestionRateBytes(tenantID))), humanize.IBytes(uint64(req.TotalBytesUncompressed))),
 		)

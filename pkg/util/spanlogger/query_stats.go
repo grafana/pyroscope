@@ -2,6 +2,7 @@ package spanlogger
 
 import (
 	"context"
+	"sync"
 	"time"
 )
 
@@ -9,6 +10,9 @@ import (
 // read by LogSpanParametersWrapper after the call returns, so that bytes
 // fetched can be included in the query log line.
 type QueryStats struct {
+	// Mu protects all fields below; Diff shares stats between concurrent queries.
+	Mu sync.Mutex
+
 	ObjectStorageBytes uint64
 	MetastoreBytes     uint64
 	// EstimatedBytes is the pre-execution metadata size estimate (weight.Total())
@@ -23,9 +27,12 @@ type QueryStats struct {
 
 type queryStatsKey struct{}
 
-// ContextWithQueryStats attaches a fresh QueryStats to ctx and returns both
-// the enriched context and a pointer to the stats struct.
+// ContextWithQueryStats returns the QueryStats stored in ctx, attaching a
+// fresh one if there is none, so that nested callers share the same stats.
 func ContextWithQueryStats(ctx context.Context) (context.Context, *QueryStats) {
+	if s := QueryStatsFromContext(ctx); s != nil {
+		return ctx, s
+	}
 	s := &QueryStats{}
 	return context.WithValue(ctx, queryStatsKey{}, s), s
 }

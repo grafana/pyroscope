@@ -1,5 +1,7 @@
 package iter
 
+import "sync/atomic"
+
 type AsyncBatchIterator[T, N any] struct {
 	idx      int
 	batch    []N
@@ -9,6 +11,7 @@ type AsyncBatchIterator[T, N any] struct {
 	done     chan struct{}
 	c        chan batch[N]
 	delegate Iterator[T]
+	err      atomic.Pointer[error]
 
 	clone   func(T) N
 	release func([]N)
@@ -62,7 +65,11 @@ func (x *AsyncBatchIterator[T, N]) iterate() {
 		close(x.c)
 		close(x.done)
 	}()
-	for x.fillBuffer() {
+	for {
+		exhausted := x.fillBuffer()
+		if len(x.buffered) == 0 {
+			return
+		}
 		b := batch[N]{
 			buffered: x.buffered,
 			done:     make(chan struct{}),
@@ -72,6 +79,11 @@ func (x *AsyncBatchIterator[T, N]) iterate() {
 			// Wait for the next loadBatch call.
 			<-b.done
 		case <-x.close:
+			return
+		}
+		if exhausted {
+			// The consumer returned the previous batch during the swap.
+			x.release(x.buffered[:cap(x.buffered)])
 			return
 		}
 	}
@@ -97,17 +109,22 @@ func (x *AsyncBatchIterator[T, N]) loadBatch() bool {
 	return true
 }
 
+// fillBuffer reports whether the delegate is exhausted.
 func (x *AsyncBatchIterator[T, N]) fillBuffer() bool {
 	x.buffered = x.buffered[:cap(x.buffered)]
 	x.release(x.buffered)
 	for i := range x.buffered {
 		if !x.delegate.Next() {
 			x.buffered = x.buffered[:i]
-			break
+			// Only the prefetch goroutine may inspect the delegate while iterating.
+			if err := x.delegate.Err(); err != nil {
+				x.err.Store(&err)
+			}
+			return true
 		}
 		x.buffered[i] = x.clone(x.delegate.At())
 	}
-	return len(x.buffered) > 0
+	return false
 }
 
 func (x *AsyncBatchIterator[T, N]) Close() error {
@@ -117,5 +134,8 @@ func (x *AsyncBatchIterator[T, N]) Close() error {
 }
 
 func (x *AsyncBatchIterator[T, N]) Err() error {
-	return x.delegate.Err()
+	if err := x.err.Load(); err != nil {
+		return *err
+	}
+	return nil
 }

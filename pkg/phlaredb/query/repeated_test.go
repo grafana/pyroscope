@@ -1,8 +1,10 @@
 package query
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -409,6 +411,32 @@ func Test_RepeatedRowPageIterator_MultipleColumns(t *testing.T) {
 	}
 }
 
+// Repeated sample columns must stay aligned across asynchronous batch boundaries.
+func Test_RepeatedRowIterator_MultipleColumnsAcrossDefaultBatches(t *testing.T) {
+	buffer := parquet.NewBuffer()
+	var rows []testRowGetter
+	var expected []RepeatedRow[testRowGetter]
+	for i := 0; i < 3*defaultBatchSize+1; i++ {
+		var items []multiColumnItem
+		values := make([][]parquet.Value, 2)
+		for j := 0; j <= i%3; j++ {
+			a, b := int64(i*10+j), int64(i*100+j)
+			items = append(items, multiColumnItem{a, b})
+			values[0] = append(values[0], parquet.ValueOf(a))
+			values[1] = append(values[1], parquet.ValueOf(b))
+		}
+		require.NoError(t, buffer.Write(multiColumnRepeatedTestRow{List: items}))
+		rows = append(rows, testRowGetter{int64(i)})
+		expected = append(expected, RepeatedRow[testRowGetter]{Row: rows[i], Values: values})
+	}
+	actual := readRepeatedRowIterator(t, NewRepeatedRowIterator(
+		context.Background(), iter.NewSliceIterator(rows), []parquet.RowGroup{buffer}, 0, 1,
+	))
+	if diff := cmp.Diff(expected, actual, int64ParquetComparer()); diff != "" {
+		t.Errorf("result mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func readRepeatedRowIterator(t *testing.T, it iter.Iterator[RepeatedRow[testRowGetter]]) []RepeatedRow[testRowGetter] {
 	defer func() {
 		require.NoError(t, it.Close())
@@ -440,4 +468,141 @@ func int64ParquetComparer() cmp.Option {
 	return cmp.Comparer(func(x, y parquet.Value) bool {
 		return x.Int64() == y.Int64()
 	})
+}
+
+func Test_RepeatedRowIterator_FilePages(t *testing.T) {
+	var buf bytes.Buffer
+	writer := parquet.NewGenericWriter[repeatedTestRow](&buf,
+		parquet.PageBufferSize(128),
+		parquet.MaxRowsPerRowGroup(256),
+	)
+
+	const numRows = 512
+	allRows := make([]repeatedTestRow, numRows)
+	for i := range allRows {
+		items := make([]int64, 64)
+		for j := range items {
+			items[j] = int64(i*100 + j)
+		}
+		allRows[i] = repeatedTestRow{List: items}
+	}
+	_, err := writer.Write(allRows)
+	require.NoError(t, err)
+	require.NoError(t, writer.Close())
+
+	for _, mode := range []struct {
+		name string
+		opts []parquet.FileOption
+	}{
+		{name: "sync", opts: []parquet.FileOption{parquet.FileReadMode(parquet.ReadModeSync)}},
+		{name: "async", opts: []parquet.FileOption{parquet.FileReadMode(parquet.ReadModeAsync), parquet.ReadBufferSize(4 << 10)}},
+	} {
+		t.Run(mode.name, func(t *testing.T) {
+			pf, err := parquet.OpenFile(bytes.NewReader(buf.Bytes()), int64(buf.Len()), mode.opts...)
+			require.NoError(t, err)
+			require.Len(t, pf.RowGroups(), 2)
+
+			// Verify each row group column spans multiple pages.
+			for _, rg := range pf.RowGroups() {
+				oi, err := rg.ColumnChunks()[0].OffsetIndex()
+				require.NoError(t, err)
+				require.Greater(t, oi.NumPages(), 2)
+			}
+
+			for _, tc := range []struct {
+				name string
+				rows []int
+			}{
+				{name: "contiguous across pages", rows: []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}},
+				{name: "mixed contiguous and skipped pages across row groups", rows: []int{0, 1, 2, 10, 11, 12, 40, 41, 255, 256, 257, 300, 510, 511}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					var getters []testRowGetter
+					var expected []RepeatedRow[testRowGetter]
+					for _, idx := range tc.rows {
+						g := testRowGetter{RowNum: int64(idx)}
+						getters = append(getters, g)
+						vals := make([]parquet.Value, len(allRows[idx].List))
+						for j, v := range allRows[idx].List {
+							vals[j] = parquet.ValueOf(v)
+						}
+						expected = append(expected, RepeatedRow[testRowGetter]{Row: g, Values: [][]parquet.Value{vals}})
+					}
+					actual := readRepeatedRowIterator(t, NewRepeatedRowIterator(
+						context.Background(), iter.NewSliceIterator(getters), pf.RowGroups(), 0,
+					))
+					if diff := cmp.Diff(expected, actual, int64ParquetComparer()); diff != "" {
+						t.Errorf("result mismatch (-want +got):\n%s", diff)
+					}
+				})
+			}
+		})
+	}
+}
+
+type splitRowPage struct {
+	parquet.Page
+	repLvls []byte
+}
+
+func (p splitRowPage) RepetitionLevels() []byte { return p.repLvls }
+
+type staticPages struct {
+	pages []parquet.Page
+	idx   int
+}
+
+func (p *staticPages) ReadPage() (parquet.Page, error) {
+	if p.idx >= len(p.pages) {
+		return nil, io.EOF
+	}
+	pg := p.pages[p.idx]
+	p.idx++
+	return pg, nil
+}
+
+func (p *staticPages) SeekToRow(int64) error { return nil }
+func (p *staticPages) Close() error          { return nil }
+
+type splitRowColumnChunk struct {
+	parquet.ColumnChunk
+	pages []parquet.Page
+}
+
+func (c splitRowColumnChunk) Pages() parquet.Pages {
+	return &staticPages{pages: c.pages}
+}
+
+type splitRowGroup struct {
+	parquet.RowGroup
+	chunk parquet.ColumnChunk
+}
+
+func (rg splitRowGroup) ColumnChunks() []parquet.ColumnChunk {
+	return []parquet.ColumnChunk{rg.chunk}
+}
+
+func Test_RepeatedRowColumnIterator_ErrorsOnSplitRowPage(t *testing.T) {
+	buf := parquet.NewGenericBuffer[repeatedTestRow]()
+	_, err := buf.Write([]repeatedTestRow{{List: []int64{1, 2}}, {List: []int64{3, 4}}})
+	require.NoError(t, err)
+
+	baseChunk := buf.ColumnChunks()[0]
+	pg, err := baseChunk.Pages().ReadPage()
+	require.NoError(t, err)
+
+	// Simulate a DataPageV1 page that starts mid-row (first repetition level > 0).
+	malformed := splitRowPage{Page: pg, repLvls: []byte{1, 0}}
+	rg := splitRowGroup{
+		RowGroup: buf,
+		chunk:    splitRowColumnChunk{ColumnChunk: baseChunk, pages: []parquet.Page{malformed}},
+	}
+
+	it := newRepeatedRowColumnIterator(context.Background(), iter.NewSliceIterator([]int64{0}), []parquet.RowGroup{rg}, 0)
+	defer func() {
+		require.NoError(t, it.Close())
+	}()
+
+	require.False(t, it.Next())
+	require.EqualError(t, it.Err(), "parquet page does not start at a row boundary (split DataPageV1 repeated rows are unsupported)")
 }

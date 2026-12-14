@@ -11,7 +11,7 @@ RUN apt-get update && apt-get -y install wget git build-essential libssl-dev lib
     libreadline-dev gnupg
 
 ARG TARGETARCH
-ARG GO_VERSION=1.26.10
+ARG GO_VERSION=1.26.12
 RUN wget https://go.dev/dl/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz && \
     tar -C /usr/local -xzf go${GO_VERSION}.linux-${TARGETARCH}.tar.gz
 ENV PATH=$PATH:/usr/local/go/bin
@@ -33,9 +33,12 @@ ENV PATH=$PATH:/usr/local/bin
 ARG YARN_VERSION=1.22.22
 RUN npm install --global yarn@${YARN_VERSION}
 
-# Keep aligned with the examples; Ruby 3.3.13 requires pyroscope >= 1.1.7.
-ARG RUBY_VERSION=3.3.13
-RUN curl -sSL https://get.rvm.io | bash
+# Keep aligned with the examples; Ruby 3.3.14 requires pyroscope >= 1.1.8.
+ARG RUBY_VERSION=3.3.14
+ARG RVM_COMMIT=e8b5355926f73f6b5b796f7b3b1c368c7d7db77f
+RUN curl -fsSL -o /tmp/rvm-installer https://raw.githubusercontent.com/rvm/rvm/${RVM_COMMIT}/binscripts/rvm-installer && \
+    bash /tmp/rvm-installer --branch ${RVM_COMMIT} && \
+    rm /tmp/rvm-installer
 RUN /bin/bash -l -c "rvm install ruby-${RUBY_VERSION} && rvm --default use ruby-${RUBY_VERSION}"
 
 RUN curl https://sh.rustup.rs -sSf | sh -s -- -y --default-toolchain stable

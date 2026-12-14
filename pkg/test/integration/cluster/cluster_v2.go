@@ -173,15 +173,13 @@ func (c *Cluster) v2PrepareComponent(comp *Component, metastoreLeader *Component
 	)
 
 	if comp.Target == "query-frontend" {
-		if c.forceDatasetIndexLookup {
-			comp.flags = append(comp.flags, "-querier.force-dataset-index-lookup=true")
-		}
-		if c.datasetIndexShardPruning {
-			comp.flags = append(comp.flags, "-querier.dataset-index-shard-pruning=true")
-		}
+		comp.flags = append(comp.flags,
+			fmt.Sprintf("-querier.force-dataset-index-lookup=%t", c.forceDatasetIndexLookup),
+			fmt.Sprintf("-querier.dataset-index-shard-pruning=%t", c.datasetIndexShardPruning),
+		)
 	}
-	if comp.Target == "query-backend" && c.datasetLookupFromMetadata {
-		comp.flags = append(comp.flags, "-query-backend.dataset-lookup-from-metadata=true")
+	if comp.Target == "query-backend" {
+		comp.flags = append(comp.flags, fmt.Sprintf("-query-backend.dataset-lookup-from-metadata=%t", c.datasetLookupFromMetadata))
 	}
 
 	if comp.Target == "segment-writer" {

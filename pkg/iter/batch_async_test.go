@@ -1,6 +1,7 @@
 package iter
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -66,6 +67,45 @@ func Test_AsyncBatchIter(t *testing.T) {
 		})
 	}
 }
+
+func TestAsyncBatchIteratorPrefetchError(t *testing.T) {
+	want := errors.New("prefetch failed")
+	d := &blockingErrorIterator{
+		seqIterator: seqIterator{n: 1},
+		failure:     want,
+		entered:     make(chan struct{}),
+		resume:      make(chan struct{}),
+	}
+	x := NewAsyncBatchIterator(d, 2, func(i int) int { return i }, func([]int) {})
+	defer func() { require.NoError(t, x.Close()) }()
+
+	<-d.entered
+	err := x.Err()
+	close(d.resume)
+	require.NoError(t, err, "the delegate has not finished its Next call")
+	require.True(t, x.Next(), "deliver the partial batch before stopping")
+	require.Equal(t, 1, x.At())
+	require.False(t, x.Next())
+	require.ErrorIs(t, x.Err(), want)
+}
+
+type blockingErrorIterator struct {
+	seqIterator
+	failure, err    error
+	entered, resume chan struct{}
+}
+
+func (d *blockingErrorIterator) Next() bool {
+	if d.seqIterator.Next() {
+		return true
+	}
+	d.err = d.failure
+	close(d.entered)
+	<-d.resume
+	return false
+}
+
+func (d *blockingErrorIterator) Err() error { return d.err }
 
 type seqIterator struct{ n, c int }
 

@@ -751,3 +751,67 @@ func TestDistributorAPIMaxProfileSizeBytes(t *testing.T) {
 	}
 
 }
+
+func TestDistributorAPIBurstSizeBytes(t *testing.T) {
+	logger := log.NewNopLogger()
+
+	limits := validation.MockOverrides(func(defaults *validation.Limits, tenantLimits map[string]*validation.Limits) {
+		l := validation.MockDefaultLimits()
+		l.MaxProfileSizeBytes = 16 * 1024 * 1024 // 16 MiB
+		l.IngestionRateMB = 4                    // 4 MiB/s
+		l.IngestionBurstSizeMB = 1               // 1 MiB burst
+		tenantLimits["1mb-burst-limit"] = l
+	})
+
+	d, err := distributor.NewTestDistributor(t, logger, limits)
+	require.NoError(t, err)
+
+	a := newAPITest(t, api.Config{}, logger)
+	a.RegisterDistributor(d, limits, server.Config{}, nil)
+
+	pprofOverOneMb := pprofWithSize(t, overOneMb)
+	otlpJSONOverOneMb := otlpJSONWithSize(t, overOneMb)
+
+	testCases := []struct {
+		name             string
+		request          func(context.Context) *http.Request
+		expectedStatus   int
+		expectedErrorMsg string
+	}{
+		{
+			name:             "ingest/exceeds-burst-size",
+			request:          reqIngestPprof(pprofOverOneMb),
+			expectedStatus:   http.StatusUnprocessableEntity,
+			expectedErrorMsg: "push burst size limit (1.0 MiB) exceeded",
+		},
+		{
+			name:             "push-json/exceeds-burst-size",
+			request:          reqPushPprofJson([][]byte{pprofOverOneMb}),
+			expectedStatus:   http.StatusBadRequest,
+			expectedErrorMsg: "push burst size limit (1.0 MiB) exceeded",
+		},
+		{
+			name:             "otlp-json/exceeds-burst-size",
+			request:          reqOTLPJson(otlpJSONOverOneMb),
+			expectedStatus:   http.StatusBadRequest,
+			expectedErrorMsg: "push burst size limit (1.0 MiB) exceeded",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			req := tc.request(ctx)
+			req.Header.Set("X-Scope-OrgID", "1mb-burst-limit")
+
+			res := httptest.NewRecorder()
+			a.HTTPMux.ServeHTTP(res, req)
+
+			require.Equal(t, tc.expectedStatus, res.Code,
+				"expected status %d, got %d. Response body: %s",
+				tc.expectedStatus, res.Code, res.Body.String())
+			require.Contains(t, res.Body.String(), tc.expectedErrorMsg)
+		})
+	}
+}
