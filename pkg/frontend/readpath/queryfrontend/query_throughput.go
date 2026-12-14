@@ -3,6 +3,7 @@ package queryfrontend
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strconv"
 	"time"
 
@@ -73,15 +74,17 @@ func (w *ThroughputWrapper) Diff(ctx context.Context, c *connect.Request[querier
 
 func (w *ThroughputWrapper) observe(ctx context.Context, method string, stats *spanlogger.QueryStats, latency time.Duration, err error) {
 	var throughput float64
-	if latency > 0 {
+	if err == nil && latency > 0 {
+		stats.Mu.Lock()
 		throughput = float64(stats.ObjectStorageBytes) / latency.Seconds()
+		stats.Mu.Unlock()
 	}
 	tenantIDs, _ := tenant.TenantIDs(ctx)
 	w.throughput.WithLabelValues(
 		tenant.JoinTenantIDs(tenantIDs),
 		method,
 		strconv.Itoa(httpStatus(err)),
-		strconv.FormatBool(async.QueryTimeout(ctx) > 0),
+		strconv.FormatBool(async.IsAsyncQuery(ctx)),
 		durationBucket(latency),
 	).Observe(throughput)
 }
@@ -104,6 +107,13 @@ func durationBucket(d time.Duration) string {
 // httpStatus returns the HTTP status code the error is reported to clients as.
 func httpStatus(err error) int {
 	if connectErr, ok := errors.AsType[*connect.Error](err); ok {
+		// The legacy transport mapping differs from Connect for these codes.
+		switch connectErr.Code() {
+		case connect.CodeFailedPrecondition:
+			return http.StatusBadRequest
+		case connect.CodeUnimplemented:
+			return http.StatusNotImplemented
+		}
 		return int(connectgrpc.CodeToHTTP(connectErr.Code()))
 	}
 	code, _ := httputil.ClientHTTPStatusAndError(err)

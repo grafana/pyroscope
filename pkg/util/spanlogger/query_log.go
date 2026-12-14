@@ -65,6 +65,7 @@ func (l LogSpanParametersWrapper) logQuery(
 		finishFields = append(finishFields, "err", err)
 	}
 	if stats != nil {
+		stats.Mu.Lock()
 		finishFields = append(finishFields,
 			"fetched_object_bytes", humanize.Bytes(stats.ObjectStorageBytes),
 			"fetched_metastore_bytes", humanize.Bytes(stats.MetastoreBytes),
@@ -78,6 +79,7 @@ func (l LogSpanParametersWrapper) logQuery(
 				"estimation_ratio", fmt.Sprintf("%.2f", float64(stats.EstimatedBytes)/float64(stats.ObjectStorageBytes)),
 			)
 		}
+		stats.Mu.Unlock()
 	}
 	level.Info(logger).Log(finishFields...)
 	return err
