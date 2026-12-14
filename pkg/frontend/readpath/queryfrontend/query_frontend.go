@@ -336,12 +336,14 @@ func (q *QueryFrontend) Query(
 		q.metrics.estimationAccuracyRatio.Observe(float64(weight.Total()) / float64(objectBytes))
 	}
 	if qs := spanlogger.QueryStatsFromContext(ctx); qs != nil {
+		qs.Mu.Lock()
 		qs.ObjectStorageBytes += objectBytes
 		qs.MetastoreBytes += metastoreBytes
 		qs.EstimatedBytes += weight.Total()
 		qs.ProcessingDuration += processingDuration
 		qs.BackoffDuration += backoffDuration
 		qs.UnaccountedDuration += unaccountedDuration
+		qs.Mu.Unlock()
 	}
 
 	if resp.Diagnostics == nil {
