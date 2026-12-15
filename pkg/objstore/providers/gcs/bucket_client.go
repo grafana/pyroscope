@@ -55,18 +55,20 @@ type bucket struct {
 	handle *storage.BucketHandle
 }
 
+// Upload uses a buffer sized to the object for small unconditional uploads.
+// Uploads with options go to the embedded bucket, which validates them and
+// applies content type and write conditions.
 func (b *bucket) Upload(ctx context.Context, name string, r io.Reader, opts ...objstore.ObjectUploadOption) error {
 	size, err := objstore.TryToGetSize(r)
-	if err != nil || size >= googleapi.DefaultUploadChunkSize {
+	if len(opts) > 0 || err != nil || size >= googleapi.DefaultUploadChunkSize {
 		return b.Bucket.Upload(ctx, name, r, opts...)
 	}
-	return b.upload(ctx, name, r, uploadChunkSize(size), opts...)
+	return b.upload(ctx, name, r, uploadChunkSize(size))
 }
 
-func (b *bucket) upload(ctx context.Context, name string, r io.Reader, chunkSize int, opts ...objstore.ObjectUploadOption) error {
+func (b *bucket) upload(ctx context.Context, name string, r io.Reader, chunkSize int) error {
 	w := b.handle.Object(name).NewWriter(ctx)
 	w.ChunkSize = chunkSize
-	w.ContentType = objstore.ApplyObjectUploadOptions(opts...).ContentType
 	if _, err := io.Copy(w, r); err != nil {
 		return err
 	}

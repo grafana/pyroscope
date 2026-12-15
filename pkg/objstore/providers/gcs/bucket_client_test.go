@@ -15,7 +15,9 @@ import (
 
 	"cloud.google.com/go/storage"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	"github.com/thanos-io/objstore"
 	"google.golang.org/api/googleapi"
 	"google.golang.org/api/option"
 
@@ -128,20 +130,26 @@ func TestBucket_Upload_KnownSizeUsesSingleRequest(t *testing.T) {
 	}
 }
 
-func TestBucket_Upload_DelegatesWhenSizeIsUnknownOrLarge(t *testing.T) {
+func TestBucket_Upload_Delegates(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		reader io.Reader
+		opts   []objstore.ObjectUploadOption
 	}{
 		{name: "unknown size", reader: io.MultiReader(strings.NewReader("data"))},
 		{name: "default chunk size", reader: &io.LimitedReader{R: strings.NewReader(""), N: googleapi.DefaultUploadChunkSize}},
+		{name: "upload options", reader: strings.NewReader("data"), opts: []objstore.ObjectUploadOption{objstore.WithIfNotExists()}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			delegate := mockobjstore.NewMockBucket(t)
 			bkt := newTestBucket(t, http.NotFoundHandler(), delegate)
-			delegate.On("Upload", context.Background(), "obj", tc.reader).Return(nil).Once()
+			args := []any{context.Background(), "obj", tc.reader}
+			for range tc.opts {
+				args = append(args, mock.Anything)
+			}
+			delegate.On("Upload", args...).Return(nil).Once()
 
-			require.NoError(t, bkt.Upload(context.Background(), "obj", tc.reader))
+			require.NoError(t, bkt.Upload(context.Background(), "obj", tc.reader, tc.opts...))
 		})
 	}
 }
