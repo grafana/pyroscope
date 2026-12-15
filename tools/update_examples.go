@@ -178,6 +178,7 @@ func updateTempo() {
 		"examples/tracing/dotnet/docker-compose.yml",
 		"examples/tracing/golang-push/docker-compose.yml",
 		"examples/tracing/java/docker-compose.yml",
+		"examples/tracing/java-native-image/docker-compose.yml",
 		"examples/tracing/java-wall/docker-compose.yml",
 		"examples/tracing/python/docker-compose.yaml",
 		"examples/tracing/ruby/docker-compose.yml",

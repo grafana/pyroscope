@@ -102,6 +102,10 @@ var examples = []example{
 		templates: []string{"grafana", "tempo", "pyroscope"},
 	},
 	{
+		compose:   "tracing/java-native-image",
+		templates: []string{"grafana", "tempo", "pyroscope"},
+	},
+	{
 		compose:   "tracing/python",
 		templates: []string{"grafana", "tempo", "pyroscope"},
 	},
