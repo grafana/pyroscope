@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/cespare/xxhash/v2"
+	"github.com/google/pprof/profile"
 	"github.com/stretchr/testify/require"
 
 	profilev1 "github.com/grafana/pyroscope/api/gen/proto/go/google/v1"
@@ -19,14 +20,103 @@ import (
 
 func Test_profileFromTree_keepsStacks(t *testing.T) {
 	src := openTestProfile(t, "../../../pprof/testdata/heap")
-	p, err := profileFromTree(mergeTreeReports(t, treeReportParts(t, src, 8)...))
+	p, err := profileFromTree(mergeTreeReports(t, treeReportParts(t, src)...))
 	require.NoError(t, err)
 	require.Equal(t, stackValues(src), stackValues(p))
+
+	// Once it has its metadata, the profile must be valid for other pprof tools.
+	profileType, err := phlaremodel.ParseProfileTypeSelector(smpProfileType)
+	require.NoError(t, err)
+	pprof.SetProfileMetadata(p, profileType, 0, 0)
+	b, err := p.MarshalVT()
+	require.NoError(t, err)
+	_, err = profile.ParseData(b)
+	require.NoError(t, err)
+}
+
+func Test_profileFromTree_mergeOrder(t *testing.T) {
+	src := openTestProfile(t, "../../../pprof/testdata/heap")
+	encode := func(report *queryv1.TreeReport) []byte {
+		p, err := profileFromTree(report)
+		require.NoError(t, err)
+		b, err := p.MarshalVT()
+		require.NoError(t, err)
+		return b
+	}
+
+	want := encode(mergeTreeReports(t, treeReportParts(t, src)...))
+
+	t.Run("reports arrive in another order", func(t *testing.T) {
+		parts := treeReportParts(t, src)
+		slices.Reverse(parts)
+		require.Equal(t, want, encode(mergeTreeReports(t, parts...)))
+	})
+
+	t.Run("reports are merged in two levels", func(t *testing.T) {
+		parts := treeReportParts(t, src)
+		left := mergeTreeReports(t, parts[:3]...)
+		right := mergeTreeReports(t, parts[3:]...)
+		require.Equal(t, want, encode(mergeTreeReports(t, right, left)))
+	})
+}
+
+func Test_profileFromTree_mostUsedLocationsFirst(t *testing.T) {
+	src := openTestProfile(t, "../../../pprof/testdata/heap")
+	p, err := profileFromTree(mergeTreeReports(t, treeReportParts(t, src)...))
+	require.NoError(t, err)
+
+	uses := make([]int, len(p.Location)+1)
+	for _, s := range p.Sample {
+		for _, id := range s.LocationId {
+			uses[id]++
+		}
+	}
+	for i, l := range p.Location {
+		require.Equal(t, uint64(i+1), l.Id)
+	}
+	require.True(t, slices.IsSortedFunc(uses[1:], func(a, b int) int { return b - a }),
+		"location IDs must be ordered by the number of samples that use them")
+}
+
+func Test_profileFromTree_mainMappingFirst(t *testing.T) {
+	// Both stacks end in the same library frame, which makes the library
+	// location the most used one.
+	const app1, app2, lib = 1, 2, 3
+	tree := new(phlaremodel.LocationRefNameTree)
+	tree.InsertStack(1, app1, lib)
+	tree.InsertStack(1, app2, lib)
+
+	p, err := profileFromTree(&queryv1.TreeReport{
+		Tree: tree.Bytes(0, func(ref phlaremodel.LocationRefName) phlaremodel.LocationRefName { return ref }),
+		Symbols: &queryv1.TreeSymbols{
+			Strings:   []string{"", "app", "app-build", "lib.so", "lib-build"},
+			Functions: []*profilev1.Function{{}},
+			Mappings: []*profilev1.Mapping{
+				{},
+				{Id: 1, Filename: 1, BuildId: 2},
+				{Id: 2, Filename: 3, BuildId: 4},
+			},
+			Locations: []*profilev1.Location{
+				{},
+				{Id: app1, MappingId: 1, Address: 0x10},
+				{Id: app2, MappingId: 1, Address: 0x20},
+				{Id: lib, MappingId: 2, Address: 0x30},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	require.Len(t, p.Mapping, 2)
+	require.Equal(t, "app", p.StringTable[p.Mapping[0].Filename])
+	require.Equal(t, "app-build", p.StringTable[p.Mapping[0].BuildId])
+	require.Equal(t, "lib.so", p.StringTable[p.Mapping[1].Filename])
+	// The library location is still the first one.
+	require.Equal(t, p.Mapping[1].Id, p.Location[0].MappingId)
 }
 
 func BenchmarkProfileFromTree(b *testing.B) {
 	src := openTestProfile(b, "../../../phlaredb/symdb/testdata/big-profile.pb.gz")
-	report := mergeTreeReports(b, treeReportParts(b, src, 8)...)
+	report := mergeTreeReports(b, treeReportParts(b, src)...)
 	var size int
 	b.ReportAllocs()
 	for b.Loop() {
@@ -49,11 +139,12 @@ func openTestProfile(tb testing.TB, path string) *profilev1.Profile {
 	return p.Profile
 }
 
-// treeReportParts splits the first sample value of a profile into n tree
-// reports with full symbols, as if its samples came from n blocks. Each
-// report has only the symbols it uses, in its own order.
-func treeReportParts(tb testing.TB, p *profilev1.Profile, n int) []*queryv1.TreeReport {
+// treeReportParts splits the first sample value of a profile into tree
+// reports with full symbols, as if its samples came from several blocks.
+// Each report has only the symbols it uses, in its own order.
+func treeReportParts(tb testing.TB, p *profilev1.Profile) []*queryv1.TreeReport {
 	tb.Helper()
+	const n = 8
 	hashOf := func(parts ...uint64) uint64 {
 		h := xxhash.New()
 		var buf [8]byte
