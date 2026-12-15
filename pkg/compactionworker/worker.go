@@ -77,6 +77,9 @@ func (cfg *Config) Validate() error {
 	if cfg.MemoryMaxRatio < 0 || cfg.MemoryMaxRatio > 1 {
 		return fmt.Errorf("invalid compaction-worker.memory-max-ratio %v: must be between 0 and 1", cfg.MemoryMaxRatio)
 	}
+	if cfg.JobPollInterval <= 0 {
+		return fmt.Errorf("invalid compaction-worker.job-poll-interval %v: must be greater than 0", cfg.JobPollInterval)
+	}
 	return nil
 }
 
