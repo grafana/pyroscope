@@ -38,9 +38,7 @@ type Shard struct {
 	Shard       uint32
 	ShardIndex  ShardIndex
 	StringTable *metadata.StringTable
-
-	// TODO(kolesnikovae): Build a skip index for labels.
-	// Labels *metadata.StringTable
+	Labels      *ShardLabels
 }
 
 func NewShard(p Partition, tenant string, shard uint32) *Shard {
@@ -162,6 +160,7 @@ func (s *Shard) ShallowCopy() *Shard {
 		StringTable: &metadata.StringTable{
 			Strings: s.StringTable.Strings,
 		},
+		Labels: s.Labels.Snapshot(),
 	}
 }
 

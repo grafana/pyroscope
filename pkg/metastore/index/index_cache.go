@@ -41,6 +41,7 @@ type shardCache struct {
 	cache   *lru.TwoQueueCache[shardCacheKey, *indexShardCached]
 	store   Store
 	metrics *metrics
+	labels  bool
 }
 
 type shardCacheKey struct {
@@ -98,6 +99,13 @@ func (c *shardCache) getForWriteUnsafe(tx *bbolt.Tx, p indexstore.Partition, ten
 	}
 	if s == nil {
 		s = indexstore.NewShard(p, tenant, shard)
+		if c.labels {
+			s.Labels = indexstore.NewShardLabels()
+			s.Labels.MarkReady()
+		}
+	}
+	if found && x != nil && x.Labels != nil && x.ShardIndex.Version == s.ShardIndex.Version {
+		s.Labels = x.Labels
 	}
 	c.cache.Add(k, &indexShardCached{
 		Shard:    s,
@@ -142,7 +150,47 @@ func (c *shardCache) getForReadAtVersion(tx *bbolt.Tx, p indexstore.Partition, t
 		Shard:    s,
 		readOnly: true,
 	})
-	return s, nil
+	return s.ShallowCopy(), nil
+}
+
+func (c *shardCache) installLabels(p indexstore.Partition, tenant string, shard uint32, version uint64) *indexstore.ShardLabels {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	k := shardCacheKey{partition: p, tenant: tenant, shard: shard}
+	x, found := c.cache.Peek(k)
+	if !found || x == nil || x.Labels != nil || x.ShardIndex.Version != version {
+		return nil
+	}
+	x.Labels = indexstore.NewShardLabels()
+	return x.Labels
+}
+
+type shardLabelStats struct {
+	ready    int
+	building int
+	present  int
+	absent   int
+}
+
+func (c *shardCache) labelStats() shardLabelStats {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	var stats shardLabelStats
+	for _, k := range c.cache.Keys() {
+		x, found := c.cache.Peek(k)
+		if !found || x == nil || x.Labels == nil {
+			continue
+		}
+		sets, present, ready := x.Labels.Stats()
+		if ready {
+			stats.ready++
+		} else {
+			stats.building++
+		}
+		stats.present += present
+		stats.absent += sets - present
+	}
+	return stats
 }
 
 func (c *shardCache) delete(p indexstore.Partition, tenant string, shard uint32) {
