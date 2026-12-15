@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fmt"
+	"cmp"
 	"net/http"
 	"strings"
 
@@ -26,7 +26,10 @@ var acceptHeaderClientCapabilities = []string{
 	"allow-utf8-labelnames=true",
 }
 
-var userAgentHeader = fmt.Sprintf("pyroscope/%s", version.Version)
+var (
+	cliVersion       = cmp.Or(version.Version, "unknown")
+	defaultUserAgent = "profilecli/" + cliVersion
+)
 
 func addClientCapabilitiesHeader(r *http.Request, mime string, clientCapabilities []string) {
 	missingClientCapabilities := make([]string, 0, len(clientCapabilities))
@@ -64,6 +67,7 @@ type phlareClient struct {
 	defaultTransport http.RoundTripper
 	client           *http.Client
 	protocol         string
+	userAgent        string
 }
 
 type authRoundTripper struct {
@@ -72,7 +76,9 @@ type authRoundTripper struct {
 }
 
 func (a *authRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	ua := defaultUserAgent
 	if c := a.client; c != nil {
+		ua = cmp.Or(c.userAgent, ua)
 		if c.TenantID != "" {
 			req.Header.Set("X-Scope-OrgID", c.TenantID)
 		}
@@ -87,7 +93,7 @@ func (a *authRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) 
 	}
 
 	addClientCapabilitiesHeader(req, acceptHeaderMimeType, acceptHeaderClientCapabilities)
-	req.Header.Set("User-Agent", userAgentHeader)
+	req.Header.Set("User-Agent", ua)
 	return a.next.RoundTrip(req)
 }
 

@@ -2,10 +2,39 @@ package main
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/alecthomas/kingpin/v2"
 	"github.com/stretchr/testify/require"
 )
+
+func TestProfileCLIUserAgent(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("User-Agent", r.UserAgent())
+	}))
+	t.Cleanup(server.Close)
+
+	app := kingpin.New("profilecli", "")
+	replay := app.Command("replay", "").Command("push", "")
+	for _, tc := range []struct {
+		name   string
+		client *phlareClient
+		want   string
+	}{
+		{"query", addQueryParams(app.Command("query", "")).phlareClient, "profilecli"},
+		{"upload", addUploadParams(app.Command("upload", "")).phlareClient, "profilecli"},
+		{"canary-exporter", addCanaryExporterParams(app.Command("canary-exporter", "")).phlareClient, "profilecli-canary"},
+		{"replay push", addReplayPushParams(replay).phlareClient, "profilecli-replay"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			resp, err := tc.client.httpClient().Get(server.URL)
+			require.NoError(t, err)
+			require.NoError(t, resp.Body.Close())
+			require.Equal(t, tc.want+"/"+cliVersion, resp.Header.Get("User-Agent"))
+		})
+	}
+}
 
 func Test_AcceptHeader(t *testing.T) {
 	tests := []struct {

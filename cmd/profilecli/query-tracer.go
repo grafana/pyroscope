@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"runtime/debug"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,16 +22,6 @@ import (
 	tracev1 "go.opentelemetry.io/proto/otlp/trace/v1"
 	"golang.org/x/sync/errgroup"
 )
-
-var userAgent string = "profilecli/unknown"
-
-func init() {
-	bi, ok := debug.ReadBuildInfo()
-	if !ok {
-		return
-	}
-	userAgent = fmt.Sprintf("profilecli/%s", bi.Main.Version)
-}
 
 type queryTracerParams struct {
 	File     []string
@@ -367,7 +356,7 @@ func queryTracer(ctx context.Context, params *queryTracerParams) (err error) {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("User-Agent", defaultUserAgent)
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -444,7 +433,7 @@ func queryTracer(ctx context.Context, params *queryTracerParams) (err error) {
 				return err
 			}
 			req.Header.Set("Accept", "application/protobuf")
-			req.Header.Set("User-Agent", userAgent)
+			req.Header.Set("User-Agent", defaultUserAgent)
 
 			resp, err := client.Do(req)
 			if err != nil {
