@@ -4,8 +4,6 @@ WORKDIR /opt/app
 
 RUN apt-get update && apt-get install ca-certificates -y && update-ca-certificates 
 
-
-
 COPY gradlew .
 COPY gradle gradle
 RUN ./gradlew
@@ -16,10 +14,7 @@ RUN ./gradlew dependencies --no-daemon
 COPY src src
 RUN ./gradlew assemble --no-daemon
 
-
-FROM sapmachine:21-jdk-headless
-
-RUN apt-get update && apt-get upgrade -y && apt-get install ca-certificates -y && update-ca-certificates
+FROM gcr.io/distroless/java21-debian12:latest
 
 ENV PYROSCOPE_APPLICATION_NAME=rideshare.java.push.app
 ENV PYROSCOPE_FORMAT=jfr
@@ -33,10 +28,16 @@ ENV PYROSCOPE_SERVER_ADDRESS=http://localhost:4040
 ENV RIDESHARE_LISTEN_PORT=5000
 EXPOSE 5000
 
-COPY --from=builder /opt/app/build/libs/rideshare-1.0-SNAPSHOT.jar /opt/app/build/libs/rideshare-1.0-SNAPSHOT.jar
-
 WORKDIR /opt/app
+
+# Distroless has no shell, so the launch command cannot interpolate
+# RIDESHARE_LISTEN_PORT into -Dserver.port. Spring Boot reads this file from the
+# working directory and resolves the placeholder from the environment instead,
+# keeping the RIDESHARE_LISTEN_PORT contract the deployment infra relies on.
+COPY application.properties /opt/app/application.properties
+
+COPY --from=builder /opt/app/build/libs/rideshare-1.0-SNAPSHOT.jar /opt/app/build/libs/rideshare-1.0-SNAPSHOT.jar
 
 ADD https://github.com/grafana/pyroscope-java/releases/download/v2.9.2/pyroscope.jar /opt/app/pyroscope.jar
 
-CMD sh -c "exec java -Dserver.port=${RIDESHARE_LISTEN_PORT} -javaagent:pyroscope.jar -jar ./build/libs/rideshare-1.0-SNAPSHOT.jar"
+ENTRYPOINT ["java", "-javaagent:pyroscope.jar", "-jar", "./build/libs/rideshare-1.0-SNAPSHOT.jar"]
