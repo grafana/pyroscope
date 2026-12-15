@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestRecordingRulesConfig_ReconcileWithExporter(t *testing.T) {
+func TestRecordingRulesConfig_ApplyDeprecatedExporterConfig(t *testing.T) {
 	const addr = "settings.svc:4040"
 	const legacyAddr = "legacy.svc:4040"
 
@@ -59,7 +59,7 @@ func TestRecordingRulesConfig_ReconcileWithExporter(t *testing.T) {
 			shared := tc.shared
 
 			var logs bytes.Buffer
-			shared.ReconcileWithExporter(&exporter, log.NewLogfmtLogger(&logs))
+			shared.ApplyDeprecatedExporterConfig(&exporter, log.NewLogfmtLogger(&logs))
 
 			if tc.legacyOn || tc.legacyAddr != "" {
 				assert.Contains(t, logs.String(), "deprecated")

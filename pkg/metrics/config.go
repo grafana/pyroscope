@@ -71,11 +71,10 @@ func (c *RecordingRulesConfig) Validate() error {
 	return nil
 }
 
-// ReconcileWithExporter merges the deprecated compaction-worker metrics-exporter
-// settings into the shared recording-rules config. The shared values take
-// precedence; the deprecated ones are honored as a fallback. Effective values
-// are written back to both, so components reading either stay consistent.
-func (c *RecordingRulesConfig) ReconcileWithExporter(exporter *Config, logger log.Logger) {
+// ApplyDeprecatedExporterConfig mutates both configs: deprecated exporter
+// settings are used as a fallback for unset shared ones, and the effective
+// values are written back to both.
+func (c *RecordingRulesConfig) ApplyDeprecatedExporterConfig(exporter *Config, logger log.Logger) {
 	if exporter.Enabled || exporter.RulesSource.ClientAddress != "" {
 		level.Warn(logger).Log("msg", "compaction-worker.metrics-exporter.enabled and compaction-worker.metrics-exporter.rules-source.client-address are deprecated, use recording-rules.enabled and recording-rules.client-address")
 	}

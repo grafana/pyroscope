@@ -404,7 +404,6 @@ func (c *Config) Validate() error {
 		return errors.New("no modules specified")
 	}
 
-	c.RecordingRules.ReconcileWithExporter(&c.CompactionWorker.MetricsExporter, util.Logger)
 	if err := c.RecordingRules.Validate(); err != nil {
 		return err
 	}
@@ -574,6 +573,7 @@ func New(cfg Config) (*Pyroscope, error) {
 	logger := initLogger(cfg.Server.LogFormat, cfg.Server.LogLevel)
 	cfg.Server.Log = logger
 	cfg.warnAboutV1StorageOnlyFlags(logger)
+	cfg.RecordingRules.ApplyDeprecatedExporterConfig(&cfg.CompactionWorker.MetricsExporter, logger)
 	usagestats.Edition("oss")
 
 	phlare := &Pyroscope{
