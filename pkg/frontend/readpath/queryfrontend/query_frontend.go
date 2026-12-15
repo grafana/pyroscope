@@ -3,12 +3,12 @@ package queryfrontend
 import (
 	"context"
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/cespare/xxhash/v2"
 	"github.com/dustin/go-humanize"
 	"github.com/go-kit/log"
 	"github.com/go-kit/log/level"
@@ -165,8 +165,26 @@ func NewQueryFrontend(
 	return qf
 }
 
-var xrand = rand.New(rand.NewSource(4349676827832284783))
-var xrandMutex = sync.Mutex{} // todo fix the race properly
+// shuffleBlocks randomizes the order of blocks to avoid hotspots.
+//
+// The order is derived from the block IDs alone, so the same set of blocks
+// always produces the same query plan, whatever order it arrives in. Results
+// are truncated at every node of the plan, so the way blocks are grouped into
+// nodes affects the response: a plan that changed between calls would make a
+// repeated query return different results.
+func shuffleBlocks(blocks []*metastorev1.BlockMeta) {
+	slices.SortFunc(blocks, func(a, b *metastorev1.BlockMeta) int {
+		return strings.Compare(a.Id, b.Id)
+	})
+	h := xxhash.New()
+	for _, b := range blocks {
+		_, _ = h.WriteString(b.Id)
+	}
+	r := rand.New(rand.NewPCG(h.Sum64(), uint64(len(blocks))))
+	r.Shuffle(len(blocks), func(i, j int) {
+		blocks[i], blocks[j] = blocks[j], blocks[i]
+	})
+}
 
 type measuredQueryBackend struct {
 	upstream       QueryBackend
@@ -263,12 +281,7 @@ func (q *QueryFrontend) Query(
 	}
 	level.Info(q.logger).Log(logArgs...)
 
-	// Randomize the order of blocks to avoid hotspots.
-	xrandMutex.Lock()
-	xrand.Shuffle(len(blocks), func(i, j int) {
-		blocks[i], blocks[j] = blocks[j], blocks[i]
-	})
-	xrandMutex.Unlock()
+	shuffleBlocks(blocks)
 
 	var p *queryv1.QueryPlan
 	switch q.queryPlanType {

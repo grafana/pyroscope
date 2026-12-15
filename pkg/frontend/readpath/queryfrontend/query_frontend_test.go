@@ -3,6 +3,7 @@ package queryfrontend
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -662,4 +663,47 @@ func TestQueryFrontend_BackendDurationMetrics(t *testing.T) {
 	require.InDelta(t, 0.25, got["processing"], 1e-6)
 	require.InDelta(t, 1.5, got["backoff"], 1e-6)
 	require.InDelta(t, 0.05, got["unaccounted"], 1e-6)
+}
+
+func Test_shuffleBlocks(t *testing.T) {
+	newBlocks := func(n int) []*metastorev1.BlockMeta {
+		blocks := make([]*metastorev1.BlockMeta, n)
+		for i := range blocks {
+			blocks[i] = &metastorev1.BlockMeta{Id: fmt.Sprintf("block-%d", i)}
+		}
+		return blocks
+	}
+	ids := func(blocks []*metastorev1.BlockMeta) []string {
+		ids := make([]string, len(blocks))
+		for i, b := range blocks {
+			ids[i] = b.Id
+		}
+		return ids
+	}
+
+	original := ids(newBlocks(100))
+	shuffled := newBlocks(100)
+	shuffleBlocks(shuffled)
+	assert.NotEqual(t, original, ids(shuffled))
+	assert.ElementsMatch(t, original, ids(shuffled))
+
+	t.Run("the same blocks are always shuffled the same way", func(t *testing.T) {
+		again := newBlocks(100)
+		shuffleBlocks(again)
+		assert.Equal(t, ids(shuffled), ids(again))
+	})
+
+	t.Run("the order of the input does not matter", func(t *testing.T) {
+		reversed := newBlocks(100)
+		slices.Reverse(reversed)
+		shuffleBlocks(reversed)
+		assert.Equal(t, ids(shuffled), ids(reversed))
+	})
+
+	t.Run("a different set of blocks is shuffled differently", func(t *testing.T) {
+		other := newBlocks(101)
+		shuffleBlocks(other)
+		other = slices.DeleteFunc(other, func(b *metastorev1.BlockMeta) bool { return b.Id == "block-100" })
+		assert.NotEqual(t, ids(shuffled), ids(other))
+	})
 }
