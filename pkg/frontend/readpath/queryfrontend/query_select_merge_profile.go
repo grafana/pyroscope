@@ -158,19 +158,29 @@ func (q *QueryFrontend) selectMergeProfileTree(
 		return &profilev1.Profile{}, nil
 	}
 
+	p, err := profileFromTree(report.Tree)
+	if err != nil {
+		return nil, err
+	}
+	pprof.SetProfileMetadata(p, profileType, req.End*1e6, 0)
+	return p, nil
+}
+
+// profileFromTree builds a pprof profile from a tree report with full symbols.
+func profileFromTree(report *queryv1.TreeReport) (*profilev1.Profile, error) {
 	var p profilev1.Profile
 
-	if report.Tree.Symbols == nil {
+	if report.Symbols == nil {
 		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("symbols not present in tree response"))
 	}
-	if len(report.Tree.Symbols.Mappings) < 1 || len(report.Tree.Symbols.Locations) < 1 || len(report.Tree.Symbols.Functions) < 1 {
+	if len(report.Symbols.Mappings) < 1 || len(report.Symbols.Locations) < 1 || len(report.Symbols.Functions) < 1 {
 		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("incomplete symbols in tree response"))
 	}
 
-	p.StringTable = report.Tree.Symbols.Strings
-	p.Mapping = report.Tree.Symbols.Mappings[1:]
-	p.Location = report.Tree.Symbols.Locations[1:]
-	p.Function = report.Tree.Symbols.Functions[1:]
+	p.StringTable = report.Symbols.Strings
+	p.Mapping = report.Symbols.Mappings[1:]
+	p.Location = report.Symbols.Locations[1:]
+	p.Function = report.Symbols.Functions[1:]
 
 	otherLocationID := uint64(0)
 	otherLocation := func() uint64 {
@@ -195,13 +205,13 @@ func (q *QueryFrontend) selectMergeProfileTree(
 		return otherLocationID
 	}
 
-	t, err := phlaremodel.UnmarshalTree[phlaremodel.LocationRefName, phlaremodel.LocationRefNameI](report.Tree.Tree)
+	t, err := phlaremodel.UnmarshalTree[phlaremodel.LocationRefName, phlaremodel.LocationRefNameI](report.Tree)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
 	// TODO(simonswine): Back this up with better data
-	p.Sample = make([]*profilev1.Sample, 0, len(report.Tree.Tree)/16)
+	p.Sample = make([]*profilev1.Sample, 0, len(report.Tree)/16)
 
 	t.IterateStacks(func(_ phlaremodel.LocationRefName, self int64, stack []phlaremodel.LocationRefName) {
 		if self <= 0 {
@@ -229,8 +239,6 @@ func (q *QueryFrontend) selectMergeProfileTree(
 			Value:      []int64{self},
 		})
 	})
-
-	pprof.SetProfileMetadata(&p, profileType, req.End*1e6, 0)
 
 	return &p, nil
 }
