@@ -1,7 +1,12 @@
 package queryfrontend
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -9,13 +14,18 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/go-kit/log"
+	"github.com/grafana/dskit/httpgrpc"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	metastorev1 "github.com/grafana/pyroscope/api/gen/proto/go/metastore/v1"
 	querierv1 "github.com/grafana/pyroscope/api/gen/proto/go/querier/v1"
+	"github.com/grafana/pyroscope/api/gen/proto/go/querier/v1/querierv1connect"
 	queryv1 "github.com/grafana/pyroscope/api/gen/proto/go/query/v1"
+	connectapi "github.com/grafana/pyroscope/v2/pkg/api/connect"
 	phlaremodel "github.com/grafana/pyroscope/v2/pkg/model"
 	"github.com/grafana/pyroscope/v2/pkg/tenant"
 	"github.com/grafana/pyroscope/v2/pkg/test/mocks/mockfrontend"
@@ -84,6 +94,76 @@ func TestDiff_AccumulatesQueryStats(t *testing.T) {
 	require.Equal(t, 2*time.Second, stats.ProcessingDuration)
 	require.Equal(t, 4*time.Second, stats.BackoffDuration)
 	require.Equal(t, 6*time.Second, stats.UnaccountedDuration)
+}
+
+func TestDiff_PreservesQueryErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		err        error
+		statusCode int
+		code       connect.Code
+	}{
+		{name: "backend failure", err: errors.New("backend failed"), statusCode: http.StatusInternalServerError, code: connect.CodeUnknown},
+		{name: "unavailable", err: httpgrpc.Errorf(http.StatusServiceUnavailable, "backend unavailable"), statusCode: http.StatusServiceUnavailable, code: connect.CodeUnavailable},
+		{name: "deadline exceeded", err: context.DeadlineExceeded, statusCode: http.StatusGatewayTimeout, code: connect.CodeDeadlineExceeded},
+		{name: "canceled", err: context.Canceled, statusCode: 499, code: connect.CodeCanceled},
+		{name: "invalid argument", err: status.Error(codes.InvalidArgument, "invalid query"), statusCode: http.StatusBadRequest, code: connect.CodeInvalidArgument},
+	} {
+		for _, side := range []string{"left", "right"} {
+			t.Run(tc.name+"/"+side, func(t *testing.T) {
+				limits := mockfrontend.NewMockLimits(t)
+				limits.On("MaxQueryLookback", smpTenant).Return(time.Duration(0))
+				limits.On("MaxQueryLength", smpTenant).Return(time.Duration(0))
+				limits.On("MaxFlameGraphNodesDefault", smpTenant).Return(0)
+				limits.On("QuerySanitizeOnMerge", smpTenant).Return(false)
+
+				metadata := mockmetastorev1.NewMockMetadataQueryServiceClient(t)
+				metadata.On("QueryMetadata", mock.Anything, mock.Anything).Return(smpOneBlock(), nil).Twice()
+				backend := mockqueryfrontend.NewMockQueryBackend(t)
+				backend.On("Invoke", mock.Anything, mock.Anything).
+					Return(func(context.Context, *queryv1.InvokeRequest) *queryv1.InvokeResponse {
+						return &queryv1.InvokeResponse{}
+					}, func(_ context.Context, req *queryv1.InvokeRequest) error {
+						if strings.Contains(req.LabelSelector, `side="`+side+`"`) {
+							return tc.err
+						}
+						return nil
+					}).Twice()
+
+				qf := newSMPQueryFrontend(t, limits, metadata, backend)
+				_, handler := querierv1connect.NewQuerierServiceHandler(qf, connectapi.DefaultHandlerOptions()...)
+				start, end := smpValidTimeRange()
+				body, err := json.Marshal(&querierv1.DiffRequest{
+					Left: &querierv1.SelectMergeStacktracesRequest{
+						ProfileTypeID: smpProfileType,
+						LabelSelector: `{side="left"}`,
+						Start:         start,
+						End:           end,
+					},
+					Right: &querierv1.SelectMergeStacktracesRequest{
+						ProfileTypeID: smpProfileType,
+						LabelSelector: `{side="right"}`,
+						Start:         start,
+						End:           end,
+					},
+				})
+				require.NoError(t, err)
+				req := httptest.NewRequest(http.MethodPost, querierv1connect.QuerierServiceDiffProcedure, bytes.NewReader(body))
+				req.Header.Set("Content-Type", "application/json")
+				req = req.WithContext(tenant.InjectTenantID(t.Context(), smpTenant))
+				resp := httptest.NewRecorder()
+
+				handler.ServeHTTP(resp, req)
+
+				require.Equal(t, tc.statusCode, resp.Code)
+				var wireErr struct {
+					Code string `json:"code"`
+				}
+				require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &wireErr))
+				require.Equal(t, tc.code.String(), wireErr.Code)
+			})
+		}
+	}
 }
 
 func TestDiff_ForwardsSpanSelectors(t *testing.T) {

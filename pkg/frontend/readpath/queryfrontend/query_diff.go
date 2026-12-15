@@ -63,7 +63,7 @@ func (q *QueryFrontend) Diff(
 		return rightErr
 	})
 	if err = g.Wait(); err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		return nil, err
 	}
 
 	diff, err := phlaremodel.NewFlamegraphDiffFromBytes(left, right, maxNodes)
