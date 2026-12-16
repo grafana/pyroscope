@@ -345,15 +345,13 @@ func TestSegmentWriterService_Push_MaxPendingSegments(t *testing.T) {
 	push := func(timeout time.Duration) error {
 		ts += 1000
 		p := cpuProfile(42, ts, "svc1", "foo", "bar")
-		raw, err := p.Profile.MarshalVT()
-		require.NoError(t, err)
-		id, err := p.UUID.MarshalBinary()
+		raw, err := p.MarshalVT()
 		require.NoError(t, err)
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
 		_, err = svc.Push(ctx, &segmentwriterv1.PushRequest{
 			TenantId:  "t1",
-			ProfileId: id,
+			ProfileId: p.UUID[:],
 			Profile:   raw,
 			Labels:    p.Labels,
 		})
