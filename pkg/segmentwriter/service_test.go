@@ -6,6 +6,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,9 +17,18 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"github.com/thanos-io/objstore"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
+	metastorev1 "github.com/grafana/pyroscope/api/gen/proto/go/metastore/v1"
+	segmentwriterv1 "github.com/grafana/pyroscope/api/gen/proto/go/segmentwriter/v1"
 	"github.com/grafana/pyroscope/v2/pkg/block"
+	"github.com/grafana/pyroscope/v2/pkg/objstore/providers/memory"
+	"github.com/grafana/pyroscope/v2/pkg/segmentwriter/memdb"
+	"github.com/grafana/pyroscope/v2/pkg/test"
+	"github.com/grafana/pyroscope/v2/pkg/test/mocks/mockmetastorev1"
 	"github.com/grafana/pyroscope/v2/pkg/test/mocks/mockobjstore"
+	"github.com/grafana/pyroscope/v2/pkg/validation"
 )
 
 const testInstanceID = "segment-writer-7"
@@ -294,4 +304,73 @@ func TestBucketHealthCheckKeyIsNotABlockPath(t *testing.T) {
 	// The shard element is a uint32, which is what keeps _health out of any scanned directory.
 	_, err = strconv.ParseUint(strings.TrimSuffix(strings.TrimPrefix(bucketHealthCheckPrefix, block.DirNameSegment+"/"), "/"), 10, 32)
 	require.Error(t, err, "probe directory must not be parseable as a shard")
+}
+
+type stuckBucket struct {
+	*memory.InMemBucket
+	release chan struct{}
+}
+
+func (b *stuckBucket) Upload(ctx context.Context, name string, r io.Reader, opts ...objstore.ObjectUploadOption) error {
+	<-b.release
+	return b.InMemBucket.Upload(ctx, name, r, opts...)
+}
+
+func TestSegmentWriterService_Push_MaxPendingSegments(t *testing.T) {
+	bucket := &stuckBucket{InMemBucket: memory.NewInMemBucket(), release: make(chan struct{})}
+	release := sync.OnceFunc(func() { close(bucket.release) })
+	client := mockmetastorev1.NewMockIndexServiceClient(t)
+	client.On("AddBlock", mock.Anything, mock.Anything, mock.Anything).
+		Return(new(metastorev1.AddBlockResponse), nil).Maybe()
+
+	cfg := defaultTestConfig()
+	cfg.MaxPendingSegments = 2
+	metrics := newSegmentMetrics(nil)
+	sw := newSegmentWriter(
+		test.NewTestingLogger(t),
+		metrics,
+		memdb.NewHeadMetricsWithPrefix(nil, ""),
+		cfg,
+		validation.MockDefaultOverrides(),
+		bucket,
+		client,
+	)
+	defer sw.stop()
+	defer release()
+
+	svc := &SegmentWriterService{logger: log.NewNopLogger(), segmentWriter: sw}
+	svc.requests.Open()
+
+	ts := 0
+	push := func(timeout time.Duration) error {
+		ts += 1000
+		p := cpuProfile(42, ts, "svc1", "foo", "bar")
+		raw, err := p.Profile.MarshalVT()
+		require.NoError(t, err)
+		id, err := p.UUID.MarshalBinary()
+		require.NoError(t, err)
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
+		defer cancel()
+		_, err = svc.Push(ctx, &segmentwriterv1.PushRequest{
+			TenantId:  "t1",
+			ProfileId: id,
+			Profile:   raw,
+			Labels:    p.Labels,
+		})
+		return err
+	}
+
+	require.Eventually(t, func() bool {
+		return status.Code(push(50*time.Millisecond)) == codes.Unavailable
+	}, 5*time.Second, 10*time.Millisecond)
+	require.Equal(t, float64(1), testutil.ToFloat64(metrics.rejectedPushes))
+	require.GreaterOrEqual(t, testutil.ToFloat64(metrics.pendingSegments), float64(cfg.MaxPendingSegments))
+
+	release()
+	require.Eventually(t, func() bool {
+		return push(5*time.Second) == nil
+	}, 5*time.Second, 10*time.Millisecond)
+	require.Eventually(t, func() bool {
+		return testutil.ToFloat64(metrics.pendingSegments) == 0
+	}, 5*time.Second, 10*time.Millisecond)
 }

@@ -1409,6 +1409,8 @@ Usage of ./pyroscope:
     	Name of network interface to read address from. (default [<private network interfaces>])
   -segment-writer.lifecycler.port int
     	port to advertise in consul (defaults to server.grpc-listen-port).
+  -segment-writer.max-pending-segments uint
+    	Maximum number of segments per shard that are waiting to be flushed. When the limit is reached, new push requests for the shard are rejected with UNAVAILABLE, so that the distributor sends them to another instance. 0 disables the limit. (default 20)
   -segment-writer.metadata-dlq-enabled
     	Enables dead letter queue (DLQ) for metadata. If the metadata update fails, it will be stored and updated asynchronously. (default true)
   -segment-writer.metadata-update-timeout duration
