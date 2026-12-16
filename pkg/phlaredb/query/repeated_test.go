@@ -5,10 +5,13 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/parquet-go/parquet-go"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -699,4 +702,185 @@ func Test_RepeatedRowColumnIterator_ErrorsOnSplitRowPage(t *testing.T) {
 
 	require.False(t, it.Next())
 	require.EqualError(t, it.Err(), "parquet page does not start at a row boundary (split DataPageV1 repeated rows are unsupported)")
+}
+
+type dictRepeatedItem struct {
+	ID  *[16]byte `parquet:",dict,optional"`
+	Val int64
+}
+
+type dictRepeatedRow struct {
+	List []dictRepeatedItem
+}
+
+type countingDictPredicate struct {
+	DictionaryPredicate
+	dictCalls int
+	pageCalls int
+}
+
+func (p *countingDictPredicate) KeepDictionary(dict parquet.Dictionary) bool {
+	p.dictCalls++
+	return p.DictionaryPredicate.KeepDictionary(dict)
+}
+
+func (p *countingDictPredicate) KeepPage(page parquet.Page) bool {
+	p.pageCalls++
+	return p.DictionaryPredicate.KeepPage(page)
+}
+
+func Test_RepeatedRowIterator_DictionaryPredicatePerRowGroup(t *testing.T) {
+	var target, other [16]byte
+	target[15] = 0x0a
+	other[15] = 0x0b
+
+	// Build 3 multi-page row groups:
+	// - RG 0: all-null IDs (64 rows) -> rejected via ColumnIndex (0 dict/page reads)
+	// - RG 1: non-matching IDs (64 rows, multiple pages) -> rejected via single KeepDictionary call (0 data page reads)
+	// - RG 2: matching IDs on some rows (64 rows, multiple pages) -> accepted via single KeepDictionary call (0 probe page reads, only MultiColumnIterator reads pages once)
+	var buf bytes.Buffer
+	w := parquet.NewGenericWriter[dictRepeatedRow](&buf,
+		parquet.PageBufferSize(64),
+		parquet.MaxRowsPerRowGroup(64),
+	)
+	const rowsPerRG = 64
+	makeRG := func(fn func(rowIdx int) []dictRepeatedItem) {
+		for i := 0; i < rowsPerRG; i++ {
+			_, err := w.Write([]dictRepeatedRow{{List: fn(i)}})
+			require.NoError(t, err)
+		}
+		require.NoError(t, w.Flush())
+	}
+	// RG 0: all null IDs.
+	makeRG(func(rowIdx int) []dictRepeatedItem {
+		items := make([]dictRepeatedItem, 16)
+		for j := range items {
+			items[j] = dictRepeatedItem{ID: nil, Val: int64(rowIdx*100 + j)}
+		}
+		return items
+	})
+	// RG 1: all non-matching IDs (vary index across 8 distinct non-matching IDs so RLE indices exceed PageBufferSize).
+	makeRG(func(rowIdx int) []dictRepeatedItem {
+		items := make([]dictRepeatedItem, 16)
+		for j := range items {
+			id := other
+			id[0] = byte((rowIdx + j) % 8)
+			items[j] = dictRepeatedItem{ID: &id, Val: int64(10000 + rowIdx*100 + j)}
+		}
+		return items
+	})
+	// RG 2: row 0 and row 63 have target ID; others have non-matching IDs.
+	makeRG(func(rowIdx int) []dictRepeatedItem {
+		items := make([]dictRepeatedItem, 16)
+		for j := range items {
+			id := other
+			id[0] = byte((rowIdx + j) % 8)
+			if (rowIdx == 0 || rowIdx == rowsPerRG-1) && j == 3 {
+				id = target
+			}
+			items[j] = dictRepeatedItem{ID: &id, Val: int64(20000 + rowIdx*100 + j)}
+		}
+		return items
+	})
+	require.NoError(t, w.Close())
+
+	pf, err := parquet.OpenFile(bytes.NewReader(buf.Bytes()), int64(buf.Len()), parquet.FileReadMode(parquet.ReadModeAsync))
+	require.NoError(t, err)
+	require.Len(t, pf.RowGroups(), 3)
+	// Ensure RG 1 and RG 2 span multiple pages so per-row-group short-circuiting is exercised.
+	for _, rgIdx := range []int{1, 2} {
+		oi, err := pf.RowGroups()[rgIdx].ColumnChunks()[0].OffsetIndex()
+		require.NoError(t, err)
+		require.Greater(t, oi.NumPages(), 1)
+	}
+
+	var allRows []testRowGetter
+	for i := 0; i < 3*rowsPerRG; i++ {
+		allRows = append(allRows, testRowGetter{RowNum: int64(i)})
+	}
+
+	basePred := NewSetPredicate(map[[16]byte]struct{}{target: {}}, false, func(v parquet.Value) ([16]byte, bool) {
+		var id [16]byte
+		b := v.ByteArray()
+		if len(b) != len(id) {
+			return id, false
+		}
+		copy(id[:], b)
+		return id, true
+	})
+	pred := &countingDictPredicate{DictionaryPredicate: basePred}
+
+	reg := prometheus.NewRegistry()
+	metrics := NewMetrics(reg)
+	ctx := AddMetricsToContext(context.Background(), metrics)
+
+	rg2Pages, err := pf.RowGroups()[2].ColumnChunks()[0].OffsetIndex()
+	require.NoError(t, err)
+
+	it := NewRepeatedRowIteratorWithOptions(ctx,
+		iter.NewSliceIterator(allRows),
+		pf.RowGroups(),
+		[]int{0, 1},
+		WithPagePredicate(0, pred),
+		WithSamplePredicate(func(values [][]parquet.Value, i int) bool {
+			return basePred.KeepValue(values[0][i])
+		}),
+	)
+	got := readRepeatedRowIterator(t, it)
+
+	require.Len(t, got, 2)
+	require.Equal(t, int64(2*rowsPerRG+0), got[0].Row.RowNumber())
+	require.Equal(t, int64(20003), got[0].Values[1][0].Int64())
+	require.Equal(t, int64(2*rowsPerRG+rowsPerRG-1), got[1].Row.RowNumber())
+	require.Equal(t, int64(20000+(rowsPerRG-1)*100+3), got[1].Values[1][0].Int64())
+
+	// RG 0 was pruned via NullPage in ColumnIndex; RG 1 and RG 2 each evaluated KeepDictionary once.
+	// Neither RG 1 nor RG 2 invoked KeepPage in the probe, and RG 2's ID pages were read only once
+	// by MultiColumnIterator (never double-read by the probe).
+	require.Equal(t, 2, pred.dictCalls)
+	require.Equal(t, 0, pred.pageCalls)
+	tableName := strings.ToLower(pf.Schema().Name()) + "s"
+	colName := strings.Join(pf.Schema().Columns()[0], ".")
+	require.Equal(t, float64(rg2Pages.NumPages()), testutil.ToFloat64(metrics.pageReadsTotal.WithLabelValues(tableName, colName)))
+}
+
+func Test_RepeatedRowIterator_DictionaryPredicateBufferRowGroup(t *testing.T) {
+	type dictItem struct {
+		ID  string `parquet:",dict"`
+		Val int64
+	}
+	type dictRow struct {
+		List []dictItem
+	}
+	rejected, accepted := parquet.NewGenericBuffer[dictRow](), parquet.NewGenericBuffer[dictRow]()
+	_, err := rejected.Write([]dictRow{
+		{List: []dictItem{{ID: "other", Val: 1}}},
+		{List: []dictItem{{ID: "other", Val: 2}}},
+	})
+	require.NoError(t, err)
+	_, err = accepted.Write([]dictRow{
+		{List: []dictItem{{ID: "target", Val: 10}, {ID: "other", Val: 20}}},
+	})
+	require.NoError(t, err)
+
+	basePred := NewSetPredicate(map[string]struct{}{"target": {}}, false, func(v parquet.Value) (string, bool) {
+		return v.String(), true
+	})
+	pred := &countingDictPredicate{DictionaryPredicate: basePred}
+
+	rows := iter.NewSliceIterator([]testRowGetter{{0}, {1}, {2}})
+	it := NewRepeatedRowIteratorWithOptions(context.Background(), rows,
+		[]parquet.RowGroup{unreadPayloadRowGroup{rejected}, accepted},
+		[]int{0, 1},
+		WithPagePredicate(0, pred),
+		WithSamplePredicate(func(values [][]parquet.Value, i int) bool {
+			return basePred.KeepValue(values[0][i])
+		}),
+	)
+	got := readRepeatedRowIterator(t, it)
+	require.Len(t, got, 1)
+	require.Equal(t, int64(2), got[0].Row.RowNumber())
+	require.Equal(t, int64(10), got[0].Values[1][0].Int64())
+	require.Equal(t, 2, pred.dictCalls)
+	require.Equal(t, 0, pred.pageCalls)
 }

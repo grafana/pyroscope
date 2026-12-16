@@ -2,6 +2,7 @@ package query
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/grafana/dskit/multierror"
 	"github.com/grafana/dskit/tracing"
 	"github.com/parquet-go/parquet-go"
+	"github.com/parquet-go/parquet-go/format"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -342,9 +344,10 @@ type repeatedRowColumnIterator struct {
 	pages parquet.Pages
 	page  parquet.Page
 
-	minRGRowNum   int64
-	maxRGRowNum   int64
-	maxPageRowNum int64
+	minRGRowNum     int64
+	maxRGRowNum     int64
+	maxPageRowNum   int64
+	rgVerdictCached bool
 
 	rowsRead    int64
 	rowsFetched int64
@@ -404,6 +407,9 @@ func (x *repeatedRowColumnIterator) Next() bool {
 		}
 	}
 	rn -= x.minRGRowNum
+	if x.rgVerdictCached {
+		return true
+	}
 	if x.page == nil || rn >= x.maxPageRowNum {
 		if !x.readPage(rn) {
 			return false
@@ -454,11 +460,98 @@ func (x *repeatedRowColumnIterator) openChunk(rg parquet.RowGroup) bool {
 	x.releasePage()
 	if x.pages != nil {
 		if x.err = x.pages.Close(); x.err != nil {
+			x.pages = nil
 			return false
 		}
+		x.pages = nil
 	}
-	x.pages = rg.ColumnChunks()[x.column].Pages()
+	x.maxPageRowNum = 0
+	x.rejected = false
+	x.rgVerdictCached = false
+
+	chunk := rg.ColumnChunks()[x.column]
+	if x.probeOnly && x.predicate != nil {
+		ci, err := chunk.ColumnIndex()
+		if err != nil && !errors.Is(err, parquet.ErrMissingColumnIndex) {
+			x.err = err
+			return false
+		}
+		if ci != nil && !x.predicate.KeepColumnChunk(ci) {
+			x.rejected = true
+			x.rgVerdictCached = true
+			return true
+		}
+		if dp, ok := x.predicate.(DictionaryPredicate); ok {
+			dict, decided, err := readChunkDictionary(rg, chunk)
+			if err != nil {
+				x.err = err
+				return false
+			}
+			if decided {
+				x.rejected = dict == nil || !dp.KeepDictionary(dict)
+				x.rgVerdictCached = true
+				return true
+			}
+		}
+	}
+
+	x.pages = chunk.Pages()
 	return true
+}
+
+// readChunkDictionary extracts a column chunk's dictionary without reading or
+// decompressing any data pages when every non-null value in the row group is
+// dictionary-encoded.
+func readChunkDictionary(rg parquet.RowGroup, chunk parquet.ColumnChunk) (parquet.Dictionary, bool, error) {
+	if fc, ok := chunk.(*parquet.FileColumnChunk); ok {
+		file := fc.File()
+		rgs := file.RowGroups()
+		for i := range rgs {
+			if rgs[i] != rg {
+				continue
+			}
+			meta := &file.Metadata().RowGroups[i].Columns[fc.Column()].MetaData
+			if !isPureDictionaryChunk(meta) {
+				return nil, false, nil
+			}
+			fp := fc.PagesFrom(file)
+			dict, err := fp.ReadDictionary()
+			closeErr := fp.Close()
+			if err != nil {
+				return nil, false, err
+			}
+			if closeErr != nil {
+				return nil, false, closeErr
+			}
+			return dict, true, nil
+		}
+		return nil, false, nil
+	}
+	if d, ok := chunk.(interface{ Dictionary() parquet.Dictionary }); ok {
+		if dict := d.Dictionary(); dict != nil {
+			return dict, true, nil
+		}
+	}
+	return nil, false, nil
+}
+
+func isPureDictionaryChunk(meta *format.ColumnMetaData) bool {
+	if len(meta.EncodingStats) == 0 {
+		return false
+	}
+	var hasDict, hasData bool
+	for _, st := range meta.EncodingStats {
+		switch st.PageType {
+		case format.DictionaryPage:
+			hasDict = true
+		case format.DataPage, format.DataPageV2:
+			hasData = true
+			if st.Encoding != format.RLEDictionary && st.Encoding != format.PlainDictionary { //nolint:staticcheck // Parquet v1 data pages may record deprecated PLAIN_DICTIONARY encoding.
+				return false
+			}
+		}
+	}
+	return hasDict || !hasData
 }
 
 func (x *repeatedRowColumnIterator) readPage(rn int64) bool {
