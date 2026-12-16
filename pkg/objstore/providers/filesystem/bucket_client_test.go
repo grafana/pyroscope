@@ -188,3 +188,33 @@ func TestUpload_StaleSwapFileDoesNotBlockKey(t *testing.T) {
 
 	require.NoError(t, bkt.Upload(t.Context(), "dir/object", bytes.NewReader([]byte("content"))))
 }
+
+func TestUpload_Conditional(t *testing.T) {
+	bkt, err := NewBucket(t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = bkt.Close() })
+	upload := func(content string, opts ...objstore.ObjectUploadOption) error {
+		return bkt.Upload(t.Context(), "dir/object", bytes.NewReader([]byte(content)), opts...)
+	}
+	content := func() string {
+		r, err := bkt.Get(t.Context(), "dir/object")
+		require.NoError(t, err)
+		defer r.Close()
+		data, err := io.ReadAll(r)
+		require.NoError(t, err)
+		return string(data)
+	}
+
+	require.NoError(t, upload("v1", objstore.WithIfNotExists()))
+	err = upload("v2", objstore.WithIfNotExists())
+	require.True(t, bkt.IsConditionNotMetErr(err), "got %v", err)
+	require.Equal(t, "v1", content())
+
+	attrs, err := bkt.Attributes(t.Context(), "dir/object")
+	require.NoError(t, err)
+	require.NotNil(t, attrs.Version)
+	require.NoError(t, upload("v2", objstore.WithIfMatch(attrs.Version)))
+	err = upload("v3", objstore.WithIfMatch(attrs.Version))
+	require.True(t, bkt.IsConditionNotMetErr(err), "got %v", err)
+	require.Equal(t, "v2", content())
+}

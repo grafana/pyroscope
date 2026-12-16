@@ -49,7 +49,16 @@ func NewBucket(rootDir string, middlewares ...func(objstore.Bucket) (objstore.Bu
 // fixed <name>.swap file instead: a concurrent upload of the same key fails with
 // "upload already in progress", and a .swap left by a crash blocks the key until
 // it is deleted. See https://github.com/grafana/mimir/pull/16217.
+//
+// Conditional uploads go to the embedded bucket under the real name: its .swap
+// lock is what makes them atomic, and a temporary name would evaluate the
+// condition against the wrong object. Unconditional uploads don't take the
+// .swap lock, so they can race an IfMatch or IfNotMatch upload of the same key;
+// write such keys only with conditions.
 func (b *Bucket) Upload(ctx context.Context, name string, r io.Reader, opts ...objstore.ObjectUploadOption) error {
+	if p := objstore.ApplyObjectUploadOptions(opts...); p.IfNotExists || p.Condition != nil {
+		return b.Bucket.Upload(ctx, name, r, opts...)
+	}
 	tmp := name + ".tmp-" + strconv.FormatUint(rand.Uint64(), 36)
 	if err := b.Bucket.Upload(ctx, tmp, r, opts...); err != nil {
 		_ = os.Remove(filepath.Join(b.rootDir, tmp))
