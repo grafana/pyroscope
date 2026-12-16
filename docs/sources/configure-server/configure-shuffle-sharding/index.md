@@ -7,6 +7,12 @@ weight: 800
 
 # Configure Grafana Pyroscope shuffle sharding
 
+{{< admonition type="note" >}}
+This page describes shuffle sharding for the legacy v1 architecture. These settings apply to v1 ingesters, queriers, query schedulers, store gateways, and compactors.
+For v2 write-path placement across segment writers, refer to [Data distribution](../../reference-pyroscope-v2-architecture/data-distribution/).
+For the v2 read path, refer to [Query frontend](../../reference-pyroscope-v2-architecture/components/query-frontend/) and [Query backend](../../reference-pyroscope-v2-architecture/components/query-backend/).
+{{< /admonition >}}
+
 Grafana Pyroscope leverages sharding to horizontally scale both single- and multi-tenant clusters beyond the capacity of a single node.
 
 ## Background
@@ -50,7 +56,7 @@ Randomly picking two tenants yields the following probabilities:
 - 0.08% chance that they share 3 instances
 - 0.0004% chance that their instances fully overlap
 
-![Shuffle sharding probability](shuffle-sharding-probability.png)
+![Shuffle sharding probability](/media/inherited/content/docs/pyroscope/next/configure-server/configure-shuffle-sharding/shuffle-sharding-probability.png)
 
 [//]: # "Diagram source of shuffle-sharding probability at https://docs.google.com/spreadsheets/d/1FXbiWTXi6bdERtamH-IfmpgFq1fNL4GP_KX_yJvbRi4/edit"
 

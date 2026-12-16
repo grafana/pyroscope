@@ -12,7 +12,7 @@ The configuration file is written in the [River](https://grafana.com/docs/agent/
 
 The `pyroscope.ebpf` component is used to collect application performance profiles via eBPF.
 
-![Pyroscope ebpf diagram](ebpf.png)
+![Pyroscope ebpf diagram](/media/inherited/content/docs/pyroscope/next/configure-client/grafana-alloy/ebpf/configuration/ebpf.png)
 
 The `pyroscope.ebpf` runs on the host machine and collects stack traces associated with a process running on the current host.
 

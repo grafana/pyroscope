@@ -712,6 +712,21 @@ func TestValidateProfile(t *testing.T) {
 			nil,
 		},
 		{
+			"nil sample with stack depth and sample labels limits",
+			&googlev1.Profile{
+				SampleType: []*googlev1.ValueType{{}},
+				Sample:     make([]*googlev1.Sample, 3),
+			},
+			0,
+			MockLimits{
+				MaxProfileStacktraceSamplesValue:      100,
+				MaxProfileStacktraceDepthValue:        10,
+				MaxProfileStacktraceSampleLabelsValue: 10,
+			},
+			NewErrorf(MalformedProfile, "nil sample"),
+			nil,
+		},
+		{
 			"sample value mismatch",
 			&googlev1.Profile{
 				SampleType: []*googlev1.ValueType{{}},
@@ -765,6 +780,48 @@ func TestValidateProfile(t *testing.T) {
 				require.Equal(t, []string{"", "foo", "bar"}, profile.StringTable)
 				require.Equal(t, []uint64{4, 5}, profile.Sample[0].LocationId)
 			},
+		},
+		{
+			"truncate symbols on rune boundaries",
+			&googlev1.Profile{
+				SampleType:  []*googlev1.ValueType{{}},
+				StringTable: []string{"", "éxx", "x€x", "€€", "😀", "a😀", "abcd"},
+			},
+			0,
+			MockLimits{
+				MaxProfileSymbolValueLengthValue: 3,
+			},
+			nil,
+			func(t *testing.T, profile *googlev1.Profile) {
+				t.Helper()
+				require.Equal(t, []string{"", "xx", "x", "€", "", "", "bcd"}, profile.StringTable)
+			},
+		},
+		{
+			"reject invalid utf8 in truncated prefix",
+			&googlev1.Profile{
+				SampleType:  []*googlev1.ValueType{{}},
+				StringTable: []string{"", "\xffabc"},
+			},
+			0,
+			MockLimits{
+				MaxProfileSymbolValueLengthValue: 3,
+			},
+			NewErrorf(MalformedProfile, "invalid utf8 string"),
+			nil,
+		},
+		{
+			"reject invalid utf8 in kept suffix",
+			&googlev1.Profile{
+				SampleType:  []*googlev1.ValueType{{}},
+				StringTable: []string{"", "abc\xff"},
+			},
+			0,
+			MockLimits{
+				MaxProfileSymbolValueLengthValue: 3,
+			},
+			NewErrorf(MalformedProfile, "invalid utf8 string"),
+			nil,
 		},
 		{
 			name: "newer than ingestion window",

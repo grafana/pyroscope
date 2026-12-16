@@ -35,6 +35,15 @@ func openProfileTable(_ context.Context, s *Dataset) (err error) {
 			parquet.SkipBloomFilters(true),
 			parquet.FileReadMode(parquet.ReadModeSync),
 			parquet.ReadBufferSize(4<<10))
+	} else if s.obj.local != nil {
+		// A downloaded object is read from local disk, where read-ahead
+		// and large buffers only hold more memory per column.
+		s.profiles, err = openParquetFile(
+			s.obj.storage, s.obj.path, offset, size,
+			estimateFooterSize(size),
+			parquet.SkipBloomFilters(true),
+			parquet.FileReadMode(parquet.ReadModeSync),
+			parquet.ReadBufferSize(localReadBufferSize))
 	} else {
 		s.profiles, err = openParquetFile(
 			s.obj.storage, s.obj.path, offset, size,
@@ -316,53 +325,28 @@ func NewMergeRowProfileIterator(src []*Dataset) (iter.Iterator[ProfileEntry], er
 	if len(its) == 1 {
 		return its[0], nil
 	}
-	return &DedupeProfileRowIterator{
-		Iterator: iter.NewTreeIterator(loser.New(
-			its,
-			ProfileEntry{
-				Timestamp: math.MaxInt64,
-			},
-			func(it iter.Iterator[ProfileEntry]) ProfileEntry { return it.At() },
-			func(r1, r2 ProfileEntry) bool {
-				// first handle max profileRow if it's either r1 or r2
-				if r1.Timestamp == math.MaxInt64 {
-					return false
-				}
-				if r2.Timestamp == math.MaxInt64 {
-					return true
-				}
-				// then handle normal profileRows
-				if cmp := phlaremodel.CompareLabelPairs(r1.Labels, r2.Labels); cmp != 0 {
-					return cmp < 0
-				}
-				return r1.Timestamp < r2.Timestamp
-			},
-			func(it iter.Iterator[ProfileEntry]) { _ = it.Close() },
-		)),
-	}, nil
-}
-
-type DedupeProfileRowIterator struct {
-	iter.Iterator[ProfileEntry]
-
-	prevFP        model.Fingerprint
-	prevTimeNanos int64
-}
-
-func (it *DedupeProfileRowIterator) Next() bool {
-	for {
-		if !it.Iterator.Next() {
-			return false
-		}
-		currentProfile := it.At()
-		if it.prevFP == currentProfile.Fingerprint && it.prevTimeNanos == currentProfile.Timestamp {
-			// skip duplicate profile
-			continue
-		}
-		it.prevFP = currentProfile.Fingerprint
-		it.prevTimeNanos = currentProfile.Timestamp
-		return true
-	}
+	return iter.NewTreeIterator(loser.New(
+		its,
+		ProfileEntry{
+			Timestamp: math.MaxInt64,
+		},
+		func(it iter.Iterator[ProfileEntry]) ProfileEntry { return it.At() },
+		func(r1, r2 ProfileEntry) bool {
+			// first handle max profileRow if it's either r1 or r2
+			if r1.Timestamp == math.MaxInt64 {
+				return false
+			}
+			if r2.Timestamp == math.MaxInt64 {
+				return true
+			}
+			// then handle normal profileRows
+			if cmp := phlaremodel.CompareLabelPairs(r1.Labels, r2.Labels); cmp != 0 {
+				return cmp < 0
+			}
+			return r1.Timestamp < r2.Timestamp
+		},
+		func(it iter.Iterator[ProfileEntry]) { _ = it.Close() },
+	)), nil
 }
 
 type profileRowIterator struct {
@@ -375,7 +359,6 @@ type profileRowIterator struct {
 	currentRow       ProfileEntry
 	currentSeriesIdx uint32
 	chunks           []index.ChunkMeta
-	labels           immutableLabels
 }
 
 // NewProfileRowIterator takes ownership of one open dataset reference on
@@ -435,11 +418,10 @@ func (p *profileRowIterator) Next() bool {
 }
 
 func (p *profileRowIterator) snapshotLabels(labels phlaremodel.Labels) immutableLabels {
-	start := len(p.labels)
-	for _, label := range labels {
-		p.labels = append(p.labels, immutableLabel{name: label.Name, value: label.Value})
-	}
-	return p.labels[start:]
+	// Snapshots may outlive the current series through the dataset index or
+	// observer views. Give each snapshot its own backing array so retaining
+	// one series does not also retain labels from other input series.
+	return newImmutableLabels(labels)
 }
 
 func (p *profileRowIterator) Err() error {

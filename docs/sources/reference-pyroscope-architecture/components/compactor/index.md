@@ -32,7 +32,7 @@ The compactor runs at regular, configurable intervals.
 
 **Horizontal compaction** triggers after a vertical compaction. It compacts several blocks with adjacent range periods into a single larger block. The total size of the associated block chunks does not change after horizontal compaction. The horizontal compaction may significantly reduce the size of the index and the index-header kept in memory by store-gateways.
 
-![Compactor - horizontal and vertical compaction](compactor-horizontal-and-vertical-compaction.png)
+![Compactor - horizontal and vertical compaction](/media/inherited/content/docs/pyroscope/next/reference-pyroscope-architecture/components/compactor/compactor-horizontal-and-vertical-compaction.png)
 
 <!-- Diagram source at https://docs.google.com/presentation/d/1bHp8_zcoWCYoNU2AhO2lSagQyuIrghkCncViSqn14cU/edit -->
 
@@ -58,7 +58,7 @@ To split, the first level of compaction, for example `2h`, the compactor divides
 
 The compactor merges the split blocks for each shard. This compacts all _N_ split blocks of a given shard. The merge reduces the number of blocks from _N \* M_ to _M_. For a given compaction time range, there will be a compacted block for each of the _M_ shards.
 
-![Compactor - split-and-merge compaction strategy](compactor-split-and-merge.png)
+![Compactor - split-and-merge compaction strategy](/media/inherited/content/docs/pyroscope/next/reference-pyroscope-architecture/components/compactor/compactor-split-and-merge.png)
 
 <!-- Diagram source at https://docs.google.com/presentation/d/1bHp8_zcoWCYoNU2AhO2lSagQyuIrghkCncViSqn14cU/edit -->
 

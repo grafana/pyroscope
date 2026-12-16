@@ -209,8 +209,18 @@ func TestIngestPropagatesLimitStatus(t *testing.T) {
 			wantStatus: http.StatusTooManyRequests,
 		},
 		{
+			name:       "distributor over inflight bytes limit (503)",
+			pushErr:    connect.NewError(connect.CodeUnavailable, fmt.Errorf("too many inflight bytes")),
+			wantStatus: http.StatusServiceUnavailable,
+		},
+		{
 			name:       "other ingest failure keeps 422",
 			pushErr:    fmt.Errorf("boom"),
+			wantStatus: http.StatusUnprocessableEntity,
+		},
+		{
+			name:       "burst size exceeded maps to 422",
+			pushErr:    connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("push burst size limit (3.0 MiB) exceeded while adding 5.3 MiB")),
 			wantStatus: http.StatusUnprocessableEntity,
 		},
 	} {

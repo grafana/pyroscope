@@ -2,6 +2,8 @@ package cfg
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -56,6 +58,10 @@ func yamlWithKnowFields(f string, expandEnvVars bool, knownFields bool) Source {
 		y, err := os.ReadFile(f)
 		if err != nil {
 			return err
+		}
+		if h, ok := dst.(ConfigFileHashSetter); ok {
+			sum := sha256.Sum256(y)
+			h.SetConfigFileHash(hex.EncodeToString(sum[:]))
 		}
 		if expandEnvVars {
 			s, err := envsubst.EvalEnv(string(y))

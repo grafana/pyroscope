@@ -50,13 +50,13 @@ The ingester #2, which is registered with token `4`, is the authoritative owner 
 
 [//]: # "Diagram source at https://docs.google.com/presentation/d/1S2sdLUgjaIQucwwmL1iMHhi4ewfPuwL7HGF5mNEF0qc/edit#slide=id.p"
 
-![Hash ring without replication](hash-ring-without-replication.png)
+![Hash ring without replication](/media/inherited/content/docs/pyroscope/next/reference-pyroscope-architecture/hash-ring/hash-ring-without-replication.png)
 
 With replication set to `3`, Pyroscope replicates each profile to three ingesters.
 After finding the authoritative owner of the profile, Pyroscope continues to walk the ring clockwise to find the remaining two instances where the profile should be replicated.
 In the example that follows, the profile is replicated to the instances of `Ingester #3` and `Ingester #4`.
 
-![Hash ring with replication](hash-ring-with-replication.png)
+![Hash ring with replication](/media/inherited/content/docs/pyroscope/next/reference-pyroscope-architecture/hash-ring/hash-ring-with-replication.png)
 
 [//]: # "Diagram source at https://docs.google.com/presentation/d/1S2sdLUgjaIQucwwmL1iMHhi4ewfPuwL7HGF5mNEF0qc/edit#slide=id.p"
 

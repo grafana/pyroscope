@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"runtime"
@@ -32,6 +33,7 @@ import (
 	"github.com/grafana/dskit/signals"
 	"github.com/grafana/dskit/spanlogger"
 	"github.com/grafana/pyroscope-go"
+	"github.com/grafana/pyroscope-go/upstream/remote"
 	grpcgw "github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/version"
@@ -59,6 +61,7 @@ import (
 	objstoreclient "github.com/grafana/pyroscope/v2/pkg/objstore/client"
 	"github.com/grafana/pyroscope/v2/pkg/operations/v2/querydiagnostics"
 	"github.com/grafana/pyroscope/v2/pkg/phlaredb"
+	"github.com/grafana/pyroscope/v2/pkg/profiledump"
 	"github.com/grafana/pyroscope/v2/pkg/querier"
 	"github.com/grafana/pyroscope/v2/pkg/querier/worker"
 	"github.com/grafana/pyroscope/v2/pkg/querybackend"
@@ -71,7 +74,6 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/settings"
 	recordingrulesclient "github.com/grafana/pyroscope/v2/pkg/settings/recording/client"
 	"github.com/grafana/pyroscope/v2/pkg/storegateway"
-	"github.com/grafana/pyroscope/v2/pkg/symbolizer"
 	"github.com/grafana/pyroscope/v2/pkg/tenant"
 	"github.com/grafana/pyroscope/v2/pkg/tracing"
 	"github.com/grafana/pyroscope/v2/pkg/usagestats"
@@ -91,7 +93,6 @@ type Config struct {
 	Frontend          frontend.Config         `yaml:"frontend,omitempty"`
 	QueryBackend      querybackend.Config     `yaml:"query_backend"`
 	AdaptivePlacement placement.Config        `yaml:"adaptive_placement"`
-	Symbolizer        symbolizer.Config       `yaml:"symbolizer"`
 	Worker            worker.Config           `yaml:"frontend_worker"`
 	LimitsConfig      validation.Limits       `yaml:"limits"`
 	SegmentWriter     segmentwriter.Config    `yaml:"segment_writer"`
@@ -100,6 +101,7 @@ type Config struct {
 	Tracing           tracing.Config          `yaml:"tracing"`
 	OverridesExporter exporter.Config         `yaml:"overrides_exporter"`
 	RuntimeConfig     runtimeconfig.Config    `yaml:"runtime_config"`
+	ProfileDump       profiledump.Config      `yaml:"profile_dump"`
 	CompactionWorker  compactionworker.Config `yaml:"compaction_worker"`
 	TenantSettings    settings.Config         `yaml:"tenant_settings"`
 
@@ -117,6 +119,9 @@ type Config struct {
 
 	ConfigFile      string `yaml:"-"`
 	ConfigExpandEnv bool   `yaml:"-"`
+	// ConfigFileHash is the hex encoded sha256 of the config file, set when the
+	// file is loaded, and exposed as pyroscope_config_hash.
+	ConfigFileHash string `yaml:"-"`
 
 	DebugInfo debuginfo.Config    `yaml:"-"`
 	SetFlags  map[string]struct{} `yaml:"-"`
@@ -261,6 +266,7 @@ func (c *Config) RegisterFlagsWithContext(f *flag.FlagSet) {
 	c.Tracing.RegisterFlags(f)
 	c.SelfProfiling.RegisterFlags(f)
 	c.RuntimeConfig.RegisterFlags(f)
+	c.ProfileDump.RegisterFlags(f)
 	c.Analytics.RegisterFlags(f)
 	c.LimitsConfig.RegisterFlags(f)
 	c.API.RegisterFlags(f)
@@ -351,8 +357,6 @@ func (c *Config) registerServerFlagsWithChangedDefaultValues(fs *flag.FlagSet) {
 	c.LimitsConfig.AdaptivePlacementLimits.RegisterFlags(throwaway)
 	c.LimitsConfig.Retention.RegisterFlags(throwaway)
 	c.LimitsConfig.RecordingRules.RegisterFlags(throwaway)
-	c.LimitsConfig.Symbolizer.RegisterFlags(throwaway)
-	c.Symbolizer.RegisterFlags(throwaway)
 	c.DebugInfo.RegisterFlags(throwaway)
 
 	// Legacy modules
@@ -364,19 +368,28 @@ func (c *Config) registerServerFlagsWithChangedDefaultValues(fs *flag.FlagSet) {
 		"server.grpc-max-recv-msg-size-bytes":                    "104857600",
 		"server.grpc-max-send-msg-size-bytes":                    "104857600",
 		"server.grpc.keepalive.min-time-between-pings":           "1s",
+		"server.grpc.keepalive.ping-without-stream-allowed":      "true",
 		"segment-writer.grpc-client-config.connect-timeout":      "1s",
 		"segment-writer.num-tokens":                              "4",
 		"segment-writer.heartbeat-timeout":                       "1m",
 		"segment-writer.unregister-on-shutdown":                  "false",
 		"segment-writer.min-ready-duration":                      "30s",
-		"storage.s3.http.idle-conn-timeout":                      "10m",
-		"storage.s3.max-idle-connections-per-host":               "1000",
-		"storage.gcs.http.idle-conn-timeout":                     "10m",
-		"storage.gcs.max-idle-connections-per-host":              "1000",
 		"compaction-worker.metrics-exporter.rules-source.static": "[]",
 		// Legacy overrides
 		"distributor.replication-factor":         "1",
 		"query-scheduler.service-discovery-mode": schedulerdiscovery.ModeRing,
+	}
+
+	// Keep primary and dedicated async-query storage HTTP defaults consistent.
+	for _, prefix := range []string{"storage.", "query-frontend.async-queries.storage."} {
+		for name, value := range map[string]string{
+			"s3.http.idle-conn-timeout":         "10m",
+			"s3.max-idle-connections-per-host":  "1000",
+			"gcs.http.idle-conn-timeout":        "10m",
+			"gcs.max-idle-connections-per-host": "1000",
+		} {
+			overrides[prefix+name] = value
+		}
 	}
 
 	throwaway.VisitAll(func(f *flag.Flag) {
@@ -401,6 +414,15 @@ func (c *Config) Validate() error {
 		return err
 	}
 
+	if err := c.ProfileDump.Cleaner.Validate(); err != nil {
+		return fmt.Errorf("profile_dump cleaner: %w", err)
+	}
+	if err := c.ProfileDump.Recorder.Validate(); err != nil {
+		return fmt.Errorf("profile_dump recorder: %w", err)
+	}
+	if c.LimitsConfig.ProfileDump != nil {
+		return errors.New("profile_dump is only supported in per-tenant runtime overrides")
+	}
 	if err := c.LimitsConfig.Validate(); err != nil {
 		return err
 	}
@@ -433,6 +455,10 @@ func (c *Config) Validate() error {
 
 	if err := c.Storage.Bucket.Validate(util.Logger); err != nil {
 		return err
+	}
+
+	if err := c.Frontend.AsyncQueries.Storage.Validate(util.Logger); err != nil {
+		return fmt.Errorf("invalid async query storage configuration: %w", err)
 	}
 
 	if err := c.TenantSettings.Validate(); err != nil {
@@ -510,7 +536,8 @@ type Pyroscope struct {
 
 	TenantLimits validation.TenantLimits
 
-	storageBucket phlareobj.Bucket
+	storageBucket       phlareobj.Bucket
+	profileDumpRecorder *profiledump.Recorder
 
 	grpcGatewayMux *grpcgw.ServeMux
 
@@ -531,7 +558,6 @@ type Pyroscope struct {
 	compactionWorker      *compactionworker.Worker
 	healthServer          *health.Server
 	recordingRulesClient  *recordingrulesclient.Client
-	symbolizer            *symbolizer.Symbolizer
 	queryDiagnosticsStore *diagnostics.Store
 	queryDiagnosticsAdmin *querydiagnostics.Admin
 	asyncQueryStore       *asyncquery.Store
@@ -561,6 +587,7 @@ func New(cfg Config) (*Pyroscope, error) {
 	runtime.SetMutexProfileFraction(cfg.SelfProfiling.MutexProfileFraction)
 	runtime.SetBlockProfileRate(cfg.SelfProfiling.BlockProfileRate)
 
+	initTracePropagation()
 	if cfg.Tracing.Enabled {
 		name := os.Getenv("OTEL_SERVICE_NAME")
 		if name == "" {
@@ -587,6 +614,8 @@ func (f *Pyroscope) setupModuleManager() error {
 	mm := modules.NewManager(f.logger)
 
 	mm.RegisterModule(Storage, f.initStorage, modules.UserInvisibleModule)
+	mm.RegisterModule(ProfileDumpCleaner, f.initProfileDumpCleaner, modules.UserInvisibleModule)
+	mm.RegisterModule(ProfileDumpRecorder, f.initProfileDumpRecorder, modules.UserInvisibleModule)
 	mm.RegisterModule(GRPCGateway, f.initGRPCGateway, modules.UserInvisibleModule)
 	mm.RegisterModule(MemberlistKV, f.initMemberlistKV, modules.UserInvisibleModule)
 	mm.RegisterModule(IngesterRing, f.initIngesterRing, modules.UserInvisibleModule)
@@ -611,7 +640,6 @@ func (f *Pyroscope) setupModuleManager() error {
 	mm.RegisterModule(QueryFrontend, f.initQueryFrontend)
 	mm.RegisterModule(QueryBackend, f.initQueryBackend)
 	mm.RegisterModule(QueryBackendClient, f.initQueryBackendClient, modules.UserInvisibleModule)
-	mm.RegisterModule(Symbolizer, f.initSymbolizer)
 	mm.RegisterModule(Admin, f.initAdmin)
 	mm.RegisterModule(All, nil)
 	mm.RegisterModule(TenantSettings, f.initTenantSettings)
@@ -650,11 +678,12 @@ func (f *Pyroscope) setupModuleManager() error {
 		SegmentWriterRing:     {Overrides, API, MemberlistKV},
 		SegmentWriterClient:   {Overrides, API, SegmentWriterRing, PlacementAgent},
 		CompactionWorker:      {Overrides, API, Storage, MetastoreClient, RecordingRulesClient},
-		QueryFrontend:         {OverridesExporter, API, MemberlistKV, UsageReport, Version, FeatureFlags, MetastoreClient, QueryBackendClient, Symbolizer, QueryDiagnosticsStore, AsyncQueryStore},
+		QueryFrontend:         {OverridesExporter, API, MemberlistKV, UsageReport, Version, FeatureFlags, MetastoreClient, QueryBackendClient, QueryDiagnosticsStore, AsyncQueryStore},
 		QueryBackend:          {Overrides, API, Storage, QueryBackendClient},
 		QueryDiagnosticsStore: {Storage},
+		ProfileDumpRecorder:   {Storage, Overrides},
+		ProfileDumpCleaner:    {Storage},
 		QueryDiagnosticsAdmin: {QueryDiagnosticsStore, API, MetastoreClient},
-		Symbolizer:            {Overrides, Storage},
 		UsageReport:           {Storage, MemberlistKV},
 		Overrides:             {RuntimeConfig},
 		OverridesExporter:     {Overrides, MemberlistKV},
@@ -668,6 +697,12 @@ func (f *Pyroscope) setupModuleManager() error {
 		EmbeddedGrafana:       {API},
 		FeatureFlags:          {API},
 		AsyncQueryStore:       {Storage},
+	}
+
+	// Profile capture and cleanup both require architecture.storage=v2.
+	if f.Cfg.ArchitectureStorage == V2 {
+		deps[Distributor] = append(deps[Distributor], ProfileDumpRecorder)
+		deps[Admin] = append(deps[Admin], ProfileDumpCleaner)
 	}
 
 	if f.Cfg.ArchitectureStorage == V1V2Dual || f.Cfg.ArchitectureStorage == V1 {
@@ -762,9 +797,27 @@ func (f *Pyroscope) Run() error {
 
 		// Start profiling when Pyroscope is ready
 		if !f.Cfg.SelfProfiling.DisablePush && slices.Contains(f.Cfg.Target, All) {
+			serverAddress := fmt.Sprintf("http://%s:%d", "localhost", f.Cfg.Server.HTTPListenPort)
+			// Self-push uses the pyroscope-go client SDK over HTTP. With a unix-only
+			// listener there is no TCP port to dial, and the SDK offers no
+			// unix dialer — so inject an HTTP client (via the SDK's public
+			// HTTPClient hook) whose transport dials the socket path instead.
+			// The URL host is unused by the custom dialer.
+			var httpClient remote.HTTPClient
+			if f.Cfg.Server.HTTPListenNetwork == "unix" {
+				socketPath := f.Cfg.Server.HTTPListenAddress
+				httpClient = &http.Client{
+					Transport: &http.Transport{
+						DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+							return net.Dial("unix", socketPath)
+						},
+					},
+				}
+			}
 			_, err := pyroscope.Start(pyroscope.Config{
 				ApplicationName: "pyroscope",
-				ServerAddress:   fmt.Sprintf("http://%s:%d", "localhost", f.Cfg.Server.HTTPListenPort),
+				ServerAddress:   serverAddress,
+				HTTPClient:      httpClient,
 				TenantID:        f.Cfg.SelfProfiling.TenantID,
 				Tags: map[string]string{
 					"hostname":           os.Getenv("HOSTNAME"),
@@ -845,6 +898,10 @@ func (f *Pyroscope) Run() error {
 		// 1) Signal is received and manager is stopped.
 		// 2) Any service fails.
 		err = sm.AwaitStopped(context.Background())
+		// The server drains requests after other services stop, so close the client after it.
+		if f.queryBackendClient != nil {
+			err = errors.Join(err, f.queryBackendClient.Close())
+		}
 	}
 	if f.versions != nil {
 		f.versions.Shutdown()

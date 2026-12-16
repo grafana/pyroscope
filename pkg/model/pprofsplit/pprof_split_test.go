@@ -531,7 +531,7 @@ func Test_VisitSampleSeries(t *testing.T) {
 			},
 		},
 		{
-			description: "trace_id and span_id stay at the sample level and are not promoted to series labels",
+			description: "Datadog trace IDs and canonical span IDs stay at the sample level",
 			labels: []*typesv1.LabelPair{
 				{Name: "__name__", Value: "profile"},
 			},
@@ -545,10 +545,11 @@ func Test_VisitSampleSeries(t *testing.T) {
 					"11112222333344445555666677778888", // 5 trace B
 					"aaaabbbbccccdddd",                 // 6 span X
 					"1111222233334444",                 // 7 span Y
+					"trace id",                         // 8
 				},
 				Sample: []*profilev1.Sample{
-					{LocationId: []uint64{1, 2}, Value: []int64{1}, Label: []*profilev1.Label{{Key: 2, Str: 4}, {Key: 3, Str: 6}}},
-					{LocationId: []uint64{1, 2}, Value: []int64{2}, Label: []*profilev1.Label{{Key: 2, Str: 5}, {Key: 3, Str: 7}}},
+					{LocationId: []uint64{1, 2}, Value: []int64{1}, Label: []*profilev1.Label{{Key: 8, Str: 4}, {Key: 3, Str: 6}}},
+					{LocationId: []uint64{1, 2}, Value: []int64{2}, Label: []*profilev1.Label{{Key: 8, Str: 4}, {Key: 2, Str: 5}, {Key: 3, Str: 7}}},
 				},
 			},
 			expected: []sampleSeries{

@@ -1,7 +1,6 @@
 package validation
 
 import (
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -63,6 +62,8 @@ const (
 	SkippedBySamplingRules Reason = "dropped_by_sampling_rules"
 
 	BodySizeLimit Reason = "body_size_limit_exceeded"
+
+	MaxInflightBytes Reason = "max_inflight_bytes"
 
 	// Those profiles were dropped because of relabeling rules
 	DroppedByRelabelRules Reason = "dropped_by_relabel_rules"
@@ -347,6 +348,9 @@ func ValidateProfile(limits ProfileValidationLimits, tenantID string, prof *ppro
 		symbolLengthLimit = limits.MaxProfileSymbolValueLength(tenantID)
 	)
 	for _, s := range prof.Sample {
+		if s == nil {
+			return ValidatedProfile{}, NewErrorf(MalformedProfile, "nil sample")
+		}
 		if depthLimit != 0 && len(s.LocationId) > depthLimit {
 			// Truncate the deepest frames: s.LocationId[0] is the leaf.
 			s.LocationId = s.LocationId[len(s.LocationId)-depthLimit:]
@@ -355,10 +359,19 @@ func ValidateProfile(limits ProfileValidationLimits, tenantID string, prof *ppro
 			return ValidatedProfile{}, NewErrorf(SampleLabelsLimit, ProfileTooManySampleLabelsErrorMsg, phlaremodel.LabelPairsString(ls), len(s.Label), labelsLimit)
 		}
 	}
+	for _, s := range prof.StringTable {
+		if !utf8.ValidString(s) {
+			return ValidatedProfile{}, NewErrorf(MalformedProfile, "invalid utf8 string")
+		}
+	}
 	if symbolLengthLimit > 0 {
 		for i := range prof.StringTable {
-			if len(prof.StringTable[i]) > symbolLengthLimit {
-				prof.StringTable[i] = prof.StringTable[i][len(prof.StringTable[i])-symbolLengthLimit:]
+			if s := prof.StringTable[i]; len(s) > symbolLengthLimit {
+				start := len(s) - symbolLengthLimit
+				for start < len(s) && !utf8.RuneStart(s[start]) {
+					start++
+				}
+				prof.StringTable[i] = s[start:]
 			}
 		}
 	}
@@ -373,9 +386,6 @@ func ValidateProfile(limits ProfileValidationLimits, tenantID string, prof *ppro
 		}
 	}
 	for _, s := range prof.Sample {
-		if s == nil {
-			return ValidatedProfile{}, NewErrorf(MalformedProfile, "nil sample")
-		}
 		if len(s.Value) != len(prof.SampleType) {
 			return ValidatedProfile{}, NewErrorf(MalformedProfile, "sample value length mismatch")
 		}
@@ -392,11 +402,6 @@ func ValidateProfile(limits ProfileValidationLimits, tenantID string, prof *ppro
 		// todo check if sample type is valid from the promql parser perspective
 	}
 
-	for _, s := range prof.StringTable {
-		if !utf8.ValidString(s) {
-			return ValidatedProfile{}, NewErrorf(MalformedProfile, "invalid utf8 string hex: %s", hex.EncodeToString([]byte(s)))
-		}
-	}
 	return ValidatedProfile{Profile: prof}, nil
 }
 

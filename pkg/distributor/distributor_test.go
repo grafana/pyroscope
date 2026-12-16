@@ -22,6 +22,7 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 
 	"github.com/go-kit/log"
+	"github.com/google/uuid"
 	"github.com/grafana/dskit/kv"
 	"github.com/grafana/dskit/ring"
 	"github.com/grafana/dskit/ring/client"
@@ -33,6 +34,7 @@ import (
 	"github.com/prometheus/prometheus/model/relabel"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/trace"
 
 	profilev1 "github.com/grafana/pyroscope/api/gen/proto/go/google/v1"
 	pushv1 "github.com/grafana/pyroscope/api/gen/proto/go/push/v1"
@@ -45,6 +47,7 @@ import (
 	distributormodel "github.com/grafana/pyroscope/v2/pkg/distributor/model"
 	"github.com/grafana/pyroscope/v2/pkg/distributor/sampling"
 	phlaremodel "github.com/grafana/pyroscope/v2/pkg/model"
+	"github.com/grafana/pyroscope/v2/pkg/model/profileid"
 	pprof2 "github.com/grafana/pyroscope/v2/pkg/pprof"
 	pproftesthelper "github.com/grafana/pyroscope/v2/pkg/pprof/testhelper"
 	"github.com/grafana/pyroscope/v2/pkg/tenant"
@@ -167,6 +170,118 @@ func Test_Replication(t *testing.T) {
 	require.Nil(t, resp)
 }
 
+func TestPush_DeterministicProfileIDs(t *testing.T) {
+	overrides := validation.MockOverrides(func(defaults *validation.Limits, tenantLimits map[string]*validation.Limits) {
+		defaults.ProfileIDDeterministic = true
+	})
+	d, ing, err := newTestDistributor(t, log.NewNopLogger(), overrides)
+	require.NoError(t, err)
+
+	profile := collectTestProfileBytes(t)
+	parsed, err := pprof2.RawFromBytes(profile)
+	require.NoError(t, err)
+	labels := []*typesv1.LabelPair{
+		{Name: "__name__", Value: "cpu"},
+		{Name: phlaremodel.LabelNameServiceName, Value: "service"},
+	}
+	ctx := trace.ContextWithSpanContext(
+		tenant.InjectTenantID(context.Background(), "tenant"),
+		trace.NewSpanContext(trace.SpanContextConfig{
+			TraceID: trace.TraceID{15: 1},
+			SpanID:  trace.SpanID{7: 1},
+		}),
+	)
+	_, err = d.Push(ctx, connect.NewRequest(&pushv1.PushRequest{Series: []*pushv1.RawProfileSeries{{
+		Labels:  labels,
+		Samples: []*pushv1.RawSample{{RawProfile: profile}, {RawProfile: profile}},
+	}}}))
+	require.NoError(t, err)
+
+	ids := make(map[string]struct{})
+	for _, request := range ing.requests {
+		for _, series := range request.Series {
+			for _, sample := range series.Samples {
+				ids[sample.ID] = struct{}{}
+			}
+		}
+	}
+	expectedID, source := profileid.Generate("tenant", "cpu", labels, parsed.TimeNanos, "00000000000000000000000000000001")
+	require.Equal(t, profileid.SourceTimestamp, source)
+	require.Equal(t, map[string]struct{}{expectedID.String(): {}}, ids)
+}
+
+func TestEnsureProfileIDs_Metrics(t *testing.T) {
+	metrics := newMetrics(prometheus.NewRegistry())
+	d := &Distributor{
+		limits: validation.MockOverrides(func(defaults *validation.Limits, _ map[string]*validation.Limits) {
+			defaults.ProfileIDDeterministic = true
+		}),
+		metrics: metrics,
+	}
+	labels := []*typesv1.LabelPair{{Name: ProfileName, Value: "cpu"}}
+	withTimestamp := &distributormodel.ProfileSeries{Labels: labels, OriginalTimeNanos: 1000}
+	withTraceID := &distributormodel.ProfileSeries{Labels: labels}
+	withoutTimestampOrTraceID := &distributormodel.ProfileSeries{Labels: labels}
+	userSupplied := &distributormodel.ProfileSeries{Labels: labels, ID: uuid.NewString()}
+
+	d.ensureProfileIDs("tenant", "00000000000000000000000000000001", []*distributormodel.ProfileSeries{withTimestamp, withTraceID, userSupplied})
+	d.ensureProfileIDs("tenant", "", []*distributormodel.ProfileSeries{withoutTimestampOrTraceID})
+
+	assert.NotEmpty(t, withTimestamp.ID)
+	assert.NotEmpty(t, withTraceID.ID)
+	assert.NotEmpty(t, withoutTimestampOrTraceID.ID)
+	assert.NotEmpty(t, userSupplied.ID)
+	assert.Equal(t, 1.0, testutil.ToFloat64(metrics.profileIDGeneration.WithLabelValues(string(profileid.SourceUserSupplied))))
+	assert.Equal(t, 1.0, testutil.ToFloat64(metrics.profileIDGeneration.WithLabelValues(string(profileid.SourceTimestamp))))
+	assert.Equal(t, 1.0, testutil.ToFloat64(metrics.profileIDGeneration.WithLabelValues(string(profileid.SourceTraceID))))
+	assert.Equal(t, 1.0, testutil.ToFloat64(metrics.profileIDGeneration.WithLabelValues(string(profileid.SourceRandom))))
+}
+
+func TestPushBatch_NoUpstreamTraceUsesRandomID(t *testing.T) {
+	overrides := validation.MockOverrides(func(defaults *validation.Limits, tenantLimits map[string]*validation.Limits) {
+		defaults.ProfileIDDeterministic = true
+	})
+	d, _, err := newTestDistributor(t, log.NewNopLogger(), overrides)
+	require.NoError(t, err)
+
+	series := &distributormodel.ProfileSeries{Labels: []*typesv1.LabelPair{{Name: ProfileName, Value: "cpu"}}}
+	localTraceCtx := trace.ContextWithSpanContext(tenant.InjectTenantID(context.Background(), "tenant"), trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID: trace.TraceID{15: 1},
+		SpanID:  trace.SpanID{7: 1},
+	}))
+	err = d.PushBatch(localTraceCtx, &distributormodel.PushRequest{Series: []*distributormodel.ProfileSeries{series}})
+	require.Error(t, err) // The profile is intentionally incomplete.
+
+	assert.NotEmpty(t, series.ID)
+	assert.Equal(t, 1.0, testutil.ToFloat64(d.metrics.profileIDGeneration.WithLabelValues(string(profileid.SourceRandom))))
+	assert.Zero(t, testutil.ToFloat64(d.metrics.profileIDGeneration.WithLabelValues(string(profileid.SourceTraceID))))
+}
+
+func TestPush_InvalidProfileIDIsNormalized(t *testing.T) {
+	d, ing, err := newTestDistributor(t, log.NewNopLogger(), newOverrides(t))
+	require.NoError(t, err)
+
+	_, err = d.Push(tenant.InjectTenantID(context.Background(), "tenant"), connect.NewRequest(&pushv1.PushRequest{
+		Series: []*pushv1.RawProfileSeries{{
+			Labels:  []*typesv1.LabelPair{{Name: "__name__", Value: "cpu"}},
+			Samples: []*pushv1.RawSample{{RawProfile: collectTestProfileBytes(t), ID: "not-a-uuid"}},
+		}},
+	}))
+	require.NoError(t, err)
+	require.Len(t, ing.requests, 1)
+	_, err = uuid.Parse(ing.requests[0].Series[0].Samples[0].ID)
+	assert.NoError(t, err)
+}
+
+func TestAggregate_IdentifiedProfileIsNotAggregated(t *testing.T) {
+	d, _, err := newTestDistributor(t, log.NewNopLogger(), newOverrides(t))
+	require.NoError(t, err)
+
+	aggregated, err := d.aggregate(context.Background(), &distributormodel.ProfileSeries{ID: uuid.NewString()})
+	require.NoError(t, err)
+	assert.False(t, aggregated)
+}
+
 func Test_Subservices(t *testing.T) {
 	ing := newFakeIngester(t, false)
 	d, err := New(Config{
@@ -242,58 +357,67 @@ func newFakeIngester(t testing.TB, fail bool) *fakeIngester {
 func Test_Limits(t *testing.T) {
 	type testCase struct {
 		description              string
+		warmupReq                *pushv1.PushRequest
+		warmupError              string
 		pushReq                  *pushv1.PushRequest
 		overrides                *validation.Overrides
 		expectedCode             connect.Code
 		expectedValidationReason validation.Reason
 	}
 
+	newPush := func(profile []byte, extraLabels ...*typesv1.LabelPair) *pushv1.PushRequest {
+		return &pushv1.PushRequest{Series: []*pushv1.RawProfileSeries{{
+			Labels: append([]*typesv1.LabelPair{
+				{Name: "__name__", Value: "cpu"},
+				{Name: phlaremodel.LabelNameServiceName, Value: "svc"},
+			}, extraLabels...),
+			Samples: []*pushv1.RawSample{{RawProfile: profile}},
+		}}}
+	}
+	smallProfile := collectTestProfileBytes(t)
+	smallPush := func() *pushv1.PushRequest {
+		return newPush(smallProfile, &typesv1.LabelPair{Name: "cluster", Value: "us-central1"})
+	}
+	smallProfileUncompressed := float64(uncompressedProfileSize(t, smallPush()))
+	hugeProfile := hugeProfileBytes(t)
+	hugeProfileUncompressed := float64(uncompressedProfileSize(t, newPush(hugeProfile)))
+
 	testCases := []testCase{
 		{
 			description: "rate_limit",
-			pushReq: &pushv1.PushRequest{
-				Series: []*pushv1.RawProfileSeries{
-					{
-						Labels: []*typesv1.LabelPair{
-							{Name: "cluster", Value: "us-central1"},
-							{Name: phlaremodel.LabelNameServiceName, Value: "svc"},
-							{Name: "__name__", Value: "cpu"},
-						},
-						Samples: []*pushv1.RawSample{
-							{
-								RawProfile: collectTestProfileBytes(t),
-							},
-						},
-					},
-				},
-			},
+			warmupReq:   smallPush(),
+			pushReq:     smallPush(),
 			overrides: validation.MockOverrides(func(defaults *validation.Limits, tenantLimits map[string]*validation.Limits) {
 				l := validation.MockDefaultLimits()
-				l.IngestionRateMB = 0.0150
-				l.IngestionBurstSizeMB = 0.0015
+				l.IngestionRateMB = 0.0001
+				// Allow 1 profile in the burst bucket, but < 2 profiles so the second immediate push is rate-limited.
+				l.IngestionBurstSizeMB = (smallProfileUncompressed * 1.5) / (1024 * 1024)
 				tenantLimits["user-1"] = l
 			}),
 			expectedCode:             connect.CodeResourceExhausted,
 			expectedValidationReason: validation.RateLimited,
 		},
 		{
-			description: "rate_limit_invalid_profile",
-			pushReq: &pushv1.PushRequest{
-				Series: []*pushv1.RawProfileSeries{
-					{
-						Labels: []*typesv1.LabelPair{
-							{Name: "__name__", Value: "cpu"},
-							{Name: phlaremodel.LabelNameServiceName, Value: "svc"},
-						},
-						Samples: []*pushv1.RawSample{{
-							RawProfile: hugeProfileBytes(t),
-						}},
-					},
-				},
-			},
+			description: "burst_size_limit",
+			pushReq:     smallPush(),
 			overrides: validation.MockOverrides(func(defaults *validation.Limits, tenantLimits map[string]*validation.Limits) {
 				l := validation.MockDefaultLimits()
+				l.IngestionRateMB = 0.0150
 				l.IngestionBurstSizeMB = 0.0015
+				tenantLimits["user-1"] = l
+			}),
+			expectedCode:             connect.CodeInvalidArgument,
+			expectedValidationReason: validation.RateLimited,
+		},
+		{
+			description: "rate_limit_invalid_profile",
+			warmupReq:   newPush(hugeProfile),
+			warmupError: "exceeds the samples count limit",
+			pushReq:     newPush(hugeProfile),
+			overrides: validation.MockOverrides(func(defaults *validation.Limits, tenantLimits map[string]*validation.Limits) {
+				l := validation.MockDefaultLimits()
+				l.IngestionRateMB = 0.0001
+				l.IngestionBurstSizeMB = (hugeProfileUncompressed * 1.5) / (1024 * 1024)
 				l.MaxProfileStacktraceSamples = 100
 				tenantLimits["user-1"] = l
 			}),
@@ -301,23 +425,20 @@ func Test_Limits(t *testing.T) {
 			expectedValidationReason: validation.RateLimited,
 		},
 		{
+			description: "burst_size_limit_invalid_profile",
+			pushReq:     newPush(hugeProfile),
+			overrides: validation.MockOverrides(func(defaults *validation.Limits, tenantLimits map[string]*validation.Limits) {
+				l := validation.MockDefaultLimits()
+				l.IngestionBurstSizeMB = 0.0015
+				l.MaxProfileStacktraceSamples = 100
+				tenantLimits["user-1"] = l
+			}),
+			expectedCode:             connect.CodeInvalidArgument,
+			expectedValidationReason: validation.RateLimited,
+		},
+		{
 			description: "labels_limit",
-			pushReq: &pushv1.PushRequest{
-				Series: []*pushv1.RawProfileSeries{
-					{
-						Labels: []*typesv1.LabelPair{
-							{Name: "clusterdddwqdqdqdqdqdqw", Value: "us-central1"},
-							{Name: "__name__", Value: "cpu"},
-							{Name: phlaremodel.LabelNameServiceName, Value: "svc"},
-						},
-						Samples: []*pushv1.RawSample{
-							{
-								RawProfile: collectTestProfileBytes(t),
-							},
-						},
-					},
-				},
-			},
+			pushReq:     newPush(smallProfile, &typesv1.LabelPair{Name: "clusterdddwqdqdqdqdqdqw", Value: "us-central1"}),
 			overrides: validation.MockOverrides(func(defaults *validation.Limits, tenantLimits map[string]*validation.Limits) {
 				l := validation.MockDefaultLimits()
 				l.MaxLabelNameLength = 12
@@ -343,17 +464,27 @@ func Test_Limits(t *testing.T) {
 
 			require.NoError(t, err)
 
+			mux.Handle(pushv1connect.NewPusherServiceHandler(d, handlerOptions...))
+			s := httptest.NewServer(mux)
+			defer s.Close()
+
+			client := pushv1connect.NewPusherServiceClient(http.DefaultClient, s.URL, clientOptions...)
+			if tc.warmupReq != nil {
+				_, err := client.Push(tenant.InjectTenantID(context.Background(), "user-1"), connect.NewRequest(tc.warmupReq))
+				if tc.warmupError == "" {
+					require.NoError(t, err)
+				} else {
+					require.ErrorContains(t, err, tc.warmupError)
+					require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+				}
+			}
+
 			expectedMetricDelta := map[prometheus.Collector]float64{
 				validation.DiscardedBytes.WithLabelValues(string(tc.expectedValidationReason), "user-1"): float64(uncompressedProfileSize(t, tc.pushReq)),
 				// todo make sure pyroscope_distributor_received_decompressed_bytes_sum is not incremented
 			}
 			m1 := metricsDump(expectedMetricDelta)
 
-			mux.Handle(pushv1connect.NewPusherServiceHandler(d, handlerOptions...))
-			s := httptest.NewServer(mux)
-			defer s.Close()
-
-			client := pushv1connect.NewPusherServiceClient(http.DefaultClient, s.URL, clientOptions...)
 			resp, err := client.Push(tenant.InjectTenantID(context.Background(), "user-1"), connect.NewRequest(tc.pushReq))
 			require.Error(t, err)
 			require.Equal(t, tc.expectedCode, connect.CodeOf(err))

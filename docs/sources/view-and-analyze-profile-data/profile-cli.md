@@ -558,7 +558,13 @@ These commands work with Pyroscope v2 deployments. `replay dump` reads directly 
 
 ### Dump profiles to a file
 
-The `profilecli replay dump` command queries the source deployment's metastore for blocks that match your query and time range, reads those blocks from object storage, reconstructs individual pprof profiles with their original labels and timestamps, and writes them to a dump file.
+The `profilecli replay dump` command queries the source deployment's metastore for blocks that match your query and time range, reads those blocks from object storage, reconstructs individual pprof profiles with their original labels and timestamps, and writes them to a time-ordered dump file.
+
+The dump processes up to four blocks in parallel and reuses loaded stacktrace trees and symbols across profiles in each dataset. Profiles are written to per-block temporary files alongside the output, then assembled in timestamp order without loading all profile payloads into memory. Allow disk space for both the temporary profiles and the final dump (approximately twice the final dump size). Temporary files are removed on completion or failure.
+
+To anonymize the dump, add `--anonymize-salt='<secret salt>'`. Non-profile-type label names and values and symbol strings (including function names, filenames, and build IDs) are replaced with the 64-character hexadecimal SHA-256 hash of `salt + string`. Hashed label names additionally receive an `_` prefix so they remain valid label names. The `service_name` label name is preserved, but its value is still hashed. The same salt gives consistent replacements across blocks and dumps; use a different salt to avoid linking separate dumps. The salt is not stored in the dump. An empty salt disables anonymization. The source query is cleared and tenant IDs are hashed in the dump header. The original query and tenant are still used to select source data.
+
+The profile-type labels (`__profile_type__`, `__name__`, `__type__`, `__unit__`, `__period_type__`, and `__period_unit__`) and pprof sample/period types and units remain unchanged so profiles can still be replayed. Empty symbol strings remain empty to preserve pprof's required sentinel. Anonymization happens before temporary files are written. Timestamps, sample values, and stack structure are not anonymized.
 
 Configure the source with these flags:
 
@@ -566,7 +572,7 @@ Configure the source with these flags:
 - Set the metastore address with `--metastore.address` (default `localhost:9095`). You can pass a comma-separated list of peers.
 - Set the tenant to dump with `--tenant-id`. This flag is required, and only a single tenant is supported.
 - Narrow the data with `--query` (default `{}`), `--from` (default `now-1h`), and `--to` (default `now`).
-- Set the destination file with `--output` (or `-o`). This flag is required. Use `--force` (or `-f`) to overwrite an existing file.
+- Set the destination with either `--output` (or `-o`), a local file, or `--output-object`, an object name in the bucket configured with the `--replay.storage.*` flags, such as `--replay.storage.backend=gcs` and `--replay.storage.gcs.bucket-name`. Exactly one of the two is required. Use `--force` (or `-f`) to overwrite an existing destination, or `--skip-if-exists` to exit successfully without dumping when it already exists.
 
 Example command:
 
@@ -588,9 +594,10 @@ By default, it loops over the recorded time window, rescheduling timestamps so t
 
 Configure the command with these flags:
 
-- Set the dump file with `--input` (or `-i`). This flag is required. You can pass a local path or an `http(s)` URL, such as a signed object storage URL.
+- Set the dump file with `--input` (or `-i`), a local path or an `http(s)` URL such as a signed object storage URL, or with `--input-object`, an object name in the bucket configured with the `--replay.storage.*` flags. Exactly one of the two is required.
+- Set labels on every replayed profile with `--extra-labels`, for example `--extra-labels=replay_id=checkout-1`. You can repeat the flag. An extra label replaces a recorded label with the same name. Profile-type labels (`__profile_type__`, `__name__`, `__type__`, `__unit__`, `__period_type__`, and `__period_unit__`) can't be set.
 - Set the destination and credentials with the same connection flags as other commands, for example `--url`, `--username`, `--password`, and `--tenant-id`. Refer to [Common flags and environment variables](#common-flags-and-environment-variables).
-- Control replay behavior with `--loop` (default `true`), `--speed` (default `1`), `--batch-size` (default `100`), and `--batch-wait` (default `500ms`). A `--speed` of `2` replays twice as fast, and `0.5` replays half as fast. Set `--loop=false` to replay the window once and exit.
+- Control replay behavior with `--loop` (default `true`), `--speed` (default `1`), `--batch-size` (default `100`), and `--batch-wait` (default `500ms`). A `--speed` of `2` replays twice as fast, and `0.5` replays half as fast. Use `--no-loop` to replay the window once and exit.
 
 The dump file must contain a single tenant. The command sends all profiles to one destination tenant, so multi-tenant dumps aren't supported.
 
@@ -608,7 +615,7 @@ Example command replaying once at double speed:
 ```bash
 profilecli replay push \
     --input=./checkout.replay \
-    --loop=false \
+    --no-loop \
     --speed=2
 ```
 
@@ -713,7 +720,7 @@ Use `profilecli recording-rules` commands to list, create, get, and delete recor
 When you connect to a Grafana Cloud data source, the `recording-rules` commands require a token with the `profiles-config:read` scope (for `list` and `get`) or the `profiles-config:write` scope (for `create` and `delete`).
 {{< /admonition >}}
 
-For a conceptual overview of recording rules and the Cloud UI wizard, refer to [Use recording rules](https://grafana.com/docs/grafana-cloud/observe-and-act/send-data/profiles/recording-rules/).
+For a conceptual overview of recording rules and the Cloud UI wizard, refer to [Use recording rules](https://grafana.com/docs/grafana-cloud/send-data/profiles/recording-rules/).
 
 #### List recording rules
 

@@ -1,7 +1,11 @@
 package cfg
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"flag"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/grafana/dskit/flagext"
@@ -30,4 +34,34 @@ func TestYAMLFlagDoesNotMutate(t *testing.T) {
 
 	cfg.RegisterFlags(nil)
 	require.Equal(t, 1, cfg.v)
+}
+
+type hashedCfg struct {
+	Server struct {
+		Port int `yaml:"port"`
+	} `yaml:"server"`
+	hash string
+}
+
+func (c *hashedCfg) RegisterFlags(*flag.FlagSet) {}
+
+func (c *hashedCfg) Clone() flagext.Registerer {
+	cp := *c
+	return &cp
+}
+
+func (c *hashedCfg) SetConfigFileHash(hash string) { c.hash = hash }
+
+func TestYAMLSetsTheHashOfTheConfigFile(t *testing.T) {
+	content := "server:\n  port: ${PORT}\n"
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+	t.Setenv("PORT", "4040")
+
+	c := &hashedCfg{}
+	require.NoError(t, YAML(path, true)(c))
+
+	require.Equal(t, 4040, c.Server.Port)
+	sum := sha256.Sum256([]byte(content))
+	require.Equal(t, hex.EncodeToString(sum[:]), c.hash, "the hash is the one of the file on disk, before the expansion")
 }
