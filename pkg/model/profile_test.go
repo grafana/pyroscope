@@ -151,6 +151,35 @@ func TestNewTraceSelector(t *testing.T) {
 	t.Run("invalid trace id returns error", func(t *testing.T) {
 		_, err := NewTraceSelector([]string{"tooshort"})
 		require.Error(t, err)
+		_, err = NewTraceSelector([]string{""})
+		require.Error(t, err)
+	})
+}
+
+func TestNewTraceSelectorWithEmpty(t *testing.T) {
+	id := "0123456789abcdef0123456789abcdef"
+	want, err := DecodeTraceID(id)
+	require.NoError(t, err)
+
+	t.Run("trace id and empty", func(t *testing.T) {
+		sel, matchEmpty, err := NewTraceSelectorWithEmpty([]string{id, ""})
+		require.NoError(t, err)
+		assert.True(t, matchEmpty)
+		require.Len(t, sel, 1)
+		_, ok := sel[want]
+		assert.True(t, ok)
+	})
+
+	t.Run("only empty", func(t *testing.T) {
+		sel, matchEmpty, err := NewTraceSelectorWithEmpty([]string{""})
+		require.NoError(t, err)
+		assert.True(t, matchEmpty)
+		assert.Empty(t, sel)
+	})
+
+	t.Run("invalid non-empty trace id returns error", func(t *testing.T) {
+		_, _, err := NewTraceSelectorWithEmpty([]string{"", "bad"})
+		require.Error(t, err)
 	})
 }
 

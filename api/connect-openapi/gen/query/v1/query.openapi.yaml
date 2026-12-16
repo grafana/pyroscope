@@ -541,9 +541,7 @@ components:
         traceId:
           type: string
           title: trace_id
-          description: |-
-            Empty if matching samples have no stored trace ID. Such samples can only
-             match requests with an empty trace_id_selector.
+          description: Empty if matching samples have no stored trace ID.
         spanId:
           type: string
           title: span_id
@@ -1438,7 +1436,8 @@ components:
       additionalProperties: false
       description: |-
         Checks stored samples without resolving symbols. IDs are ORed within each
-         selector and ANDed across selectors, on the same sample. At least one
+         selector and ANDed across selectors, on the same sample. An empty string ("")
+         in trace_id_selector matches samples without a stored trace ID. At least one
          selector must be nonempty.
     query.v1.SpansReport:
       type: object

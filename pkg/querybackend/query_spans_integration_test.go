@@ -116,6 +116,17 @@ func (s *testSuite) Test_QuerySpans() {
 			},
 		},
 		{
+			name:  "combined with empty trace id allowed",
+			spans: []string{"0000000000000001"}, traces: []string{"00000000000000000000000000000001", ""},
+			labels: `{__profile_type__=~"process_cpu:.*"}`, end: end,
+			want: []*querierv1.ProfiledSpan{
+				{TraceId: "00000000000000000000000000000001", SpanId: "0000000000000001", Totals: []*querierv1.SpanProfileTotal{
+					{ProfileTypeID: "process_cpu:cpu:nanoseconds:cpu:nanoseconds", Total: 130590000000},
+					{ProfileTypeID: "process_cpu:samples:count:cpu:nanoseconds", Total: 12840},
+				}},
+			},
+		},
+		{
 			name:  "non-matching trace",
 			spans: []string{"0000000000000001"}, traces: []string{"ffffffffffffffffffffffffffffffff"},
 			labels: `{__profile_type__=~"process_cpu:.*"}`, end: end,

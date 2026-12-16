@@ -1314,9 +1314,7 @@ components:
         traceId:
           type: string
           title: trace_id
-          description: |-
-            Empty if matching samples have no stored trace ID. Such samples can only
-             match requests with an empty trace_id_selector.
+          description: Empty if matching samples have no stored trace ID.
         spanId:
           type: string
           title: span_id
@@ -1943,8 +1941,8 @@ components:
             type: string
           title: trace_id_selector
           description: |-
-            Trace IDs (32 hex characters). Empty means no trace restriction.
-             Samples without a stored trace ID cannot match a nonempty trace selector.
+            Trace IDs (32 hex characters, or "" to match samples without a stored
+             trace ID). Empty list means no trace restriction.
       title: SelectSpansRequest
       additionalProperties: false
       description: |-
@@ -1952,7 +1950,10 @@ components:
          At least one of span_selector or trace_id_selector must be nonempty.
          IDs within each selector are alternatives (OR). When both selectors are
          supplied, the same sample must match one ID from each selector (AND).
-         The lists are not paired by position.
+         The lists are not paired by position. An empty string ("") in
+         trace_id_selector matches samples without a stored trace ID, which allows
+         querying spans from SDKs that omit trace IDs alongside trace-correlated
+         spans in a single request.
 
          Examples (all within the requested time range and label selector):
            span_selector = ["0000000000000001", "0000000000000002"]
@@ -1960,12 +1961,9 @@ components:
            trace_id_selector = ["0000000000000000000000000000000a"]
              Discovers all profiled spans belonging to trace A.
            span_selector = ["0000000000000001", "0000000000000002"]
-           trace_id_selector = ["0000000000000000000000000000000a",
-                                "0000000000000000000000000000000b"]
-             Matches (span 1, trace A), (span 1, trace B), (span 2, trace A),
-             or (span 2, trace B), if those pairs occur on stored samples.
-             Excludes span 3 in trace A and span 1 in trace C.
-             A span match on one sample and a trace match on another do not qualify.
+           trace_id_selector = ["0000000000000000000000000000000a", ""]
+             Matches span 1 or span 2 when correlated with trace A or when ingested
+             without a trace ID, while excluding span collisions from other traces.
     querier.v1.SelectSpansResponse:
       type: object
       properties:

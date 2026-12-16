@@ -2529,7 +2529,10 @@ func (x *TimeSeriesAnomaly) GetPriorityScore() float64 {
 // At least one of span_selector or trace_id_selector must be nonempty.
 // IDs within each selector are alternatives (OR). When both selectors are
 // supplied, the same sample must match one ID from each selector (AND).
-// The lists are not paired by position.
+// The lists are not paired by position. An empty string ("") in
+// trace_id_selector matches samples without a stored trace ID, which allows
+// querying spans from SDKs that omit trace IDs alongside trace-correlated
+// spans in a single request.
 //
 // Examples (all within the requested time range and label selector):
 //
@@ -2538,12 +2541,9 @@ func (x *TimeSeriesAnomaly) GetPriorityScore() float64 {
 //	trace_id_selector = ["0000000000000000000000000000000a"]
 //	  Discovers all profiled spans belonging to trace A.
 //	span_selector = ["0000000000000001", "0000000000000002"]
-//	trace_id_selector = ["0000000000000000000000000000000a",
-//	                     "0000000000000000000000000000000b"]
-//	  Matches (span 1, trace A), (span 1, trace B), (span 2, trace A),
-//	  or (span 2, trace B), if those pairs occur on stored samples.
-//	  Excludes span 3 in trace A and span 1 in trace C.
-//	  A span match on one sample and a trace match on another do not qualify.
+//	trace_id_selector = ["0000000000000000000000000000000a", ""]
+//	  Matches span 1 or span 2 when correlated with trace A or when ingested
+//	  without a trace ID, while excluding span collisions from other traces.
 type SelectSpansRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Milliseconds since epoch.
@@ -2554,8 +2554,8 @@ type SelectSpansRequest struct {
 	LabelSelector string `protobuf:"bytes,3,opt,name=label_selector,json=labelSelector,proto3" json:"label_selector,omitempty"`
 	// Candidate span IDs (16 hex characters). Empty means no span restriction.
 	SpanSelector []string `protobuf:"bytes,4,rep,name=span_selector,json=spanSelector,proto3" json:"span_selector,omitempty"`
-	// Trace IDs (32 hex characters). Empty means no trace restriction.
-	// Samples without a stored trace ID cannot match a nonempty trace selector.
+	// Trace IDs (32 hex characters, or "" to match samples without a stored
+	// trace ID). Empty list means no trace restriction.
 	TraceIdSelector []string `protobuf:"bytes,5,rep,name=trace_id_selector,json=traceIdSelector,proto3" json:"trace_id_selector,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -2673,8 +2673,7 @@ func (x *SelectSpansResponse) GetSpans() []*ProfiledSpan {
 
 type ProfiledSpan struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Empty if matching samples have no stored trace ID. Such samples can only
-	// match requests with an empty trace_id_selector.
+	// Empty if matching samples have no stored trace ID.
 	TraceId string `protobuf:"bytes,1,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
 	SpanId  string `protobuf:"bytes,2,opt,name=span_id,json=spanId,proto3" json:"span_id,omitempty"`
 	// Totals are separated by profile type because their units may differ.

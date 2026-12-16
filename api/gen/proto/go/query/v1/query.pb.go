@@ -3020,7 +3020,8 @@ func (x *TimeSeriesCompactReport) GetAttributeTable() *AttributeTable {
 }
 
 // Checks stored samples without resolving symbols. IDs are ORed within each
-// selector and ANDed across selectors, on the same sample. At least one
+// selector and ANDed across selectors, on the same sample. An empty string ("")
+// in trace_id_selector matches samples without a stored trace ID. At least one
 // selector must be nonempty.
 type SpansQuery struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`

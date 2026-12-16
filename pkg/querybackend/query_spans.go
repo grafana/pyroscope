@@ -55,13 +55,16 @@ func querySpans(q *queryContext, query *queryv1.Query) (_ *queryv1.Report, err e
 	if err != nil {
 		return nil, err
 	}
-	traces, err := model.NewTraceSelector(r.TraceIdSelector)
+	traces, matchEmptyTrace, err := model.NewTraceSelectorWithEmpty(r.TraceIdSelector)
 	if err != nil {
 		return nil, err
 	}
+	hasSpanFilter := len(spans) > 0
+	hasTraceFilter := len(traces) > 0 || matchEmptyTrace
+
 	spanIndex, _ := pq.GetColumnIndexByPath(q.ds.Profiles().Root(), spanColumn)
 	traceIndex, _ := pq.GetColumnIndexByPath(q.ds.Profiles().Root(), traceColumn)
-	if (len(spans) > 0 && spanIndex < 0) || (len(traces) > 0 && traceIndex < 0) {
+	if (hasSpanFilter && spanIndex < 0) || (hasTraceFilter && !matchEmptyTrace && traceIndex < 0) {
 		return &queryv1.Report{Spans: &queryv1.SpansReport{Query: r.CloneVT()}}, nil
 	}
 	entries, err := profileEntryIterator(q, withGroupByLabels(model.LabelNameProfileType), withFetchPartition(false))
@@ -81,13 +84,13 @@ func querySpans(q *queryContext, query *queryv1.Query) (_ *queryv1.Report, err e
 		columns = append(columns, traceIndex)
 	}
 	predicate := func(values [][]parquet.Value, i int) bool {
-		if len(spans) > 0 && !(spanPredicate{spans}).KeepValue(values[spanPosition][i]) {
+		if hasSpanFilter && !(spanPredicate{spans}).KeepValue(values[spanPosition][i]) {
 			return false
 		}
-		if len(traces) > 0 {
+		if hasTraceFilter && tracePosition >= 0 {
 			v := values[tracePosition][i]
 			if v.IsNull() {
-				return false
+				return matchEmptyTrace
 			}
 			var id model.TraceID
 			copy(id[:], v.ByteArray())
@@ -98,10 +101,10 @@ func querySpans(q *queryContext, query *queryv1.Query) (_ *queryv1.Report, err e
 		return true
 	}
 	options := []pq.RepeatedRowOption{pq.WithSamplePredicate(predicate)}
-	if len(spans) > 0 {
+	if hasSpanFilter {
 		options = append(options, pq.WithPagePredicate(spanIndex, spanPredicate{spans}))
 	}
-	if len(traces) > 0 {
+	if hasTraceFilter && !matchEmptyTrace && traceIndex >= 0 {
 		ids := make([]string, 0, len(r.TraceIdSelector))
 		for _, id := range r.TraceIdSelector {
 			decoded, _ := hex.DecodeString(id)

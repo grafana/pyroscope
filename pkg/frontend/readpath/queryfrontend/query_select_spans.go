@@ -27,7 +27,7 @@ func (q *QueryFrontend) SelectSpans(ctx context.Context, c *connect.Request[quer
 	if _, err := model.NewSpanSelector(r.SpanSelector); err != nil {
 		return invalid(err)
 	}
-	if _, err := model.NewTraceSelector(r.TraceIdSelector); err != nil {
+	if _, _, err := model.NewTraceSelectorWithEmpty(r.TraceIdSelector); err != nil {
 		return invalid(err)
 	}
 	tenants, err := tenant.TenantIDs(ctx)
