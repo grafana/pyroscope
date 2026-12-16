@@ -18,6 +18,7 @@ import (
 	metastorev1 "github.com/grafana/pyroscope/api/gen/proto/go/metastore/v1"
 	typesv1 "github.com/grafana/pyroscope/api/gen/proto/go/types/v1"
 	"github.com/grafana/pyroscope/v2/pkg/block/metadata"
+	indexstore "github.com/grafana/pyroscope/v2/pkg/metastore/index/store"
 	"github.com/grafana/pyroscope/v2/pkg/model"
 	"github.com/grafana/pyroscope/v2/pkg/test"
 	"github.com/grafana/pyroscope/v2/pkg/util"
@@ -656,4 +657,95 @@ func TestIndex_ShardLabelIndex_Metrics(t *testing.T) {
 	}))
 	assert.Zero(t, gauge("index_shard_label_index_label_sets", "present"))
 	assert.Equal(t, present, gauge("index_shard_label_index_label_sets", "absent"))
+}
+
+func TestIndex_ShardLabelIndex_BuildDoesNotCacheOutOfRangeBlocks(t *testing.T) {
+	config := DefaultConfig
+	config.ShardLabelIndex = true
+	s := newLabelTestSuite(t, config)
+	at := s.gen.start.Add(time.Hour)
+	for i := range 10 {
+		b := s.gen.l0Block(at.Add(time.Duration(i)*time.Minute), 0)
+		require.NoError(t, s.db.Update(func(tx *bbolt.Tx) error {
+			return s.idx.InsertBlock(tx, b.meta())
+		}))
+	}
+	s.restart()
+
+	query := MetadataQuery{
+		Expr:      "{}",
+		StartTime: time.UnixMilli(s.gen.maxTime).Add(time.Hour),
+		EndTime:   time.UnixMilli(s.gen.maxTime).Add(2 * time.Hour),
+		Tenant:    labelTestTenants,
+		Labels:    []string{model.LabelNameServiceName, model.LabelNameProfileType},
+	}
+	require.NoError(t, s.db.View(func(tx *bbolt.Tx) error {
+		_, stats, err := s.idx.queryMetadataLabels(tx, context.Background(), query, true)
+		assert.Equal(t, 1, stats.built)
+		return err
+	}))
+	assert.Zero(t, s.idx.blocks.read.Len())
+	assert.Zero(t, s.idx.blocks.write.Len())
+
+	query.StartTime = time.UnixMilli(s.gen.minTime)
+	query.EndTime = time.UnixMilli(s.gen.maxTime)
+	require.NoError(t, s.db.View(func(tx *bbolt.Tx) error {
+		labels, stats, err := s.idx.queryMetadataLabels(tx, context.Background(), query, true)
+		assert.Equal(t, 1, stats.indexed)
+		assert.NotEmpty(t, labels)
+		return err
+	}))
+}
+
+func TestIndex_ShardLabelIndex_SnapshotSkipsNewStrings(t *testing.T) {
+	config := DefaultConfig
+	config.ShardLabelIndex = true
+	s := newLabelTestSuite(t, config)
+	at := s.gen.start.Add(time.Hour)
+	first := s.gen.l0Block(at, 0)
+	require.NoError(t, s.db.Update(func(tx *bbolt.Tx) error {
+		return s.idx.InsertBlock(tx, first.meta())
+	}))
+
+	p := s.idx.partitionKeyForBlock(first.id.String())
+	var snapshot *indexstore.Shard
+	require.NoError(t, s.db.View(func(tx *bbolt.Tx) error {
+		version, err := s.idx.store.LoadShardVersion(tx, p, "", 0)
+		require.NoError(t, err)
+		snapshot, err = s.idx.shards.getForReadAtVersion(tx, p, "", 0, version)
+		return err
+	}))
+
+	second := labelTestBlock{
+		id:    ulid.MustNew(ulid.Timestamp(at.Add(time.Minute)), s.r),
+		shard: 0,
+		datasets: []labelTestDataset{{
+			tenant:       first.datasets[0].tenant,
+			service:      "svc-new",
+			profileTypes: []string{"profile-type-new"},
+			minTime:      at.UnixMilli(),
+			maxTime:      at.UnixMilli() + 1000,
+		}},
+	}
+	require.NoError(t, s.db.Update(func(tx *bbolt.Tx) error {
+		return s.idx.InsertBlock(tx, second.meta())
+	}))
+
+	q, err := newMetadataQuery(s.idx, MetadataQuery{
+		Expr:      "{}",
+		StartTime: at.Add(-time.Hour),
+		EndTime:   at.Add(time.Hour),
+		Tenant:    labelTestTenants,
+		Labels:    []string{model.LabelNameServiceName, model.LabelNameProfileType},
+	})
+	require.NoError(t, err)
+	lq := &metadataLabelQuerier{query: q, labels: metadata.NewLabelsCollector(q.labels...)}
+	matcher := metadata.NewLabelMatcher(snapshot.StringTable.Strings, q.matchers, q.labels...)
+	tenants, ready := snapshot.Labels.Tenants()
+	require.True(t, ready)
+	lq.matchLabelSets(snapshot, matcher, tenants)
+	lq.labels.CollectMatches(matcher)
+	for ls := range lq.labels.Unique() {
+		assert.NotContains(t, model.LabelPairsString(ls.Labels), "svc-new")
+	}
 }

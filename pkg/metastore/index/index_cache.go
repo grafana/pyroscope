@@ -288,6 +288,30 @@ func (c *blockCache) getOrCreate(shard *indexstore.Shard, block kvstore.KV) *met
 	return &md
 }
 
+func (c *blockCache) getOrDecode(shard *indexstore.Shard, block kvstore.KV) *metastorev1.BlockMeta {
+	k := blockCacheKey{
+		tenant: shard.Tenant,
+		shard:  shard.Shard,
+		block:  string(block.Key),
+	}
+	c.mu.RLock()
+	if v, ok := c.read.Peek(k); ok {
+		c.mu.RUnlock()
+		c.metrics.recordBlockReadHit()
+		return v
+	}
+	if v, ok := c.write.Peek(k); ok {
+		c.mu.RUnlock()
+		c.metrics.recordBlockWriteHit()
+		return v
+	}
+	c.mu.RUnlock()
+	c.metrics.recordBlockMiss()
+	var md metastorev1.BlockMeta
+	_ = md.UnmarshalVT(block.Value)
+	return &md
+}
+
 func (c *blockCache) put(shard *indexstore.Shard, md *metastorev1.BlockMeta) {
 	k := blockCacheKey{
 		tenant: shard.Tenant,

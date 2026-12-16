@@ -284,9 +284,9 @@ func (q *metadataLabelQuerier) collectLabels(s *store.Shard) error {
 		return nil
 	}
 	if q.useIndex {
-		if sets, ready := s.Labels.Sets(); ready {
+		if tenants, ready := s.Labels.Tenants(); ready {
 			q.stats.indexed++
-			q.matchLabelSets(s, matcher, sets)
+			q.matchLabelSets(s, matcher, tenants)
 			q.labels.CollectMatches(matcher)
 			return nil
 		}
@@ -321,11 +321,12 @@ func (q *metadataLabelQuerier) buildLabels(s *store.Shard, matcher *metadata.Lab
 	if blocks := s.Blocks(q.shards.tx); blocks != nil {
 		for blocks.Next() {
 			kv := blocks.At()
-			md := q.shards.index.blocks.getOrCreate(s, kv)
-			labels.Add(md)
 			if minTime, maxTime, err := blockMetaTimeBounds(kv.Value); err == nil && !q.query.overlapsUnixMilli(minTime, maxTime) {
+				labels.Add(q.shards.index.blocks.getOrDecode(s, kv))
 				continue
 			}
+			md := q.shards.index.blocks.getOrCreate(s, kv)
+			labels.Add(md)
 			q.matchDatasets(s, matcher, md)
 		}
 	}
@@ -343,27 +344,26 @@ func (q *metadataLabelQuerier) matchDatasets(s *store.Shard, matcher *metadata.L
 	}
 }
 
-func (q *metadataLabelQuerier) matchLabelSets(s *store.Shard, matcher *metadata.LabelMatcher, sets []*store.LabelSet) {
+func (q *metadataLabelQuerier) matchLabelSets(s *store.Shard, matcher *metadata.LabelMatcher, tenants []*store.TenantLabelSets) {
 	n := int32(len(s.StringTable.Strings))
-	tenants := make(map[int32]bool)
-	for _, set := range sets {
-		if !set.IsPresent() || !q.query.overlapsUnixMilli(set.MinTime(), set.MaxTime()) {
+	invalid := func(ref int32) bool { return ref < 0 || ref >= n }
+	for _, t := range tenants {
+		if invalid(t.Tenant()) {
 			continue
 		}
-		t := set.Tenant()
-		match, seen := tenants[t]
-		if !seen {
-			_, match = q.query.tenantMap[s.StringTable.Lookup(t)]
-			tenants[t] = match
-		}
-		if !match {
+		if _, ok := q.query.tenantMap[s.StringTable.Lookup(t.Tenant())]; !ok {
 			continue
 		}
-		pairs := set.Pairs()
-		if slices.ContainsFunc(pairs, func(ref int32) bool { return ref < 0 || ref >= n }) {
-			continue
+		for _, set := range t.Sets() {
+			if !set.IsPresent() || !q.query.overlapsUnixMilli(set.MinTime(), set.MaxTime()) {
+				continue
+			}
+			pairs := set.Pairs()
+			if slices.ContainsFunc(pairs, invalid) {
+				continue
+			}
+			matcher.MatchesPairs(pairs)
 		}
-		matcher.MatchesPairs(pairs)
 	}
 }
 

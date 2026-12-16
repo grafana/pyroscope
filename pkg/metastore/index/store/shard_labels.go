@@ -11,13 +11,20 @@ import (
 )
 
 type ShardLabels struct {
-	mu      sync.RWMutex
-	sets    []*LabelSet
-	dict    map[string]*LabelSet
-	ready   bool
-	frozen  bool
-	present int
-	buf     []int32
+	mu       sync.RWMutex
+	tenants  []*TenantLabelSets
+	byTenant map[int32]*TenantLabelSets
+	dict     map[string]*LabelSet
+	size     int
+	present  int
+	ready    bool
+	frozen   bool
+	buf      []int32
+}
+
+type TenantLabelSets struct {
+	tenant int32
+	sets   atomic.Pointer[[]*LabelSet]
 }
 
 type LabelSet struct {
@@ -29,7 +36,10 @@ type LabelSet struct {
 }
 
 func NewShardLabels() *ShardLabels {
-	return &ShardLabels{dict: make(map[string]*LabelSet)}
+	return &ShardLabels{
+		byTenant: make(map[int32]*TenantLabelSets),
+		dict:     make(map[string]*LabelSet),
+	}
 }
 
 func (l *ShardLabels) Add(md *metastorev1.BlockMeta) {
@@ -80,8 +90,17 @@ func (l *ShardLabels) getOrCreate(tenant int32, pairs []int32) *LabelSet {
 		return s
 	}
 	s := &LabelSet{key: strings.Clone(k)}
-	l.sets = append(l.sets, s)
 	l.dict[s.key] = s
+	l.size++
+	t, ok := l.byTenant[tenant]
+	if !ok {
+		t = &TenantLabelSets{tenant: tenant}
+		t.sets.Store(new([]*LabelSet))
+		l.byTenant[tenant] = t
+		l.tenants = append(l.tenants, t)
+	}
+	sets := append(*t.sets.Load(), s)
+	t.sets.Store(&sets)
 	return s
 }
 
@@ -91,16 +110,16 @@ func (l *ShardLabels) MarkReady() {
 	l.mu.Unlock()
 }
 
-func (l *ShardLabels) Sets() ([]*LabelSet, bool) {
+func (l *ShardLabels) Tenants() ([]*TenantLabelSets, bool) {
 	if l == nil {
 		return nil, false
 	}
 	if l.frozen {
-		return l.sets, l.ready
+		return l.tenants, l.ready
 	}
 	l.mu.RLock()
 	defer l.mu.RUnlock()
-	return l.sets, l.ready
+	return l.tenants, l.ready
 }
 
 func (l *ShardLabels) Stats() (sets, present int, ready bool) {
@@ -109,16 +128,19 @@ func (l *ShardLabels) Stats() (sets, present int, ready bool) {
 	}
 	l.mu.RLock()
 	defer l.mu.RUnlock()
-	return len(l.sets), l.present, l.ready
+	return l.size, l.present, l.ready
 }
 
 func (l *ShardLabels) Snapshot() *ShardLabels {
 	if l == nil {
 		return nil
 	}
-	sets, ready := l.Sets()
-	return &ShardLabels{sets: sets, ready: ready, frozen: true}
+	tenants, ready := l.Tenants()
+	return &ShardLabels{tenants: tenants, ready: ready, frozen: true}
 }
+
+func (t *TenantLabelSets) Tenant() int32     { return t.tenant }
+func (t *TenantLabelSets) Sets() []*LabelSet { return *t.sets.Load() }
 
 func (s *LabelSet) Tenant() int32   { return int32s(s.key)[0] }
 func (s *LabelSet) Pairs() []int32  { return int32s(s.key)[1:] }

@@ -49,7 +49,7 @@ func TestShardLabels_AddRemove(t *testing.T) {
 		labelsTestDataset(1, 5, 18, 2, 5, 6, 7, 8),
 	))
 
-	sets, ready := l.Sets()
+	sets, ready := allSets(l)
 	assert.False(t, ready)
 	assert.Equal(t, []labelSetState{
 		{tenant: 1, pairs: []int32{5, 6, 7, 8}, minTime: 5, maxTime: 20, present: true},
@@ -60,20 +60,20 @@ func TestShardLabels_AddRemove(t *testing.T) {
 	l.Remove(labelsTestBlock(
 		labelsTestDataset(1, 10, 20, 2, 5, 6, 7, 8, 2, 5, 6, 7, 9),
 	))
-	sets, _ = l.Sets()
+	sets, _ = allSets(l)
 	assert.Equal(t, []bool{true, false, true}, presence(sets))
 
 	l.Remove(labelsTestBlock(
 		labelsTestDataset(1, 5, 18, 2, 5, 6, 7, 8),
 	))
-	sets, _ = l.Sets()
+	sets, _ = allSets(l)
 	assert.Equal(t, []bool{false, false, true}, presence(sets))
 	setCount, present, _ := l.Stats()
 	assert.Equal(t, 3, setCount)
 	assert.Equal(t, 1, present)
 
 	l.MarkReady()
-	_, ready = l.Sets()
+	_, ready = allSets(l)
 	assert.True(t, ready)
 }
 
@@ -81,17 +81,17 @@ func TestShardLabels_RemoveBeforeAdd(t *testing.T) {
 	block := labelsTestBlock(labelsTestDataset(1, 10, 20, 1, 5, 6))
 	l := NewShardLabels()
 	l.Remove(block)
-	sets, _ := l.Sets()
+	sets, _ := allSets(l)
 	assert.Equal(t, []bool{false}, presence(sets))
 	_, present, _ := l.Stats()
 	assert.Equal(t, 0, present)
 
 	l.Add(block)
-	sets, _ = l.Sets()
+	sets, _ = allSets(l)
 	assert.Equal(t, []bool{false}, presence(sets))
 
 	l.Add(labelsTestBlock(labelsTestDataset(1, 30, 40, 1, 5, 6)))
-	sets, _ = l.Sets()
+	sets, _ = allSets(l)
 	_, present, _ = l.Stats()
 	assert.Equal(t, 1, present)
 	assert.Equal(t, []labelSetState{
@@ -102,7 +102,7 @@ func TestShardLabels_RemoveBeforeAdd(t *testing.T) {
 func TestShardLabels_Snapshot(t *testing.T) {
 	var l *ShardLabels
 	assert.Nil(t, l.Snapshot())
-	sets, ready := l.Sets()
+	sets, ready := allSets(l)
 	assert.Nil(t, sets)
 	assert.False(t, ready)
 
@@ -112,15 +112,15 @@ func TestShardLabels_Snapshot(t *testing.T) {
 	snapshot := l.Snapshot()
 
 	l.Add(labelsTestBlock(labelsTestDataset(1, 10, 30, 1, 5, 7)))
+	l.Add(labelsTestBlock(labelsTestDataset(2, 10, 30, 1, 5, 7)))
 	l.Remove(labelsTestBlock(labelsTestDataset(1, 10, 20, 1, 5, 6)))
 
-	sets, ready = snapshot.Sets()
+	sets, ready = allSets(snapshot)
 	require.True(t, ready)
-	require.Len(t, sets, 1)
-	assert.False(t, sets[0].IsPresent())
+	assert.Equal(t, []bool{false, true}, presence(sets))
 
-	sets, _ = l.Sets()
-	assert.Len(t, sets, 2)
+	sets, _ = allSets(l)
+	assert.Len(t, sets, 3)
 }
 
 func TestShard_ShallowCopyLabels(t *testing.T) {
@@ -130,9 +130,9 @@ func TestShard_ShallowCopyLabels(t *testing.T) {
 	s.Labels = NewShardLabels()
 	s.Labels.Add(labelsTestBlock(labelsTestDataset(1, 10, 20, 1, 5, 6)))
 	c := s.ShallowCopy()
-	s.Labels.Add(labelsTestBlock(labelsTestDataset(1, 10, 20, 1, 5, 7)))
+	s.Labels.Add(labelsTestBlock(labelsTestDataset(2, 10, 20, 1, 5, 7)))
 
-	sets, ready := c.Labels.Sets()
+	sets, ready := allSets(c.Labels)
 	assert.False(t, ready)
 	assert.Len(t, sets, 1)
 }
@@ -143,4 +143,40 @@ func presence(sets []*LabelSet) []bool {
 		p[i] = s.IsPresent()
 	}
 	return p
+}
+
+func allSets(l *ShardLabels) ([]*LabelSet, bool) {
+	tenants, ready := l.Tenants()
+	var sets []*LabelSet
+	for _, t := range tenants {
+		sets = append(sets, t.Sets()...)
+	}
+	return sets, ready
+}
+
+func TestShardLabels_GroupedByTenant(t *testing.T) {
+	l := NewShardLabels()
+	l.Add(labelsTestBlock(
+		labelsTestDataset(1, 10, 20, 1, 5, 6),
+		labelsTestDataset(2, 10, 20, 1, 5, 6),
+		labelsTestDataset(1, 10, 20, 1, 5, 7),
+	))
+	l.Add(labelsTestBlock(labelsTestDataset(2, 10, 20, 1, 5, 8)))
+
+	tenants, _ := l.Tenants()
+	require.Len(t, tenants, 2)
+	got := make(map[int32][][]int32)
+	for _, ts := range tenants {
+		for _, s := range ts.Sets() {
+			assert.Equal(t, ts.Tenant(), s.Tenant())
+			got[ts.Tenant()] = append(got[ts.Tenant()], s.Pairs())
+		}
+	}
+	assert.Equal(t, map[int32][][]int32{
+		1: {{5, 6}, {5, 7}},
+		2: {{5, 6}, {5, 8}},
+	}, got)
+	sets, present, _ := l.Stats()
+	assert.Equal(t, 4, sets)
+	assert.Equal(t, 4, present)
 }
