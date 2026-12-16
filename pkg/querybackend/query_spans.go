@@ -23,27 +23,22 @@ func init() {
 	registerQueryType(queryv1.QueryType_QUERY_SPANS, queryv1.ReportType_REPORT_SPANS, querySpans, newSpansAggregator, false, block.SectionTSDB, block.SectionProfiles)
 }
 
-// spanPredicate checks dictionaries before decoding any sample IDs.
-type spanPredicate struct{ spans model.SpanSelector }
-
-func (p spanPredicate) KeepColumnChunk(parquet.ColumnIndex) bool { return true }
-func (p spanPredicate) KeepValue(v parquet.Value) bool {
-	if v.IsNull() {
-		return false
-	}
-	_, ok := p.spans[v.Uint64()]
-	return ok
+func newSpanPredicate(spans model.SpanSelector) *pq.SetPredicate[uint64] {
+	return pq.NewSetPredicate(spans, false, func(v parquet.Value) (uint64, bool) {
+		return v.Uint64(), true
+	})
 }
-func (p spanPredicate) KeepPage(page parquet.Page) bool {
-	if d := page.Dictionary(); d != nil {
-		for i := 0; i < d.Len(); i++ {
-			if p.KeepValue(d.Index(int32(i))) {
-				return true
-			}
+
+func newTracePredicate(traces model.TraceSelector, matchEmpty bool) *pq.SetPredicate[model.TraceID] {
+	return pq.NewSetPredicate(traces, matchEmpty, func(v parquet.Value) (model.TraceID, bool) {
+		var id model.TraceID
+		b := v.ByteArray()
+		if len(b) != len(id) {
+			return id, false
 		}
-		return false
-	}
-	return true
+		copy(id[:], b)
+		return id, true
+	})
 }
 
 func querySpans(q *queryContext, query *queryv1.Query) (_ *queryv1.Report, err error) {
@@ -72,6 +67,7 @@ func querySpans(q *queryContext, query *queryv1.Query) (_ *queryv1.Report, err e
 		return nil, err
 	}
 	defer entries.Close()
+
 	valueIndex, _ := pq.GetColumnIndexByPath(q.ds.Profiles().Root(), valueColumn)
 	columns := []int{valueIndex}
 	spanPosition, tracePosition := -1, -1
@@ -83,35 +79,27 @@ func querySpans(q *queryContext, query *queryv1.Query) (_ *queryv1.Report, err e
 		tracePosition = len(columns)
 		columns = append(columns, traceIndex)
 	}
+
+	spanPred := newSpanPredicate(spans)
+	tracePred := newTracePredicate(traces, matchEmptyTrace)
+
 	predicate := func(values [][]parquet.Value, i int) bool {
-		if hasSpanFilter && !(spanPredicate{spans}).KeepValue(values[spanPosition][i]) {
+		if hasSpanFilter && !spanPred.KeepValue(values[spanPosition][i]) {
 			return false
 		}
-		if hasTraceFilter && tracePosition >= 0 {
-			v := values[tracePosition][i]
-			if v.IsNull() {
-				return matchEmptyTrace
-			}
-			var id model.TraceID
-			copy(id[:], v.ByteArray())
-			if _, ok := traces[id]; !ok {
-				return false
-			}
+		if hasTraceFilter && tracePosition >= 0 && !tracePred.KeepValue(values[tracePosition][i]) {
+			return false
 		}
 		return true
 	}
 	options := []pq.RepeatedRowOption{pq.WithSamplePredicate(predicate)}
 	if hasSpanFilter {
-		options = append(options, pq.WithPagePredicate(spanIndex, spanPredicate{spans}))
+		options = append(options, pq.WithPagePredicate(spanIndex, spanPred))
 	}
 	if hasTraceFilter && !matchEmptyTrace && traceIndex >= 0 {
-		ids := make([]string, 0, len(r.TraceIdSelector))
-		for _, id := range r.TraceIdSelector {
-			decoded, _ := hex.DecodeString(id)
-			ids = append(ids, string(decoded))
-		}
-		options = append(options, pq.WithPagePredicate(traceIndex, pq.NewStringInPredicate(ids)))
+		options = append(options, pq.WithPagePredicate(traceIndex, tracePred))
 	}
+
 	it := pq.NewRepeatedRowIteratorWithOptions(q.ctx, entries, q.ds.Profiles().RowGroups(), columns, options...)
 	defer func() {
 		if e := it.Close(); err == nil {

@@ -17,6 +17,98 @@ type Predicate interface {
 	KeepValue(pq.Value) bool
 }
 
+// DictionaryPredicate is an optional extension of Predicate for predicates
+// whose page-level decision depends solely on the column chunk's dictionary.
+// When a column chunk uses dictionary encoding for all data pages, callers can
+// evaluate KeepDictionary once per row group without reading or decompressing
+// data pages.
+type DictionaryPredicate interface {
+	Predicate
+	KeepDictionary(dict pq.Dictionary) bool
+}
+
+// SetPredicate tests membership in a set of comparable keys extracted from
+// non-null Parquet values, with optional acceptance of null values.
+type SetPredicate[K comparable] struct {
+	set       map[K]struct{}
+	extract   func(pq.Value) (K, bool)
+	matchNull bool
+}
+
+var _ DictionaryPredicate = (*SetPredicate[uint64])(nil)
+
+// NewSetPredicate creates a dictionary-aware set-membership predicate.
+// extract converts a non-null Parquet value into its comparable key and reports
+// whether the value is valid. When matchNull is true, null values also match,
+// so column chunks and dictionaries cannot be pruned based on non-null entries alone.
+func NewSetPredicate[K comparable](set map[K]struct{}, matchNull bool, extract func(pq.Value) (K, bool)) *SetPredicate[K] {
+	return &SetPredicate[K]{
+		set:       set,
+		extract:   extract,
+		matchNull: matchNull,
+	}
+}
+
+func (p *SetPredicate[K]) KeepColumnChunk(ci pq.ColumnIndex) bool {
+	if p.matchNull {
+		return true
+	}
+	if len(p.set) == 0 {
+		return false
+	}
+	if ci != nil && ci.NumPages() > 0 {
+		for i := 0; i < ci.NumPages(); i++ {
+			if !ci.NullPage(i) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
+}
+
+func (p *SetPredicate[K]) KeepDictionary(dict pq.Dictionary) bool {
+	if p.matchNull {
+		return true
+	}
+	for i := 0; i < dict.Len(); i++ {
+		if k, ok := p.extract(dict.Index(int32(i))); ok {
+			if _, exists := p.set[k]; exists {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (p *SetPredicate[K]) KeepPage(page pq.Page) bool {
+	if p.matchNull {
+		return true
+	}
+	if len(p.set) == 0 {
+		return false
+	}
+	if page.NumValues() == page.NumNulls() {
+		return false
+	}
+	if dict := page.Dictionary(); dict != nil {
+		return p.KeepDictionary(dict)
+	}
+	return true
+}
+
+func (p *SetPredicate[K]) KeepValue(v pq.Value) bool {
+	if v.IsNull() {
+		return p.matchNull
+	}
+	k, ok := p.extract(v)
+	if !ok {
+		return false
+	}
+	_, exists := p.set[k]
+	return exists
+}
+
 // StringInPredicate checks for any of the given strings.
 type StringInPredicate struct {
 	ss [][]byte

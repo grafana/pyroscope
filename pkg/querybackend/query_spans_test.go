@@ -21,14 +21,28 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/phlaredb/tsdb/index"
 )
 
-func TestSpanPredicate(t *testing.T) {
-	p := spanPredicate{spans: model.SpanSelector{42: {}}}
-	require.False(t, p.KeepValue(parquet.Value{}))
-	require.True(t, p.KeepValue(parquet.Int64Value(42)))
-	require.False(t, p.KeepValue(parquet.Int64Value(43)))
+func TestSpanAndTracePredicates(t *testing.T) {
+	spanPred := newSpanPredicate(model.SpanSelector{42: {}, 1 << 63: {}})
+	require.False(t, spanPred.KeepValue(parquet.Value{}))
+	require.True(t, spanPred.KeepValue(parquet.Int64Value(42)))
+	require.False(t, spanPred.KeepValue(parquet.Int64Value(43)))
 	// Unsigned span IDs must retain their full 64-bit representation.
-	p.spans[1<<63] = struct{}{}
-	require.True(t, p.KeepValue(parquet.Int64Value(-1<<63)))
+	require.True(t, spanPred.KeepValue(parquet.Int64Value(-1<<63)))
+
+	tid, err := model.DecodeTraceID("0123456789abcdef0123456789abcdef")
+	require.NoError(t, err)
+	other, err := model.DecodeTraceID("fedcba9876543210fedcba9876543210")
+	require.NoError(t, err)
+
+	tracePred := newTracePredicate(model.TraceSelector{tid: {}}, false)
+	require.False(t, tracePred.KeepValue(parquet.Value{}))
+	require.True(t, tracePred.KeepValue(parquet.FixedLenByteArrayValue(tid[:])))
+	require.False(t, tracePred.KeepValue(parquet.FixedLenByteArrayValue(other[:])))
+
+	traceOrEmptyPred := newTracePredicate(model.TraceSelector{tid: {}}, true)
+	require.True(t, traceOrEmptyPred.KeepValue(parquet.Value{}))
+	require.True(t, traceOrEmptyPred.KeepValue(parquet.FixedLenByteArrayValue(tid[:])))
+	require.False(t, traceOrEmptyPred.KeepValue(parquet.FixedLenByteArrayValue(other[:])))
 }
 
 func TestQuerySpans_EmptyAndSpecificTraceIDs(t *testing.T) {
