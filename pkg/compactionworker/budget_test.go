@@ -316,17 +316,3 @@ func TestWorker_PausesOversizedJobAndStopsPollingUntilHeadroom(t *testing.T) {
 	assert.True(t, observedZeroCapPoll.Load(), "worker should poll with JobCapacity=0 while a job is paused waiting for byte capacity")
 	assert.Equal(t, int32(1), maxConcurrentCompactions.Load(), "second job must be paused until first job releases byte capacity")
 }
-
-func TestConfigValidateJobPollInterval(t *testing.T) {
-	t.Parallel()
-
-	var cfg Config
-	cfg.RegisterFlags(flag.NewFlagSet("test", flag.ContinueOnError))
-	require.Equal(t, 5*time.Second, cfg.JobPollInterval)
-	require.NoError(t, cfg.Validate())
-
-	for _, interval := range []time.Duration{0, -time.Second} {
-		cfg.JobPollInterval = interval
-		require.ErrorContains(t, cfg.Validate(), "job-poll-interval")
-	}
-}

@@ -3,6 +3,7 @@ package compactionworker
 import (
 	"context"
 	"errors"
+	"flag"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -537,4 +538,18 @@ func TestWorker_CleanupMaxDurationAtShutdown(t *testing.T) {
 	assert.NoError(t, svc.AwaitTerminated(ctx))
 
 	require.Equal(t, 2, int(blocksDeleted.Load()))
+}
+
+func TestConfigValidateJobPollInterval(t *testing.T) {
+	t.Parallel()
+
+	var cfg Config
+	cfg.RegisterFlags(flag.NewFlagSet("test", flag.ContinueOnError))
+	require.Equal(t, 5*time.Second, cfg.JobPollInterval)
+	require.NoError(t, cfg.Validate())
+
+	for _, interval := range []time.Duration{0, -time.Second} {
+		cfg.JobPollInterval = interval
+		require.ErrorContains(t, cfg.Validate(), "job-poll-interval")
+	}
 }
