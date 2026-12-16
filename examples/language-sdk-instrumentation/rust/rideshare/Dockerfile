@@ -1,4 +1,10 @@
-FROM rust:1-trixie as deps
+FROM rust:1-alpine AS deps
+
+# Alpine's Rust toolchain targets x86_64-unknown-linux-musl, which links
+# statically by default, so the binary runs on a distroless/static base with no
+# shared libraries. aws-lc-sys (the rustls crypto provider) is C, so it needs a
+# C/C++ toolchain, cmake, and perl to build against musl.
+RUN apk add --no-cache musl-dev cmake make gcc g++ perl
 
 WORKDIR /usr/src/server
 # Copy only files needed for dependency resolution
@@ -10,14 +16,13 @@ RUN mkdir src && \
     cargo clean --release -p server && \
     rm -rf src
 
-FROM deps as builder
+FROM deps AS builder
 # Now copy the actual source code
 COPY server/src ./src
 # Build the application
 RUN cargo install --profile release --path .
 
-FROM debian:trixie-slim as runtime
-RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=builder /usr/local/cargo/bin/server /usr/local/bin/server
 EXPOSE 5000
 CMD ["server"]
