@@ -1,12 +1,16 @@
-FROM python:3.12-slim
-
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# Build the dependencies against the same Python the distroless runtime ships
+# (debian12 -> 3.11), so the compiled wheels load there unchanged.
+FROM python:3.11-slim AS build
 
 COPY requirements.txt .
-RUN pip3 install -r requirements.txt
+RUN pip install --no-cache-dir --target=/packages -r requirements.txt
 
-ENV FLASK_ENV=development
-ENV PYTHONUNBUFFERED=1
+FROM gcr.io/distroless/python3-debian12
 
+WORKDIR /app
+COPY --from=build /packages /packages
 COPY lib ./lib
-CMD [ "python", "lib/server.py" ]
+
+ENV PYTHONPATH=/packages
+ENV PYTHONUNBUFFERED=1
+CMD ["lib/server.py"]
