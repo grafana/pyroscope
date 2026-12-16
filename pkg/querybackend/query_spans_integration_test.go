@@ -9,20 +9,20 @@ import (
 
 // Expected totals were independently verified from the checked-in blocks' full rows.
 // Both CPU types are included so nanoseconds and sample counts must stay separate.
-func (s *testSuite) Test_QuerySpanPresence() {
+func (s *testSuite) Test_QuerySpans() {
 	end := time.Now().UnixMilli()
 	for _, tc := range []struct {
 		name          string
 		spans, traces []string
 		labels        string
 		start, end    int64
-		want          []*querierv1.SpanPresence
+		want          []*querierv1.ProfiledSpan
 	}{
 		{
 			name:   "span",
 			spans:  []string{"0000000000000001"},
 			labels: `{__profile_type__=~"process_cpu:.*"}`, end: end,
-			want: []*querierv1.SpanPresence{
+			want: []*querierv1.ProfiledSpan{
 				{TraceId: "00000000000000000000000000000001", SpanId: "0000000000000001", Totals: []*querierv1.SpanProfileTotal{
 					{ProfileTypeID: "process_cpu:cpu:nanoseconds:cpu:nanoseconds", Total: 130590000000},
 					{ProfileTypeID: "process_cpu:samples:count:cpu:nanoseconds", Total: 12840},
@@ -93,7 +93,7 @@ func (s *testSuite) Test_QuerySpanPresence() {
 			name:   "trace",
 			traces: []string{"00000000000000000000000000000001"},
 			labels: `{__profile_type__=~"process_cpu:.*"}`, end: end,
-			want: []*querierv1.SpanPresence{
+			want: []*querierv1.ProfiledSpan{
 				{TraceId: "00000000000000000000000000000001", SpanId: "0000000000000001", Totals: []*querierv1.SpanProfileTotal{
 					{ProfileTypeID: "process_cpu:cpu:nanoseconds:cpu:nanoseconds", Total: 130590000000},
 					{ProfileTypeID: "process_cpu:samples:count:cpu:nanoseconds", Total: 12840},
@@ -108,7 +108,7 @@ func (s *testSuite) Test_QuerySpanPresence() {
 			name:  "combined",
 			spans: []string{"0000000000000001"}, traces: []string{"00000000000000000000000000000001"},
 			labels: `{__profile_type__=~"process_cpu:.*"}`, end: end,
-			want: []*querierv1.SpanPresence{
+			want: []*querierv1.ProfiledSpan{
 				{TraceId: "00000000000000000000000000000001", SpanId: "0000000000000001", Totals: []*querierv1.SpanProfileTotal{
 					{ProfileTypeID: "process_cpu:cpu:nanoseconds:cpu:nanoseconds", Total: 130590000000},
 					{ProfileTypeID: "process_cpu:samples:count:cpu:nanoseconds", Total: 12840},
@@ -126,7 +126,7 @@ func (s *testSuite) Test_QuerySpanPresence() {
 		},
 		{
 			name: "non-matching labels", spans: []string{"0000000000000001"},
-			labels: `{service_name="nonexistent-span-presence-service"}`, end: end,
+			labels: `{service_name="nonexistent-spans-service"}`, end: end,
 		},
 		{
 			name: "non-matching time range", spans: []string{"0000000000000001"},
@@ -138,15 +138,15 @@ func (s *testSuite) Test_QuerySpanPresence() {
 				StartTime: tc.start, EndTime: tc.end, LabelSelector: tc.labels,
 				QueryPlan: s.plan, Tenant: s.tenant,
 				Query: []*queryv1.Query{{
-					QueryType:    queryv1.QueryType_QUERY_SPAN_PRESENCE,
-					SpanPresence: &queryv1.SpanPresenceQuery{SpanSelector: tc.spans, TraceIdSelector: tc.traces},
+					QueryType: queryv1.QueryType_QUERY_SPANS,
+					Spans:     &queryv1.SpansQuery{SpanSelector: tc.spans, TraceIdSelector: tc.traces},
 				}},
 			})
 			s.Require().NoError(err)
-			var got []*querierv1.SpanPresence
+			var got []*querierv1.ProfiledSpan
 			if len(resp.Reports) > 0 {
 				s.Require().Len(resp.Reports, 1)
-				got = resp.Reports[0].SpanPresence.Spans
+				got = resp.Reports[0].Spans.Spans
 			}
 			s.ElementsMatch(tc.want, got)
 		})

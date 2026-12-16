@@ -198,7 +198,7 @@ func (m *Query) CloneVT() *Query {
 	r.TimeSeriesCompact = m.TimeSeriesCompact.CloneVT()
 	r.ProfilePresence = m.ProfilePresence.CloneVT()
 	r.TimeSeriesAnalysis = m.TimeSeriesAnalysis.CloneVT()
-	r.SpanPresence = m.SpanPresence.CloneVT()
+	r.Spans = m.Spans.CloneVT()
 	if len(m.unknownFields) > 0 {
 		r.unknownFields = make([]byte, len(m.unknownFields))
 		copy(r.unknownFields, m.unknownFields)
@@ -349,7 +349,7 @@ func (m *Report) CloneVT() *Report {
 	r.TimeSeriesCompact = m.TimeSeriesCompact.CloneVT()
 	r.ProfilePresence = m.ProfilePresence.CloneVT()
 	r.TimeSeriesAnalysis = m.TimeSeriesAnalysis.CloneVT()
-	r.SpanPresence = m.SpanPresence.CloneVT()
+	r.Spans = m.Spans.CloneVT()
 	if len(m.unknownFields) > 0 {
 		r.unknownFields = make([]byte, len(m.unknownFields))
 		copy(r.unknownFields, m.unknownFields)
@@ -1143,11 +1143,11 @@ func (m *TimeSeriesCompactReport) CloneMessageVT() proto.Message {
 	return m.CloneVT()
 }
 
-func (m *SpanPresenceQuery) CloneVT() *SpanPresenceQuery {
+func (m *SpansQuery) CloneVT() *SpansQuery {
 	if m == nil {
-		return (*SpanPresenceQuery)(nil)
+		return (*SpansQuery)(nil)
 	}
-	r := new(SpanPresenceQuery)
+	r := new(SpansQuery)
 	if rhs := m.SpanSelector; rhs != nil {
 		tmpContainer := make([]string, len(rhs))
 		copy(tmpContainer, rhs)
@@ -1165,23 +1165,23 @@ func (m *SpanPresenceQuery) CloneVT() *SpanPresenceQuery {
 	return r
 }
 
-func (m *SpanPresenceQuery) CloneMessageVT() proto.Message {
+func (m *SpansQuery) CloneMessageVT() proto.Message {
 	return m.CloneVT()
 }
 
-func (m *SpanPresenceReport) CloneVT() *SpanPresenceReport {
+func (m *SpansReport) CloneVT() *SpansReport {
 	if m == nil {
-		return (*SpanPresenceReport)(nil)
+		return (*SpansReport)(nil)
 	}
-	r := new(SpanPresenceReport)
+	r := new(SpansReport)
 	r.Query = m.Query.CloneVT()
 	if rhs := m.Spans; rhs != nil {
-		tmpContainer := make([]*v12.SpanPresence, len(rhs))
+		tmpContainer := make([]*v12.ProfiledSpan, len(rhs))
 		for k, v := range rhs {
-			if vtpb, ok := interface{}(v).(interface{ CloneVT() *v12.SpanPresence }); ok {
+			if vtpb, ok := interface{}(v).(interface{ CloneVT() *v12.ProfiledSpan }); ok {
 				tmpContainer[k] = vtpb.CloneVT()
 			} else {
-				tmpContainer[k] = proto.Clone(v).(*v12.SpanPresence)
+				tmpContainer[k] = proto.Clone(v).(*v12.ProfiledSpan)
 			}
 		}
 		r.Spans = tmpContainer
@@ -1193,7 +1193,7 @@ func (m *SpanPresenceReport) CloneVT() *SpanPresenceReport {
 	return r
 }
 
-func (m *SpanPresenceReport) CloneMessageVT() proto.Message {
+func (m *SpansReport) CloneMessageVT() proto.Message {
 	return m.CloneVT()
 }
 
@@ -1469,7 +1469,7 @@ func (this *Query) EqualVT(that *Query) bool {
 	if !this.TimeSeriesAnalysis.EqualVT(that.TimeSeriesAnalysis) {
 		return false
 	}
-	if !this.SpanPresence.EqualVT(that.SpanPresence) {
+	if !this.Spans.EqualVT(that.Spans) {
 		return false
 	}
 	return string(this.unknownFields) == string(that.unknownFields)
@@ -1718,7 +1718,7 @@ func (this *Report) EqualVT(that *Report) bool {
 	if !this.TimeSeriesAnalysis.EqualVT(that.TimeSeriesAnalysis) {
 		return false
 	}
-	if !this.SpanPresence.EqualVT(that.SpanPresence) {
+	if !this.Spans.EqualVT(that.Spans) {
 		return false
 	}
 	return string(this.unknownFields) == string(that.unknownFields)
@@ -2841,7 +2841,7 @@ func (this *TimeSeriesCompactReport) EqualMessageVT(thatMsg proto.Message) bool 
 	}
 	return this.EqualVT(that)
 }
-func (this *SpanPresenceQuery) EqualVT(that *SpanPresenceQuery) bool {
+func (this *SpansQuery) EqualVT(that *SpansQuery) bool {
 	if this == that {
 		return true
 	} else if this == nil || that == nil {
@@ -2868,14 +2868,14 @@ func (this *SpanPresenceQuery) EqualVT(that *SpanPresenceQuery) bool {
 	return string(this.unknownFields) == string(that.unknownFields)
 }
 
-func (this *SpanPresenceQuery) EqualMessageVT(thatMsg proto.Message) bool {
-	that, ok := thatMsg.(*SpanPresenceQuery)
+func (this *SpansQuery) EqualMessageVT(thatMsg proto.Message) bool {
+	that, ok := thatMsg.(*SpansQuery)
 	if !ok {
 		return false
 	}
 	return this.EqualVT(that)
 }
-func (this *SpanPresenceReport) EqualVT(that *SpanPresenceReport) bool {
+func (this *SpansReport) EqualVT(that *SpansReport) bool {
 	if this == that {
 		return true
 	} else if this == nil || that == nil {
@@ -2891,12 +2891,12 @@ func (this *SpanPresenceReport) EqualVT(that *SpanPresenceReport) bool {
 		vy := that.Spans[i]
 		if p, q := vx, vy; p != q {
 			if p == nil {
-				p = &v12.SpanPresence{}
+				p = &v12.ProfiledSpan{}
 			}
 			if q == nil {
-				q = &v12.SpanPresence{}
+				q = &v12.ProfiledSpan{}
 			}
-			if equal, ok := interface{}(p).(interface{ EqualVT(*v12.SpanPresence) bool }); ok {
+			if equal, ok := interface{}(p).(interface{ EqualVT(*v12.ProfiledSpan) bool }); ok {
 				if !equal.EqualVT(q) {
 					return false
 				}
@@ -2908,8 +2908,8 @@ func (this *SpanPresenceReport) EqualVT(that *SpanPresenceReport) bool {
 	return string(this.unknownFields) == string(that.unknownFields)
 }
 
-func (this *SpanPresenceReport) EqualMessageVT(thatMsg proto.Message) bool {
-	that, ok := thatMsg.(*SpanPresenceReport)
+func (this *SpansReport) EqualMessageVT(thatMsg proto.Message) bool {
+	that, ok := thatMsg.(*SpansReport)
 	if !ok {
 		return false
 	}
@@ -3501,8 +3501,8 @@ func (m *Query) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if m.SpanPresence != nil {
-		size, err := m.SpanPresence.MarshalToSizedBufferVT(dAtA[:i])
+	if m.Spans != nil {
+		size, err := m.Spans.MarshalToSizedBufferVT(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
@@ -3986,8 +3986,8 @@ func (m *Report) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if m.SpanPresence != nil {
-		size, err := m.SpanPresence.MarshalToSizedBufferVT(dAtA[:i])
+	if m.Spans != nil {
+		size, err := m.Spans.MarshalToSizedBufferVT(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
@@ -6007,7 +6007,7 @@ func (m *TimeSeriesCompactReport) MarshalToSizedBufferVT(dAtA []byte) (int, erro
 	return len(dAtA) - i, nil
 }
 
-func (m *SpanPresenceQuery) MarshalVT() (dAtA []byte, err error) {
+func (m *SpansQuery) MarshalVT() (dAtA []byte, err error) {
 	if m == nil {
 		return nil, nil
 	}
@@ -6020,12 +6020,12 @@ func (m *SpanPresenceQuery) MarshalVT() (dAtA []byte, err error) {
 	return dAtA[:n], nil
 }
 
-func (m *SpanPresenceQuery) MarshalToVT(dAtA []byte) (int, error) {
+func (m *SpansQuery) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *SpanPresenceQuery) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *SpansQuery) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m == nil {
 		return 0, nil
 	}
@@ -6058,7 +6058,7 @@ func (m *SpanPresenceQuery) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	return len(dAtA) - i, nil
 }
 
-func (m *SpanPresenceReport) MarshalVT() (dAtA []byte, err error) {
+func (m *SpansReport) MarshalVT() (dAtA []byte, err error) {
 	if m == nil {
 		return nil, nil
 	}
@@ -6071,12 +6071,12 @@ func (m *SpanPresenceReport) MarshalVT() (dAtA []byte, err error) {
 	return dAtA[:n], nil
 }
 
-func (m *SpanPresenceReport) MarshalToVT(dAtA []byte) (int, error) {
+func (m *SpansReport) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *SpanPresenceReport) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *SpansReport) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m == nil {
 		return 0, nil
 	}
@@ -6320,8 +6320,8 @@ func (m *Query) SizeVT() (n int) {
 		l = m.TimeSeriesAnalysis.SizeVT()
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
-	if m.SpanPresence != nil {
-		l = m.SpanPresence.SizeVT()
+	if m.Spans != nil {
+		l = m.Spans.SizeVT()
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
 	n += len(m.unknownFields)
@@ -6518,8 +6518,8 @@ func (m *Report) SizeVT() (n int) {
 		l = m.TimeSeriesAnalysis.SizeVT()
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
-	if m.SpanPresence != nil {
-		l = m.SpanPresence.SizeVT()
+	if m.Spans != nil {
+		l = m.Spans.SizeVT()
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
 	n += len(m.unknownFields)
@@ -7285,7 +7285,7 @@ func (m *TimeSeriesCompactReport) SizeVT() (n int) {
 	return n
 }
 
-func (m *SpanPresenceQuery) SizeVT() (n int) {
+func (m *SpansQuery) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -7307,7 +7307,7 @@ func (m *SpanPresenceQuery) SizeVT() (n int) {
 	return n
 }
 
-func (m *SpanPresenceReport) SizeVT() (n int) {
+func (m *SpansReport) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -8586,7 +8586,7 @@ func (m *Query) UnmarshalVT(dAtA []byte) error {
 			iNdEx = postIndex
 		case 12:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field SpanPresence", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Spans", wireType)
 			}
 			var msglen int
 			for shift := uint(0); ; shift += 7 {
@@ -8613,10 +8613,10 @@ func (m *Query) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if m.SpanPresence == nil {
-				m.SpanPresence = &SpanPresenceQuery{}
+			if m.Spans == nil {
+				m.Spans = &SpansQuery{}
 			}
-			if err := m.SpanPresence.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+			if err := m.Spans.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
@@ -9934,7 +9934,7 @@ func (m *Report) UnmarshalVT(dAtA []byte) error {
 			iNdEx = postIndex
 		case 12:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field SpanPresence", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Spans", wireType)
 			}
 			var msglen int
 			for shift := uint(0); ; shift += 7 {
@@ -9961,10 +9961,10 @@ func (m *Report) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if m.SpanPresence == nil {
-				m.SpanPresence = &SpanPresenceReport{}
+			if m.Spans == nil {
+				m.Spans = &SpansReport{}
 			}
-			if err := m.SpanPresence.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+			if err := m.Spans.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
@@ -14445,7 +14445,7 @@ func (m *TimeSeriesCompactReport) UnmarshalVT(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *SpanPresenceQuery) UnmarshalVT(dAtA []byte) error {
+func (m *SpansQuery) UnmarshalVT(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
 	for iNdEx < l {
@@ -14468,10 +14468,10 @@ func (m *SpanPresenceQuery) UnmarshalVT(dAtA []byte) error {
 		fieldNum := int32(wire >> 3)
 		wireType := int(wire & 0x7)
 		if wireType == 4 {
-			return fmt.Errorf("proto: SpanPresenceQuery: wiretype end group for non-group")
+			return fmt.Errorf("proto: SpansQuery: wiretype end group for non-group")
 		}
 		if fieldNum <= 0 {
-			return fmt.Errorf("proto: SpanPresenceQuery: illegal tag %d (wire type %d)", fieldNum, wire)
+			return fmt.Errorf("proto: SpansQuery: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		case 1:
@@ -14560,7 +14560,7 @@ func (m *SpanPresenceQuery) UnmarshalVT(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *SpanPresenceReport) UnmarshalVT(dAtA []byte) error {
+func (m *SpansReport) UnmarshalVT(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
 	for iNdEx < l {
@@ -14583,10 +14583,10 @@ func (m *SpanPresenceReport) UnmarshalVT(dAtA []byte) error {
 		fieldNum := int32(wire >> 3)
 		wireType := int(wire & 0x7)
 		if wireType == 4 {
-			return fmt.Errorf("proto: SpanPresenceReport: wiretype end group for non-group")
+			return fmt.Errorf("proto: SpansReport: wiretype end group for non-group")
 		}
 		if fieldNum <= 0 {
-			return fmt.Errorf("proto: SpanPresenceReport: illegal tag %d (wire type %d)", fieldNum, wire)
+			return fmt.Errorf("proto: SpansReport: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		case 1:
@@ -14619,7 +14619,7 @@ func (m *SpanPresenceReport) UnmarshalVT(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if m.Query == nil {
-				m.Query = &SpanPresenceQuery{}
+				m.Query = &SpansQuery{}
 			}
 			if err := m.Query.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 				return err
@@ -14654,7 +14654,7 @@ func (m *SpanPresenceReport) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Spans = append(m.Spans, &v12.SpanPresence{})
+			m.Spans = append(m.Spans, &v12.ProfiledSpan{})
 			if unmarshal, ok := interface{}(m.Spans[len(m.Spans)-1]).(interface {
 				UnmarshalVT([]byte) error
 			}); ok {

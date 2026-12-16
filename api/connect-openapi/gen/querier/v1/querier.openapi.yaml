@@ -473,16 +473,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/querier.v1.SelectSeriesResponse'
-  /querier.v1.QuerierService/SelectSpanPresence:
+  /querier.v1.QuerierService/SelectSpans:
     post:
       tags:
         - scope/internal
         - querier.v1.QuerierService
-      summary: SelectSpanPresence returns spans with stored profiling samples and their  total sample values, grouped by trace ID, span ID, and profile type.
+      summary: SelectSpans returns spans with stored profiling samples and their  total sample values, grouped by trace ID, span ID, and profile type.
       description: |-
-        SelectSpanPresence returns spans with stored profiling samples and their
+        SelectSpans returns spans with stored profiling samples and their
          total sample values, grouped by trace ID, span ID, and profile type.
-      operationId: querier.v1.QuerierService.SelectSpanPresence
+      operationId: querier.v1.QuerierService.SelectSpans
       parameters:
         - name: Connect-Protocol-Version
           in: header
@@ -497,7 +497,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/querier.v1.SelectSpanPresenceRequest'
+              $ref: '#/components/schemas/querier.v1.SelectSpansRequest'
         required: true
       responses:
         default:
@@ -511,7 +511,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/querier.v1.SelectSpanPresenceResponse'
+                $ref: '#/components/schemas/querier.v1.SelectSpansResponse'
   /querier.v1.QuerierService/Series:
     post:
       tags:
@@ -1308,6 +1308,26 @@ components:
           title: profile_types
       title: ProfileTypesResponse
       additionalProperties: false
+    querier.v1.ProfiledSpan:
+      type: object
+      properties:
+        traceId:
+          type: string
+          title: trace_id
+          description: |-
+            Empty if matching samples have no stored trace ID. Such samples can only
+             match requests with an empty trace_id_selector.
+        spanId:
+          type: string
+          title: span_id
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/querier.v1.SpanProfileTotal'
+          title: totals
+          description: Totals are separated by profile type because their units may differ.
+      title: ProfiledSpan
+      additionalProperties: false
     querier.v1.QueryAnomaliesRequest:
       type: object
       properties:
@@ -1890,7 +1910,7 @@ components:
           title: series
       title: SelectSeriesResponse
       additionalProperties: false
-    querier.v1.SelectSpanPresenceRequest:
+    querier.v1.SelectSpansRequest:
       type: object
       properties:
         start:
@@ -1925,10 +1945,10 @@ components:
           description: |-
             Trace IDs (32 hex characters). Empty means no trace restriction.
              Samples without a stored trace ID cannot match a nonempty trace selector.
-      title: SelectSpanPresenceRequest
+      title: SelectSpansRequest
       additionalProperties: false
       description: |-
-        SelectSpanPresenceRequest restricts the search by time and profile labels.
+        SelectSpansRequest restricts the search by time and profile labels.
          At least one of span_selector or trace_id_selector must be nonempty.
          IDs within each selector are alternatives (OR). When both selectors are
          supplied, the same sample must match one ID from each selector (AND).
@@ -1946,16 +1966,16 @@ components:
              or (span 2, trace B), if those pairs occur on stored samples.
              Excludes span 3 in trace A and span 1 in trace C.
              A span match on one sample and a trace match on another do not qualify.
-    querier.v1.SelectSpanPresenceResponse:
+    querier.v1.SelectSpansResponse:
       type: object
       properties:
         spans:
           type: array
           items:
-            $ref: '#/components/schemas/querier.v1.SpanPresence'
+            $ref: '#/components/schemas/querier.v1.ProfiledSpan'
           title: spans
           description: Only spans with matching stored samples are returned.
-      title: SelectSpanPresenceResponse
+      title: SelectSpansResponse
       additionalProperties: false
     querier.v1.SeriesRequest:
       type: object
@@ -2009,26 +2029,6 @@ components:
             $ref: '#/components/schemas/types.v1.Labels'
           title: labels_set
       title: SeriesResponse
-      additionalProperties: false
-    querier.v1.SpanPresence:
-      type: object
-      properties:
-        traceId:
-          type: string
-          title: trace_id
-          description: |-
-            Empty if matching samples have no stored trace ID. Such samples can only
-             match requests with an empty trace_id_selector.
-        spanId:
-          type: string
-          title: span_id
-        totals:
-          type: array
-          items:
-            $ref: '#/components/schemas/querier.v1.SpanProfileTotal'
-          title: totals
-          description: Totals are separated by profile type because their units may differ.
-      title: SpanPresence
       additionalProperties: false
     querier.v1.SpanProfileTotal:
       type: object

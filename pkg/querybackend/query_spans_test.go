@@ -9,8 +9,8 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/model"
 )
 
-func TestSpanPresencePredicate(t *testing.T) {
-	p := spanPresencePredicate{spans: model.SpanSelector{42: {}}}
+func TestSpanPredicate(t *testing.T) {
+	p := spanPredicate{spans: model.SpanSelector{42: {}}}
 	require.False(t, p.KeepValue(parquet.Value{}))
 	require.True(t, p.KeepValue(parquet.Int64Value(42)))
 	require.False(t, p.KeepValue(parquet.Int64Value(43)))

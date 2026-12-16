@@ -13,9 +13,9 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/validation"
 )
 
-func (q *QueryFrontend) SelectSpanPresence(ctx context.Context, c *connect.Request[querierv1.SelectSpanPresenceRequest]) (*connect.Response[querierv1.SelectSpanPresenceResponse], error) {
+func (q *QueryFrontend) SelectSpans(ctx context.Context, c *connect.Request[querierv1.SelectSpansRequest]) (*connect.Response[querierv1.SelectSpansResponse], error) {
 	r := c.Msg
-	invalid := func(err error) (*connect.Response[querierv1.SelectSpanPresenceResponse], error) {
+	invalid := func(err error) (*connect.Response[querierv1.SelectSpansResponse], error) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	if r.Start >= r.End {
@@ -38,15 +38,15 @@ func (q *QueryFrontend) SelectSpanPresence(ctx context.Context, c *connect.Reque
 	if err != nil {
 		return invalid(err)
 	}
-	result := &querierv1.SelectSpanPresenceResponse{}
+	result := &querierv1.SelectSpansResponse{}
 	if empty {
 		return connect.NewResponse(result), nil
 	}
 	report, err := q.querySingle(ctx, &queryv1.QueryRequest{
 		StartTime: r.Start, EndTime: r.End, LabelSelector: r.LabelSelector,
 		Query: []*queryv1.Query{{
-			QueryType: queryv1.QueryType_QUERY_SPAN_PRESENCE,
-			SpanPresence: &queryv1.SpanPresenceQuery{
+			QueryType: queryv1.QueryType_QUERY_SPANS,
+			Spans: &queryv1.SpansQuery{
 				SpanSelector: r.SpanSelector, TraceIdSelector: r.TraceIdSelector,
 			},
 		}},
@@ -54,8 +54,8 @@ func (q *QueryFrontend) SelectSpanPresence(ctx context.Context, c *connect.Reque
 	if err != nil {
 		return nil, err
 	}
-	if report != nil && report.SpanPresence != nil {
-		result.Spans = report.SpanPresence.Spans
+	if report != nil && report.Spans != nil {
+		result.Spans = report.Spans.Spans
 	}
 	return connect.NewResponse(result), nil
 }

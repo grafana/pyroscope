@@ -8,12 +8,12 @@ import (
 	querierv1 "github.com/grafana/pyroscope/api/gen/proto/go/querier/v1"
 )
 
-func TestSpanPresenceMerger(t *testing.T) {
-	var m SpanPresenceMerger
-	entry := func(trace, typ string, total int64) *querierv1.SpanPresence {
-		return &querierv1.SpanPresence{TraceId: trace, SpanId: "01", Totals: []*querierv1.SpanProfileTotal{{ProfileTypeID: typ, Total: total}}}
+func TestSpansMerger(t *testing.T) {
+	var m SpansMerger
+	entry := func(trace, typ string, total int64) *querierv1.ProfiledSpan {
+		return &querierv1.ProfiledSpan{TraceId: trace, SpanId: "01", Totals: []*querierv1.SpanProfileTotal{{ProfileTypeID: typ, Total: total}}}
 	}
-	m.Merge([]*querierv1.SpanPresence{entry("a", "cpu", 3), entry("a", "cpu", 4), entry("a", "alloc", 0), entry("b", "cpu", 2), entry("", "cpu", 1)})
+	m.Merge([]*querierv1.ProfiledSpan{entry("a", "cpu", 3), entry("a", "cpu", 4), entry("a", "alloc", 0), entry("b", "cpu", 2), entry("", "cpu", 1)})
 	result := m.Spans()
 	require.Len(t, result, 3)
 	require.Equal(t, "", result[0].TraceId)

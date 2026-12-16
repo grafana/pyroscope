@@ -39,7 +39,7 @@ const (
 	QueryType_QUERY_TIME_SERIES_COMPACT  QueryType = 8
 	QueryType_QUERY_PROFILE_PRESENCE     QueryType = 9
 	QueryType_QUERY_TIME_SERIES_ANALYSIS QueryType = 10
-	QueryType_QUERY_SPAN_PRESENCE        QueryType = 11
+	QueryType_QUERY_SPANS                QueryType = 11
 )
 
 // Enum value maps for QueryType.
@@ -56,7 +56,7 @@ var (
 		8:  "QUERY_TIME_SERIES_COMPACT",
 		9:  "QUERY_PROFILE_PRESENCE",
 		10: "QUERY_TIME_SERIES_ANALYSIS",
-		11: "QUERY_SPAN_PRESENCE",
+		11: "QUERY_SPANS",
 	}
 	QueryType_value = map[string]int32{
 		"QUERY_UNSPECIFIED":          0,
@@ -70,7 +70,7 @@ var (
 		"QUERY_TIME_SERIES_COMPACT":  8,
 		"QUERY_PROFILE_PRESENCE":     9,
 		"QUERY_TIME_SERIES_ANALYSIS": 10,
-		"QUERY_SPAN_PRESENCE":        11,
+		"QUERY_SPANS":                11,
 	}
 )
 
@@ -115,7 +115,7 @@ const (
 	ReportType_REPORT_TIME_SERIES_COMPACT  ReportType = 8
 	ReportType_REPORT_PROFILE_PRESENCE     ReportType = 9
 	ReportType_REPORT_TIME_SERIES_ANALYSIS ReportType = 10
-	ReportType_REPORT_SPAN_PRESENCE        ReportType = 11
+	ReportType_REPORT_SPANS                ReportType = 11
 )
 
 // Enum value maps for ReportType.
@@ -132,7 +132,7 @@ var (
 		8:  "REPORT_TIME_SERIES_COMPACT",
 		9:  "REPORT_PROFILE_PRESENCE",
 		10: "REPORT_TIME_SERIES_ANALYSIS",
-		11: "REPORT_SPAN_PRESENCE",
+		11: "REPORT_SPANS",
 	}
 	ReportType_value = map[string]int32{
 		"REPORT_UNSPECIFIED":          0,
@@ -146,7 +146,7 @@ var (
 		"REPORT_TIME_SERIES_COMPACT":  8,
 		"REPORT_PROFILE_PRESENCE":     9,
 		"REPORT_TIME_SERIES_ANALYSIS": 10,
-		"REPORT_SPAN_PRESENCE":        11,
+		"REPORT_SPANS":                11,
 	}
 )
 
@@ -619,7 +619,7 @@ type Query struct {
 	TimeSeriesCompact  *TimeSeriesQuery         `protobuf:"bytes,9,opt,name=time_series_compact,json=timeSeriesCompact,proto3" json:"time_series_compact,omitempty"`
 	ProfilePresence    *ProfilePresenceQuery    `protobuf:"bytes,10,opt,name=profile_presence,json=profilePresence,proto3" json:"profile_presence,omitempty"`
 	TimeSeriesAnalysis *TimeSeriesAnalysisQuery `protobuf:"bytes,11,opt,name=time_series_analysis,json=timeSeriesAnalysis,proto3" json:"time_series_analysis,omitempty"`
-	SpanPresence       *SpanPresenceQuery       `protobuf:"bytes,12,opt,name=span_presence,json=spanPresence,proto3" json:"span_presence,omitempty"`
+	Spans              *SpansQuery              `protobuf:"bytes,12,opt,name=spans,proto3" json:"spans,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -731,9 +731,9 @@ func (x *Query) GetTimeSeriesAnalysis() *TimeSeriesAnalysisQuery {
 	return nil
 }
 
-func (x *Query) GetSpanPresence() *SpanPresenceQuery {
+func (x *Query) GetSpans() *SpansQuery {
 	if x != nil {
-		return x.SpanPresence
+		return x.Spans
 	}
 	return nil
 }
@@ -1149,7 +1149,7 @@ type Report struct {
 	TimeSeriesCompact  *TimeSeriesCompactReport  `protobuf:"bytes,9,opt,name=time_series_compact,json=timeSeriesCompact,proto3" json:"time_series_compact,omitempty"`
 	ProfilePresence    *ProfilePresenceReport    `protobuf:"bytes,10,opt,name=profile_presence,json=profilePresence,proto3" json:"profile_presence,omitempty"`
 	TimeSeriesAnalysis *TimeSeriesAnalysisReport `protobuf:"bytes,11,opt,name=time_series_analysis,json=timeSeriesAnalysis,proto3" json:"time_series_analysis,omitempty"`
-	SpanPresence       *SpanPresenceReport       `protobuf:"bytes,12,opt,name=span_presence,json=spanPresence,proto3" json:"span_presence,omitempty"`
+	Spans              *SpansReport              `protobuf:"bytes,12,opt,name=spans,proto3" json:"spans,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1261,9 +1261,9 @@ func (x *Report) GetTimeSeriesAnalysis() *TimeSeriesAnalysisReport {
 	return nil
 }
 
-func (x *Report) GetSpanPresence() *SpanPresenceReport {
+func (x *Report) GetSpans() *SpansReport {
 	if x != nil {
-		return x.SpanPresence
+		return x.Spans
 	}
 	return nil
 }
@@ -3022,7 +3022,7 @@ func (x *TimeSeriesCompactReport) GetAttributeTable() *AttributeTable {
 // Checks stored samples without resolving symbols. IDs are ORed within each
 // selector and ANDed across selectors, on the same sample. At least one
 // selector must be nonempty.
-type SpanPresenceQuery struct {
+type SpansQuery struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	SpanSelector    []string               `protobuf:"bytes,1,rep,name=span_selector,json=spanSelector,proto3" json:"span_selector,omitempty"`
 	TraceIdSelector []string               `protobuf:"bytes,2,rep,name=trace_id_selector,json=traceIdSelector,proto3" json:"trace_id_selector,omitempty"`
@@ -3030,20 +3030,20 @@ type SpanPresenceQuery struct {
 	sizeCache       protoimpl.SizeCache
 }
 
-func (x *SpanPresenceQuery) Reset() {
-	*x = SpanPresenceQuery{}
+func (x *SpansQuery) Reset() {
+	*x = SpansQuery{}
 	mi := &file_query_v1_query_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SpanPresenceQuery) String() string {
+func (x *SpansQuery) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SpanPresenceQuery) ProtoMessage() {}
+func (*SpansQuery) ProtoMessage() {}
 
-func (x *SpanPresenceQuery) ProtoReflect() protoreflect.Message {
+func (x *SpansQuery) ProtoReflect() protoreflect.Message {
 	mi := &file_query_v1_query_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3055,47 +3055,47 @@ func (x *SpanPresenceQuery) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SpanPresenceQuery.ProtoReflect.Descriptor instead.
-func (*SpanPresenceQuery) Descriptor() ([]byte, []int) {
+// Deprecated: Use SpansQuery.ProtoReflect.Descriptor instead.
+func (*SpansQuery) Descriptor() ([]byte, []int) {
 	return file_query_v1_query_proto_rawDescGZIP(), []int{41}
 }
 
-func (x *SpanPresenceQuery) GetSpanSelector() []string {
+func (x *SpansQuery) GetSpanSelector() []string {
 	if x != nil {
 		return x.SpanSelector
 	}
 	return nil
 }
 
-func (x *SpanPresenceQuery) GetTraceIdSelector() []string {
+func (x *SpansQuery) GetTraceIdSelector() []string {
 	if x != nil {
 		return x.TraceIdSelector
 	}
 	return nil
 }
 
-type SpanPresenceReport struct {
+type SpansReport struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Query         *SpanPresenceQuery     `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
-	Spans         []*v12.SpanPresence    `protobuf:"bytes,2,rep,name=spans,proto3" json:"spans,omitempty"`
+	Query         *SpansQuery            `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	Spans         []*v12.ProfiledSpan    `protobuf:"bytes,2,rep,name=spans,proto3" json:"spans,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SpanPresenceReport) Reset() {
-	*x = SpanPresenceReport{}
+func (x *SpansReport) Reset() {
+	*x = SpansReport{}
 	mi := &file_query_v1_query_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SpanPresenceReport) String() string {
+func (x *SpansReport) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SpanPresenceReport) ProtoMessage() {}
+func (*SpansReport) ProtoMessage() {}
 
-func (x *SpanPresenceReport) ProtoReflect() protoreflect.Message {
+func (x *SpansReport) ProtoReflect() protoreflect.Message {
 	mi := &file_query_v1_query_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3107,19 +3107,19 @@ func (x *SpanPresenceReport) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SpanPresenceReport.ProtoReflect.Descriptor instead.
-func (*SpanPresenceReport) Descriptor() ([]byte, []int) {
+// Deprecated: Use SpansReport.ProtoReflect.Descriptor instead.
+func (*SpansReport) Descriptor() ([]byte, []int) {
 	return file_query_v1_query_proto_rawDescGZIP(), []int{42}
 }
 
-func (x *SpanPresenceReport) GetQuery() *SpanPresenceQuery {
+func (x *SpansReport) GetQuery() *SpansQuery {
 	if x != nil {
 		return x.Query
 	}
 	return nil
 }
 
-func (x *SpanPresenceReport) GetSpans() []*v12.SpanPresence {
+func (x *SpansReport) GetSpans() []*v12.ProfiledSpan {
 	if x != nil {
 		return x.Spans
 	}
@@ -3162,7 +3162,7 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x04Type\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\t\n" +
 	"\x05MERGE\x10\x01\x12\b\n" +
-	"\x04READ\x10\x02\"\xe8\x05\n" +
+	"\x04READ\x10\x02\"\xd2\x05\n" +
 	"\x05Query\x122\n" +
 	"\n" +
 	"query_type\x18\x01 \x01(\x0e2\x13.query.v1.QueryTypeR\tqueryType\x12:\n" +
@@ -3178,8 +3178,8 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x13time_series_compact\x18\t \x01(\v2\x19.query.v1.TimeSeriesQueryR\x11timeSeriesCompact\x12I\n" +
 	"\x10profile_presence\x18\n" +
 	" \x01(\v2\x1e.query.v1.ProfilePresenceQueryR\x0fprofilePresence\x12S\n" +
-	"\x14time_series_analysis\x18\v \x01(\v2!.query.v1.TimeSeriesAnalysisQueryR\x12timeSeriesAnalysis\x12@\n" +
-	"\rspan_presence\x18\f \x01(\v2\x1b.query.v1.SpanPresenceQueryR\fspanPresence\"u\n" +
+	"\x14time_series_analysis\x18\v \x01(\v2!.query.v1.TimeSeriesAnalysisQueryR\x12timeSeriesAnalysis\x12*\n" +
+	"\x05spans\x18\f \x01(\v2\x14.query.v1.SpansQueryR\x05spans\"u\n" +
 	"\x0eInvokeResponse\x12*\n" +
 	"\areports\x18\x01 \x03(\v2\x10.query.v1.ReportR\areports\x127\n" +
 	"\vdiagnostics\x18\x02 \x01(\v2\x15.query.v1.DiagnosticsR\vdiagnostics\"\x81\x01\n" +
@@ -3211,7 +3211,7 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x12datasets_processed\x18\x04 \x01(\x03R\x11datasetsProcessed\x12\x12\n" +
 	"\x04size\x18\x05 \x01(\x04R\x04size\x12\x14\n" +
 	"\x05shard\x18\x06 \x01(\rR\x05shard\x12)\n" +
-	"\x10compaction_level\x18\a \x01(\rR\x0fcompactionLevel\"\xfe\x05\n" +
+	"\x10compaction_level\x18\a \x01(\rR\x0fcompactionLevel\"\xe8\x05\n" +
 	"\x06Report\x125\n" +
 	"\vreport_type\x18\x01 \x01(\x0e2\x14.query.v1.ReportTypeR\n" +
 	"reportType\x12;\n" +
@@ -3227,8 +3227,8 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x13time_series_compact\x18\t \x01(\v2!.query.v1.TimeSeriesCompactReportR\x11timeSeriesCompact\x12J\n" +
 	"\x10profile_presence\x18\n" +
 	" \x01(\v2\x1f.query.v1.ProfilePresenceReportR\x0fprofilePresence\x12T\n" +
-	"\x14time_series_analysis\x18\v \x01(\v2\".query.v1.TimeSeriesAnalysisReportR\x12timeSeriesAnalysis\x12A\n" +
-	"\rspan_presence\x18\f \x01(\v2\x1c.query.v1.SpanPresenceReportR\fspanPresence\"\x11\n" +
+	"\x14time_series_analysis\x18\v \x01(\v2\".query.v1.TimeSeriesAnalysisReportR\x12timeSeriesAnalysis\x12+\n" +
+	"\x05spans\x18\f \x01(\v2\x15.query.v1.SpansReportR\x05spans\"\x11\n" +
 	"\x0fLabelNamesQuery\"d\n" +
 	"\x10LabelNamesReport\x12/\n" +
 	"\x05query\x18\x01 \x01(\v2\x19.query.v1.LabelNamesQueryR\x05query\x12\x1f\n" +
@@ -3362,13 +3362,14 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x05query\x18\x01 \x01(\v2\x19.query.v1.TimeSeriesQueryR\x05query\x121\n" +
 	"\vtime_series\x18\x02 \x03(\v2\x10.query.v1.SeriesR\n" +
 	"timeSeries\x12A\n" +
-	"\x0fattribute_table\x18\x03 \x01(\v2\x18.query.v1.AttributeTableR\x0eattributeTable\"d\n" +
-	"\x11SpanPresenceQuery\x12#\n" +
+	"\x0fattribute_table\x18\x03 \x01(\v2\x18.query.v1.AttributeTableR\x0eattributeTable\"]\n" +
+	"\n" +
+	"SpansQuery\x12#\n" +
 	"\rspan_selector\x18\x01 \x03(\tR\fspanSelector\x12*\n" +
-	"\x11trace_id_selector\x18\x02 \x03(\tR\x0ftraceIdSelector\"w\n" +
-	"\x12SpanPresenceReport\x121\n" +
-	"\x05query\x18\x01 \x01(\v2\x1b.query.v1.SpanPresenceQueryR\x05query\x12.\n" +
-	"\x05spans\x18\x02 \x03(\v2\x18.querier.v1.SpanPresenceR\x05spans*\xa9\x02\n" +
+	"\x11trace_id_selector\x18\x02 \x03(\tR\x0ftraceIdSelector\"i\n" +
+	"\vSpansReport\x12*\n" +
+	"\x05query\x18\x01 \x01(\v2\x14.query.v1.SpansQueryR\x05query\x12.\n" +
+	"\x05spans\x18\x02 \x03(\v2\x18.querier.v1.ProfiledSpanR\x05spans*\xa1\x02\n" +
 	"\tQueryType\x12\x15\n" +
 	"\x11QUERY_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11QUERY_LABEL_NAMES\x10\x01\x12\x16\n" +
@@ -3382,8 +3383,8 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x19QUERY_TIME_SERIES_COMPACT\x10\b\x12\x1a\n" +
 	"\x16QUERY_PROFILE_PRESENCE\x10\t\x12\x1e\n" +
 	"\x1aQUERY_TIME_SERIES_ANALYSIS\x10\n" +
-	"\x12\x17\n" +
-	"\x13QUERY_SPAN_PRESENCE\x10\v*\xb6\x02\n" +
+	"\x12\x0f\n" +
+	"\vQUERY_SPANS\x10\v*\xae\x02\n" +
 	"\n" +
 	"ReportType\x12\x16\n" +
 	"\x12REPORT_UNSPECIFIED\x10\x00\x12\x16\n" +
@@ -3397,8 +3398,8 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x1aREPORT_TIME_SERIES_COMPACT\x10\b\x12\x1b\n" +
 	"\x17REPORT_PROFILE_PRESENCE\x10\t\x12\x1f\n" +
 	"\x1bREPORT_TIME_SERIES_ANALYSIS\x10\n" +
-	"\x12\x18\n" +
-	"\x14REPORT_SPAN_PRESENCE\x10\v2R\n" +
+	"\x12\x10\n" +
+	"\fREPORT_SPANS\x10\v2R\n" +
 	"\x14QueryFrontendService\x12:\n" +
 	"\x05Query\x12\x16.query.v1.QueryRequest\x1a\x17.query.v1.QueryResponse\"\x002T\n" +
 	"\x13QueryBackendService\x12=\n" +
@@ -3465,8 +3466,8 @@ var file_query_v1_query_proto_goTypes = []any{
 	(*Point)(nil),                    // 41: query.v1.Point
 	(*Series)(nil),                   // 42: query.v1.Series
 	(*TimeSeriesCompactReport)(nil),  // 43: query.v1.TimeSeriesCompactReport
-	(*SpanPresenceQuery)(nil),        // 44: query.v1.SpanPresenceQuery
-	(*SpanPresenceReport)(nil),       // 45: query.v1.SpanPresenceReport
+	(*SpansQuery)(nil),               // 44: query.v1.SpansQuery
+	(*SpansReport)(nil),              // 45: query.v1.SpansReport
 	(*v1.BlockMeta)(nil),             // 46: metastore.v1.BlockMeta
 	(*v11.Labels)(nil),               // 47: types.v1.Labels
 	(v11.ExemplarType)(0),            // 48: types.v1.ExemplarType
@@ -3478,7 +3479,7 @@ var file_query_v1_query_proto_goTypes = []any{
 	(*v13.Function)(nil),             // 54: google.v1.Function
 	(*v11.LabelPair)(nil),            // 55: types.v1.LabelPair
 	(v12.HeatmapQueryType)(0),        // 56: querier.v1.HeatmapQueryType
-	(*v12.SpanPresence)(nil),         // 57: querier.v1.SpanPresence
+	(*v12.ProfiledSpan)(nil),         // 57: querier.v1.ProfiledSpan
 }
 var file_query_v1_query_proto_depIdxs = []int32{
 	9,  // 0: query.v1.QueryRequest.query:type_name -> query.v1.Query
@@ -3501,7 +3502,7 @@ var file_query_v1_query_proto_depIdxs = []int32{
 	22, // 17: query.v1.Query.time_series_compact:type_name -> query.v1.TimeSeriesQuery
 	30, // 18: query.v1.Query.profile_presence:type_name -> query.v1.ProfilePresenceQuery
 	25, // 19: query.v1.Query.time_series_analysis:type_name -> query.v1.TimeSeriesAnalysisQuery
-	44, // 20: query.v1.Query.span_presence:type_name -> query.v1.SpanPresenceQuery
+	44, // 20: query.v1.Query.spans:type_name -> query.v1.SpansQuery
 	15, // 21: query.v1.InvokeResponse.reports:type_name -> query.v1.Report
 	11, // 22: query.v1.InvokeResponse.diagnostics:type_name -> query.v1.Diagnostics
 	7,  // 23: query.v1.Diagnostics.query_plan:type_name -> query.v1.QueryPlan
@@ -3521,7 +3522,7 @@ var file_query_v1_query_proto_depIdxs = []int32{
 	43, // 37: query.v1.Report.time_series_compact:type_name -> query.v1.TimeSeriesCompactReport
 	31, // 38: query.v1.Report.profile_presence:type_name -> query.v1.ProfilePresenceReport
 	26, // 39: query.v1.Report.time_series_analysis:type_name -> query.v1.TimeSeriesAnalysisReport
-	45, // 40: query.v1.Report.span_presence:type_name -> query.v1.SpanPresenceReport
+	45, // 40: query.v1.Report.spans:type_name -> query.v1.SpansReport
 	16, // 41: query.v1.LabelNamesReport.query:type_name -> query.v1.LabelNamesQuery
 	18, // 42: query.v1.LabelValuesReport.query:type_name -> query.v1.LabelValuesQuery
 	20, // 43: query.v1.SeriesLabelsReport.query:type_name -> query.v1.SeriesLabelsQuery
@@ -3555,8 +3556,8 @@ var file_query_v1_query_proto_depIdxs = []int32{
 	22, // 71: query.v1.TimeSeriesCompactReport.query:type_name -> query.v1.TimeSeriesQuery
 	42, // 72: query.v1.TimeSeriesCompactReport.time_series:type_name -> query.v1.Series
 	36, // 73: query.v1.TimeSeriesCompactReport.attribute_table:type_name -> query.v1.AttributeTable
-	44, // 74: query.v1.SpanPresenceReport.query:type_name -> query.v1.SpanPresenceQuery
-	57, // 75: query.v1.SpanPresenceReport.spans:type_name -> querier.v1.SpanPresence
+	44, // 74: query.v1.SpansReport.query:type_name -> query.v1.SpansQuery
+	57, // 75: query.v1.SpansReport.spans:type_name -> querier.v1.ProfiledSpan
 	3,  // 76: query.v1.QueryFrontendService.Query:input_type -> query.v1.QueryRequest
 	6,  // 77: query.v1.QueryBackendService.Invoke:input_type -> query.v1.InvokeRequest
 	4,  // 78: query.v1.QueryFrontendService.Query:output_type -> query.v1.QueryResponse

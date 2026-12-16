@@ -20,21 +20,21 @@ const traceColumn = "Samples.list.element.TraceID"
 const valueColumn = "Samples.list.element.Value"
 
 func init() {
-	registerQueryType(queryv1.QueryType_QUERY_SPAN_PRESENCE, queryv1.ReportType_REPORT_SPAN_PRESENCE, querySpanPresence, newSpanPresenceAggregator, false, block.SectionTSDB, block.SectionProfiles)
+	registerQueryType(queryv1.QueryType_QUERY_SPANS, queryv1.ReportType_REPORT_SPANS, querySpans, newSpansAggregator, false, block.SectionTSDB, block.SectionProfiles)
 }
 
-// spanPresencePredicate checks dictionaries before decoding any sample IDs.
-type spanPresencePredicate struct{ spans model.SpanSelector }
+// spanPredicate checks dictionaries before decoding any sample IDs.
+type spanPredicate struct{ spans model.SpanSelector }
 
-func (p spanPresencePredicate) KeepColumnChunk(parquet.ColumnIndex) bool { return true }
-func (p spanPresencePredicate) KeepValue(v parquet.Value) bool {
+func (p spanPredicate) KeepColumnChunk(parquet.ColumnIndex) bool { return true }
+func (p spanPredicate) KeepValue(v parquet.Value) bool {
 	if v.IsNull() {
 		return false
 	}
 	_, ok := p.spans[v.Uint64()]
 	return ok
 }
-func (p spanPresencePredicate) KeepPage(page parquet.Page) bool {
+func (p spanPredicate) KeepPage(page parquet.Page) bool {
 	if d := page.Dictionary(); d != nil {
 		for i := 0; i < d.Len(); i++ {
 			if p.KeepValue(d.Index(int32(i))) {
@@ -46,8 +46,8 @@ func (p spanPresencePredicate) KeepPage(page parquet.Page) bool {
 	return true
 }
 
-func querySpanPresence(q *queryContext, query *queryv1.Query) (_ *queryv1.Report, err error) {
-	r := query.SpanPresence
+func querySpans(q *queryContext, query *queryv1.Query) (_ *queryv1.Report, err error) {
+	r := query.Spans
 	if r == nil || len(r.SpanSelector)+len(r.TraceIdSelector) == 0 {
 		return nil, fmt.Errorf("at least one span or trace selector is required")
 	}
@@ -62,7 +62,7 @@ func querySpanPresence(q *queryContext, query *queryv1.Query) (_ *queryv1.Report
 	spanIndex, _ := pq.GetColumnIndexByPath(q.ds.Profiles().Root(), spanColumn)
 	traceIndex, _ := pq.GetColumnIndexByPath(q.ds.Profiles().Root(), traceColumn)
 	if (len(spans) > 0 && spanIndex < 0) || (len(traces) > 0 && traceIndex < 0) {
-		return &queryv1.Report{SpanPresence: &queryv1.SpanPresenceReport{Query: r.CloneVT()}}, nil
+		return &queryv1.Report{Spans: &queryv1.SpansReport{Query: r.CloneVT()}}, nil
 	}
 	entries, err := profileEntryIterator(q, withGroupByLabels(model.LabelNameProfileType), withFetchPartition(false))
 	if err != nil {
@@ -81,7 +81,7 @@ func querySpanPresence(q *queryContext, query *queryv1.Query) (_ *queryv1.Report
 		columns = append(columns, traceIndex)
 	}
 	predicate := func(values [][]parquet.Value, i int) bool {
-		if len(spans) > 0 && !(spanPresencePredicate{spans}).KeepValue(values[spanPosition][i]) {
+		if len(spans) > 0 && !(spanPredicate{spans}).KeepValue(values[spanPosition][i]) {
 			return false
 		}
 		if len(traces) > 0 {
@@ -99,7 +99,7 @@ func querySpanPresence(q *queryContext, query *queryv1.Query) (_ *queryv1.Report
 	}
 	options := []pq.RepeatedRowOption{pq.WithSamplePredicate(predicate)}
 	if len(spans) > 0 {
-		options = append(options, pq.WithPagePredicate(spanIndex, spanPresencePredicate{spans}))
+		options = append(options, pq.WithPagePredicate(spanIndex, spanPredicate{spans}))
 	}
 	if len(traces) > 0 {
 		ids := make([]string, 0, len(r.TraceIdSelector))
@@ -158,7 +158,7 @@ func querySpanPresence(q *queryContext, query *queryv1.Query) (_ *queryv1.Report
 	if err = it.Err(); err != nil {
 		return nil, err
 	}
-	var merger model.SpanPresenceMerger
+	var merger model.SpansMerger
 	for key, total := range totals {
 		sid, trace := "", ""
 		if key.hasSpan {
@@ -169,23 +169,23 @@ func querySpanPresence(q *queryContext, query *queryv1.Query) (_ *queryv1.Report
 		if key.hasTrace {
 			trace = hex.EncodeToString(key.trace[:])
 		}
-		merger.Merge([]*querierv1.SpanPresence{{SpanId: sid, TraceId: trace, Totals: []*querierv1.SpanProfileTotal{{ProfileTypeID: key.profileType, Total: total}}}})
+		merger.Merge([]*querierv1.ProfiledSpan{{SpanId: sid, TraceId: trace, Totals: []*querierv1.SpanProfileTotal{{ProfileTypeID: key.profileType, Total: total}}}})
 	}
-	return &queryv1.Report{SpanPresence: &queryv1.SpanPresenceReport{Query: r.CloneVT(), Spans: merger.Spans()}}, nil
+	return &queryv1.Report{Spans: &queryv1.SpansReport{Query: r.CloneVT(), Spans: merger.Spans()}}, nil
 }
 
-type spanPresenceAggregator struct {
+type spansAggregator struct {
 	once   sync.Once
-	query  *queryv1.SpanPresenceQuery
-	merger model.SpanPresenceMerger
+	query  *queryv1.SpansQuery
+	merger model.SpansMerger
 }
 
-func newSpanPresenceAggregator(*queryv1.InvokeRequest) aggregator { return new(spanPresenceAggregator) }
-func (a *spanPresenceAggregator) aggregate(r *queryv1.Report) error {
-	a.once.Do(func() { a.query = r.SpanPresence.Query.CloneVT() })
-	a.merger.Merge(r.SpanPresence.Spans)
+func newSpansAggregator(*queryv1.InvokeRequest) aggregator { return new(spansAggregator) }
+func (a *spansAggregator) aggregate(r *queryv1.Report) error {
+	a.once.Do(func() { a.query = r.Spans.Query.CloneVT() })
+	a.merger.Merge(r.Spans.Spans)
 	return nil
 }
-func (a *spanPresenceAggregator) build() *queryv1.Report {
-	return &queryv1.Report{SpanPresence: &queryv1.SpanPresenceReport{Query: a.query, Spans: a.merger.Spans()}}
+func (a *spansAggregator) build() *queryv1.Report {
+	return &queryv1.Report{Spans: &queryv1.SpansReport{Query: a.query, Spans: a.merger.Spans()}}
 }

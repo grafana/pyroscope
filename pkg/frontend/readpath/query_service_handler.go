@@ -265,10 +265,10 @@ func (r *Router) AnalyzeQuery(
 	return connect.NewResponse(&querierv1.AnalyzeQueryResponse{}), nil
 }
 
-// SelectSpanPresence requires the entire requested range to use v2 storage.
-func (r *Router) SelectSpanPresence(ctx context.Context, req *connect.Request[querierv1.SelectSpanPresenceRequest]) (*connect.Response[querierv1.SelectSpanPresenceResponse], error) {
-	unsupported := func() (*connect.Response[querierv1.SelectSpanPresenceResponse], error) {
-		return nil, connect.NewError(connect.CodeUnimplemented, errors.New("SelectSpanPresence requires a full v2 read path; v1 and mixed mode are unsupported"))
+// SelectSpans requires the entire requested range to use v2 storage.
+func (r *Router) SelectSpans(ctx context.Context, req *connect.Request[querierv1.SelectSpansRequest]) (*connect.Response[querierv1.SelectSpansResponse], error) {
+	unsupported := func() (*connect.Response[querierv1.SelectSpansResponse], error) {
+		return nil, connect.NewError(connect.CodeUnimplemented, errors.New("SelectSpans requires a full v2 read path; v1 and mixed mode are unsupported"))
 	}
 	tenants, err := tenant.TenantIDs(ctx)
 	if err != nil {
@@ -290,7 +290,7 @@ func (r *Router) SelectSpanPresence(ctx context.Context, req *connect.Request[qu
 			return unsupported()
 		}
 	}
-	return r.newFrontend.SelectSpanPresence(ctx, req)
+	return r.newFrontend.SelectSpans(ctx, req)
 }
 
 func (r *Router) QueryAnomalies(

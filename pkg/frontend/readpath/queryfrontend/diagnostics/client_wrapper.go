@@ -170,10 +170,10 @@ func (w *Wrapper) AnalyzeQuery(ctx context.Context, req *connect.Request[querier
 	return resp, err
 }
 
-func (w *Wrapper) SelectSpanPresence(ctx context.Context, req *connect.Request[querierv1.SelectSpanPresenceRequest]) (*connect.Response[querierv1.SelectSpanPresenceResponse], error) {
-	resp, err := w.client.SelectSpanPresence(ctx, req)
-	if err == nil {
-		flushDiagnostics(w, ctx, "SelectSpanPresence", req, resp)
+func (w *Wrapper) SelectSpans(ctx context.Context, req *connect.Request[querierv1.SelectSpansRequest]) (*connect.Response[querierv1.SelectSpansResponse], error) {
+	resp, err := w.client.SelectSpans(ctx, req)
+	if resp != nil {
+		flushDiagnostics(w, ctx, "SelectSpans", req, resp)
 	}
 	return resp, err
 }

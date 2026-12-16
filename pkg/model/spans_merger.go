@@ -7,23 +7,23 @@ import (
 	querierv1 "github.com/grafana/pyroscope/api/gen/proto/go/querier/v1"
 )
 
-// SpanPresenceMerger sums sample totals without combining different units.
-type SpanPresenceMerger struct {
+// SpansMerger sums sample totals without combining different units.
+type SpansMerger struct {
 	mu    sync.Mutex
-	spans map[[2]string]*querierv1.SpanPresence
+	spans map[[2]string]*querierv1.ProfiledSpan
 }
 
-func (m *SpanPresenceMerger) Merge(spans []*querierv1.SpanPresence) {
+func (m *SpansMerger) Merge(spans []*querierv1.ProfiledSpan) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.spans == nil {
-		m.spans = make(map[[2]string]*querierv1.SpanPresence)
+		m.spans = make(map[[2]string]*querierv1.ProfiledSpan)
 	}
 	for _, s := range spans {
 		k := [2]string{s.TraceId, s.SpanId}
 		dst := m.spans[k]
 		if dst == nil {
-			dst = &querierv1.SpanPresence{TraceId: s.TraceId, SpanId: s.SpanId}
+			dst = &querierv1.ProfiledSpan{TraceId: s.TraceId, SpanId: s.SpanId}
 			m.spans[k] = dst
 		}
 		for _, total := range s.Totals {
@@ -42,10 +42,10 @@ func (m *SpanPresenceMerger) Merge(spans []*querierv1.SpanPresence) {
 	}
 }
 
-func (m *SpanPresenceMerger) Spans() []*querierv1.SpanPresence {
+func (m *SpansMerger) Spans() []*querierv1.ProfiledSpan {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	result := make([]*querierv1.SpanPresence, 0, len(m.spans))
+	result := make([]*querierv1.ProfiledSpan, 0, len(m.spans))
 	for _, s := range m.spans {
 		c := s.CloneVT()
 		sort.Slice(c.Totals, func(i, j int) bool { return c.Totals[i].ProfileTypeID < c.Totals[j].ProfileTypeID })

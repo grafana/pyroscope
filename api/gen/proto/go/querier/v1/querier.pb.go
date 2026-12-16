@@ -2525,7 +2525,7 @@ func (x *TimeSeriesAnomaly) GetPriorityScore() float64 {
 	return 0
 }
 
-// SelectSpanPresenceRequest restricts the search by time and profile labels.
+// SelectSpansRequest restricts the search by time and profile labels.
 // At least one of span_selector or trace_id_selector must be nonempty.
 // IDs within each selector are alternatives (OR). When both selectors are
 // supplied, the same sample must match one ID from each selector (AND).
@@ -2544,7 +2544,7 @@ func (x *TimeSeriesAnomaly) GetPriorityScore() float64 {
 //	  or (span 2, trace B), if those pairs occur on stored samples.
 //	  Excludes span 3 in trace A and span 1 in trace C.
 //	  A span match on one sample and a trace match on another do not qualify.
-type SelectSpanPresenceRequest struct {
+type SelectSpansRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Milliseconds since epoch.
 	Start int64 `protobuf:"varint,1,opt,name=start,proto3" json:"start,omitempty"`
@@ -2561,20 +2561,20 @@ type SelectSpanPresenceRequest struct {
 	sizeCache       protoimpl.SizeCache
 }
 
-func (x *SelectSpanPresenceRequest) Reset() {
-	*x = SelectSpanPresenceRequest{}
+func (x *SelectSpansRequest) Reset() {
+	*x = SelectSpansRequest{}
 	mi := &file_querier_v1_querier_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SelectSpanPresenceRequest) String() string {
+func (x *SelectSpansRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SelectSpanPresenceRequest) ProtoMessage() {}
+func (*SelectSpansRequest) ProtoMessage() {}
 
-func (x *SelectSpanPresenceRequest) ProtoReflect() protoreflect.Message {
+func (x *SelectSpansRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_querier_v1_querier_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2586,68 +2586,68 @@ func (x *SelectSpanPresenceRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SelectSpanPresenceRequest.ProtoReflect.Descriptor instead.
-func (*SelectSpanPresenceRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use SelectSpansRequest.ProtoReflect.Descriptor instead.
+func (*SelectSpansRequest) Descriptor() ([]byte, []int) {
 	return file_querier_v1_querier_proto_rawDescGZIP(), []int{30}
 }
 
-func (x *SelectSpanPresenceRequest) GetStart() int64 {
+func (x *SelectSpansRequest) GetStart() int64 {
 	if x != nil {
 		return x.Start
 	}
 	return 0
 }
 
-func (x *SelectSpanPresenceRequest) GetEnd() int64 {
+func (x *SelectSpansRequest) GetEnd() int64 {
 	if x != nil {
 		return x.End
 	}
 	return 0
 }
 
-func (x *SelectSpanPresenceRequest) GetLabelSelector() string {
+func (x *SelectSpansRequest) GetLabelSelector() string {
 	if x != nil {
 		return x.LabelSelector
 	}
 	return ""
 }
 
-func (x *SelectSpanPresenceRequest) GetSpanSelector() []string {
+func (x *SelectSpansRequest) GetSpanSelector() []string {
 	if x != nil {
 		return x.SpanSelector
 	}
 	return nil
 }
 
-func (x *SelectSpanPresenceRequest) GetTraceIdSelector() []string {
+func (x *SelectSpansRequest) GetTraceIdSelector() []string {
 	if x != nil {
 		return x.TraceIdSelector
 	}
 	return nil
 }
 
-type SelectSpanPresenceResponse struct {
+type SelectSpansResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Only spans with matching stored samples are returned.
-	Spans         []*SpanPresence `protobuf:"bytes,1,rep,name=spans,proto3" json:"spans,omitempty"`
+	Spans         []*ProfiledSpan `protobuf:"bytes,1,rep,name=spans,proto3" json:"spans,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SelectSpanPresenceResponse) Reset() {
-	*x = SelectSpanPresenceResponse{}
+func (x *SelectSpansResponse) Reset() {
+	*x = SelectSpansResponse{}
 	mi := &file_querier_v1_querier_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SelectSpanPresenceResponse) String() string {
+func (x *SelectSpansResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SelectSpanPresenceResponse) ProtoMessage() {}
+func (*SelectSpansResponse) ProtoMessage() {}
 
-func (x *SelectSpanPresenceResponse) ProtoReflect() protoreflect.Message {
+func (x *SelectSpansResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_querier_v1_querier_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2659,19 +2659,19 @@ func (x *SelectSpanPresenceResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SelectSpanPresenceResponse.ProtoReflect.Descriptor instead.
-func (*SelectSpanPresenceResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use SelectSpansResponse.ProtoReflect.Descriptor instead.
+func (*SelectSpansResponse) Descriptor() ([]byte, []int) {
 	return file_querier_v1_querier_proto_rawDescGZIP(), []int{31}
 }
 
-func (x *SelectSpanPresenceResponse) GetSpans() []*SpanPresence {
+func (x *SelectSpansResponse) GetSpans() []*ProfiledSpan {
 	if x != nil {
 		return x.Spans
 	}
 	return nil
 }
 
-type SpanPresence struct {
+type ProfiledSpan struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Empty if matching samples have no stored trace ID. Such samples can only
 	// match requests with an empty trace_id_selector.
@@ -2683,20 +2683,20 @@ type SpanPresence struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SpanPresence) Reset() {
-	*x = SpanPresence{}
+func (x *ProfiledSpan) Reset() {
+	*x = ProfiledSpan{}
 	mi := &file_querier_v1_querier_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SpanPresence) String() string {
+func (x *ProfiledSpan) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SpanPresence) ProtoMessage() {}
+func (*ProfiledSpan) ProtoMessage() {}
 
-func (x *SpanPresence) ProtoReflect() protoreflect.Message {
+func (x *ProfiledSpan) ProtoReflect() protoreflect.Message {
 	mi := &file_querier_v1_querier_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -2708,26 +2708,26 @@ func (x *SpanPresence) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SpanPresence.ProtoReflect.Descriptor instead.
-func (*SpanPresence) Descriptor() ([]byte, []int) {
+// Deprecated: Use ProfiledSpan.ProtoReflect.Descriptor instead.
+func (*ProfiledSpan) Descriptor() ([]byte, []int) {
 	return file_querier_v1_querier_proto_rawDescGZIP(), []int{32}
 }
 
-func (x *SpanPresence) GetTraceId() string {
+func (x *ProfiledSpan) GetTraceId() string {
 	if x != nil {
 		return x.TraceId
 	}
 	return ""
 }
 
-func (x *SpanPresence) GetSpanId() string {
+func (x *ProfiledSpan) GetSpanId() string {
 	if x != nil {
 		return x.SpanId
 	}
 	return ""
 }
 
-func (x *SpanPresence) GetTotals() []*SpanProfileTotal {
+func (x *ProfiledSpan) GetTotals() []*SpanProfileTotal {
 	if x != nil {
 		return x.Totals
 	}
@@ -2987,16 +2987,16 @@ const file_querier_v1_querier_proto_rawDesc = "" +
 	"\x0frelative_change\x18\b \x01(\x01R\x0erelativeChange\x12\x14\n" +
 	"\x05score\x18\t \x01(\x01R\x05score\x12%\n" +
 	"\x0epriority_score\x18\n" +
-	" \x01(\x01R\rpriorityScore\"\xbb\x01\n" +
-	"\x19SelectSpanPresenceRequest\x12\x14\n" +
+	" \x01(\x01R\rpriorityScore\"\xb4\x01\n" +
+	"\x12SelectSpansRequest\x12\x14\n" +
 	"\x05start\x18\x01 \x01(\x03R\x05start\x12\x10\n" +
 	"\x03end\x18\x02 \x01(\x03R\x03end\x12%\n" +
 	"\x0elabel_selector\x18\x03 \x01(\tR\rlabelSelector\x12#\n" +
 	"\rspan_selector\x18\x04 \x03(\tR\fspanSelector\x12*\n" +
-	"\x11trace_id_selector\x18\x05 \x03(\tR\x0ftraceIdSelector\"L\n" +
-	"\x1aSelectSpanPresenceResponse\x12.\n" +
-	"\x05spans\x18\x01 \x03(\v2\x18.querier.v1.SpanPresenceR\x05spans\"x\n" +
-	"\fSpanPresence\x12\x19\n" +
+	"\x11trace_id_selector\x18\x05 \x03(\tR\x0ftraceIdSelector\"E\n" +
+	"\x13SelectSpansResponse\x12.\n" +
+	"\x05spans\x18\x01 \x03(\v2\x18.querier.v1.ProfiledSpanR\x05spans\"x\n" +
+	"\fProfiledSpan\x12\x19\n" +
 	"\btrace_id\x18\x01 \x01(\tR\atraceId\x12\x17\n" +
 	"\aspan_id\x18\x02 \x01(\tR\x06spanId\x124\n" +
 	"\x06totals\x18\x03 \x03(\v2\x1c.querier.v1.SpanProfileTotalR\x06totals\"O\n" +
@@ -3030,7 +3030,7 @@ const file_querier_v1_querier_proto_rawDesc = "" +
 	"\x1eTIME_SERIES_ANOMALY_TYPE_SPIKE\x10\x01\x12!\n" +
 	"\x1dTIME_SERIES_ANOMALY_TYPE_DROP\x10\x02\x12%\n" +
 	"!TIME_SERIES_ANOMALY_TYPE_INCREASE\x10\x03\x12%\n" +
-	"!TIME_SERIES_ANOMALY_TYPE_DECREASE\x10\x042\xcd\v\n" +
+	"!TIME_SERIES_ANOMALY_TYPE_DECREASE\x10\x042\xb8\v\n" +
 	"\x0eQuerierService\x12d\n" +
 	"\fProfileTypes\x12\x1f.querier.v1.ProfileTypesRequest\x1a .querier.v1.ProfileTypesResponse\"\x11\xbaG\x0e\n" +
 	"\fscope/public\x12]\n" +
@@ -3050,8 +3050,8 @@ const file_querier_v1_querier_proto_rawDesc = "" +
 	"\fSelectSeries\x12\x1f.querier.v1.SelectSeriesRequest\x1a .querier.v1.SelectSeriesResponse\"\x11\xbaG\x0e\n" +
 	"\fscope/public\x12g\n" +
 	"\rSelectHeatmap\x12 .querier.v1.SelectHeatmapRequest\x1a!.querier.v1.SelectHeatmapResponse\"\x11\xbaG\x0e\n" +
-	"\fscope/public\x12x\n" +
-	"\x12SelectSpanPresence\x12%.querier.v1.SelectSpanPresenceRequest\x1a&.querier.v1.SelectSpanPresenceResponse\"\x13\xbaG\x10\n" +
+	"\fscope/public\x12c\n" +
+	"\vSelectSpans\x12\x1e.querier.v1.SelectSpansRequest\x1a\x1f.querier.v1.SelectSpansResponse\"\x13\xbaG\x10\n" +
 	"\x0escope/internal\x12L\n" +
 	"\x04Diff\x12\x17.querier.v1.DiffRequest\x1a\x18.querier.v1.DiffResponse\"\x11\xbaG\x0e\n" +
 	"\fscope/public\x12k\n" +
@@ -3116,9 +3116,9 @@ var file_querier_v1_querier_proto_goTypes = []any{
 	(*StacktraceAnomaly)(nil),              // 33: querier.v1.StacktraceAnomaly
 	(*AnomalyTimeSeriesRequest)(nil),       // 34: querier.v1.AnomalyTimeSeriesRequest
 	(*TimeSeriesAnomaly)(nil),              // 35: querier.v1.TimeSeriesAnomaly
-	(*SelectSpanPresenceRequest)(nil),      // 36: querier.v1.SelectSpanPresenceRequest
-	(*SelectSpanPresenceResponse)(nil),     // 37: querier.v1.SelectSpanPresenceResponse
-	(*SpanPresence)(nil),                   // 38: querier.v1.SpanPresence
+	(*SelectSpansRequest)(nil),             // 36: querier.v1.SelectSpansRequest
+	(*SelectSpansResponse)(nil),            // 37: querier.v1.SelectSpansResponse
+	(*ProfiledSpan)(nil),                   // 38: querier.v1.ProfiledSpan
 	(*SpanProfileTotal)(nil),               // 39: querier.v1.SpanProfileTotal
 	(*v1.ProfileType)(nil),                 // 40: types.v1.ProfileType
 	(*v1.Labels)(nil),                      // 41: types.v1.Labels
@@ -3172,8 +3172,8 @@ var file_querier_v1_querier_proto_depIdxs = []int32{
 	48, // 32: querier.v1.StacktraceAnomaly.labels:type_name -> types.v1.LabelPair
 	5,  // 33: querier.v1.TimeSeriesAnomaly.type:type_name -> querier.v1.TimeSeriesAnomalyType
 	48, // 34: querier.v1.TimeSeriesAnomaly.labels:type_name -> types.v1.LabelPair
-	38, // 35: querier.v1.SelectSpanPresenceResponse.spans:type_name -> querier.v1.SpanPresence
-	39, // 36: querier.v1.SpanPresence.totals:type_name -> querier.v1.SpanProfileTotal
+	38, // 35: querier.v1.SelectSpansResponse.spans:type_name -> querier.v1.ProfiledSpan
+	39, // 36: querier.v1.ProfiledSpan.totals:type_name -> querier.v1.SpanProfileTotal
 	6,  // 37: querier.v1.QuerierService.ProfileTypes:input_type -> querier.v1.ProfileTypesRequest
 	49, // 38: querier.v1.QuerierService.LabelValues:input_type -> types.v1.LabelValuesRequest
 	50, // 39: querier.v1.QuerierService.LabelNames:input_type -> types.v1.LabelNamesRequest
@@ -3183,7 +3183,7 @@ var file_querier_v1_querier_proto_depIdxs = []int32{
 	22, // 43: querier.v1.QuerierService.SelectMergeProfile:input_type -> querier.v1.SelectMergeProfileRequest
 	23, // 44: querier.v1.QuerierService.SelectSeries:input_type -> querier.v1.SelectSeriesRequest
 	25, // 45: querier.v1.QuerierService.SelectHeatmap:input_type -> querier.v1.SelectHeatmapRequest
-	36, // 46: querier.v1.QuerierService.SelectSpanPresence:input_type -> querier.v1.SelectSpanPresenceRequest
+	36, // 46: querier.v1.QuerierService.SelectSpans:input_type -> querier.v1.SelectSpansRequest
 	17, // 47: querier.v1.QuerierService.Diff:input_type -> querier.v1.DiffRequest
 	51, // 48: querier.v1.QuerierService.GetProfileStats:input_type -> types.v1.GetProfileStatsRequest
 	27, // 49: querier.v1.QuerierService.AnalyzeQuery:input_type -> querier.v1.AnalyzeQueryRequest
@@ -3197,7 +3197,7 @@ var file_querier_v1_querier_proto_depIdxs = []int32{
 	43, // 57: querier.v1.QuerierService.SelectMergeProfile:output_type -> google.v1.Profile
 	24, // 58: querier.v1.QuerierService.SelectSeries:output_type -> querier.v1.SelectSeriesResponse
 	26, // 59: querier.v1.QuerierService.SelectHeatmap:output_type -> querier.v1.SelectHeatmapResponse
-	37, // 60: querier.v1.QuerierService.SelectSpanPresence:output_type -> querier.v1.SelectSpanPresenceResponse
+	37, // 60: querier.v1.QuerierService.SelectSpans:output_type -> querier.v1.SelectSpansResponse
 	18, // 61: querier.v1.QuerierService.Diff:output_type -> querier.v1.DiffResponse
 	54, // 62: querier.v1.QuerierService.GetProfileStats:output_type -> types.v1.GetProfileStatsResponse
 	28, // 63: querier.v1.QuerierService.AnalyzeQuery:output_type -> querier.v1.AnalyzeQueryResponse

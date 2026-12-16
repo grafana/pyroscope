@@ -834,11 +834,11 @@ func (m *TimeSeriesAnomaly) CloneMessageVT() proto.Message {
 	return m.CloneVT()
 }
 
-func (m *SelectSpanPresenceRequest) CloneVT() *SelectSpanPresenceRequest {
+func (m *SelectSpansRequest) CloneVT() *SelectSpansRequest {
 	if m == nil {
-		return (*SelectSpanPresenceRequest)(nil)
+		return (*SelectSpansRequest)(nil)
 	}
-	r := new(SelectSpanPresenceRequest)
+	r := new(SelectSpansRequest)
 	r.Start = m.Start
 	r.End = m.End
 	r.LabelSelector = m.LabelSelector
@@ -859,17 +859,17 @@ func (m *SelectSpanPresenceRequest) CloneVT() *SelectSpanPresenceRequest {
 	return r
 }
 
-func (m *SelectSpanPresenceRequest) CloneMessageVT() proto.Message {
+func (m *SelectSpansRequest) CloneMessageVT() proto.Message {
 	return m.CloneVT()
 }
 
-func (m *SelectSpanPresenceResponse) CloneVT() *SelectSpanPresenceResponse {
+func (m *SelectSpansResponse) CloneVT() *SelectSpansResponse {
 	if m == nil {
-		return (*SelectSpanPresenceResponse)(nil)
+		return (*SelectSpansResponse)(nil)
 	}
-	r := new(SelectSpanPresenceResponse)
+	r := new(SelectSpansResponse)
 	if rhs := m.Spans; rhs != nil {
-		tmpContainer := make([]*SpanPresence, len(rhs))
+		tmpContainer := make([]*ProfiledSpan, len(rhs))
 		for k, v := range rhs {
 			tmpContainer[k] = v.CloneVT()
 		}
@@ -882,15 +882,15 @@ func (m *SelectSpanPresenceResponse) CloneVT() *SelectSpanPresenceResponse {
 	return r
 }
 
-func (m *SelectSpanPresenceResponse) CloneMessageVT() proto.Message {
+func (m *SelectSpansResponse) CloneMessageVT() proto.Message {
 	return m.CloneVT()
 }
 
-func (m *SpanPresence) CloneVT() *SpanPresence {
+func (m *ProfiledSpan) CloneVT() *ProfiledSpan {
 	if m == nil {
-		return (*SpanPresence)(nil)
+		return (*ProfiledSpan)(nil)
 	}
-	r := new(SpanPresence)
+	r := new(ProfiledSpan)
 	r.TraceId = m.TraceId
 	r.SpanId = m.SpanId
 	if rhs := m.Totals; rhs != nil {
@@ -907,7 +907,7 @@ func (m *SpanPresence) CloneVT() *SpanPresence {
 	return r
 }
 
-func (m *SpanPresence) CloneMessageVT() proto.Message {
+func (m *ProfiledSpan) CloneMessageVT() proto.Message {
 	return m.CloneVT()
 }
 
@@ -2071,7 +2071,7 @@ func (this *TimeSeriesAnomaly) EqualMessageVT(thatMsg proto.Message) bool {
 	}
 	return this.EqualVT(that)
 }
-func (this *SelectSpanPresenceRequest) EqualVT(that *SelectSpanPresenceRequest) bool {
+func (this *SelectSpansRequest) EqualVT(that *SelectSpansRequest) bool {
 	if this == that {
 		return true
 	} else if this == nil || that == nil {
@@ -2107,14 +2107,14 @@ func (this *SelectSpanPresenceRequest) EqualVT(that *SelectSpanPresenceRequest) 
 	return string(this.unknownFields) == string(that.unknownFields)
 }
 
-func (this *SelectSpanPresenceRequest) EqualMessageVT(thatMsg proto.Message) bool {
-	that, ok := thatMsg.(*SelectSpanPresenceRequest)
+func (this *SelectSpansRequest) EqualMessageVT(thatMsg proto.Message) bool {
+	that, ok := thatMsg.(*SelectSpansRequest)
 	if !ok {
 		return false
 	}
 	return this.EqualVT(that)
 }
-func (this *SelectSpanPresenceResponse) EqualVT(that *SelectSpanPresenceResponse) bool {
+func (this *SelectSpansResponse) EqualVT(that *SelectSpansResponse) bool {
 	if this == that {
 		return true
 	} else if this == nil || that == nil {
@@ -2127,10 +2127,10 @@ func (this *SelectSpanPresenceResponse) EqualVT(that *SelectSpanPresenceResponse
 		vy := that.Spans[i]
 		if p, q := vx, vy; p != q {
 			if p == nil {
-				p = &SpanPresence{}
+				p = &ProfiledSpan{}
 			}
 			if q == nil {
-				q = &SpanPresence{}
+				q = &ProfiledSpan{}
 			}
 			if !p.EqualVT(q) {
 				return false
@@ -2140,14 +2140,14 @@ func (this *SelectSpanPresenceResponse) EqualVT(that *SelectSpanPresenceResponse
 	return string(this.unknownFields) == string(that.unknownFields)
 }
 
-func (this *SelectSpanPresenceResponse) EqualMessageVT(thatMsg proto.Message) bool {
-	that, ok := thatMsg.(*SelectSpanPresenceResponse)
+func (this *SelectSpansResponse) EqualMessageVT(thatMsg proto.Message) bool {
+	that, ok := thatMsg.(*SelectSpansResponse)
 	if !ok {
 		return false
 	}
 	return this.EqualVT(that)
 }
-func (this *SpanPresence) EqualVT(that *SpanPresence) bool {
+func (this *ProfiledSpan) EqualVT(that *ProfiledSpan) bool {
 	if this == that {
 		return true
 	} else if this == nil || that == nil {
@@ -2179,8 +2179,8 @@ func (this *SpanPresence) EqualVT(that *SpanPresence) bool {
 	return string(this.unknownFields) == string(that.unknownFields)
 }
 
-func (this *SpanPresence) EqualMessageVT(thatMsg proto.Message) bool {
-	that, ok := thatMsg.(*SpanPresence)
+func (this *ProfiledSpan) EqualMessageVT(thatMsg proto.Message) bool {
+	that, ok := thatMsg.(*ProfiledSpan)
 	if !ok {
 		return false
 	}
@@ -2251,9 +2251,9 @@ type QuerierServiceClient interface {
 	// SelectHeatmap returns a heatmap visualization for the requested profiles.
 	// Note: This endpoint is only available in the v2 storage layer
 	SelectHeatmap(ctx context.Context, in *SelectHeatmapRequest, opts ...grpc.CallOption) (*SelectHeatmapResponse, error)
-	// SelectSpanPresence returns spans with stored profiling samples and their
+	// SelectSpans returns spans with stored profiling samples and their
 	// total sample values, grouped by trace ID, span ID, and profile type.
-	SelectSpanPresence(ctx context.Context, in *SelectSpanPresenceRequest, opts ...grpc.CallOption) (*SelectSpanPresenceResponse, error)
+	SelectSpans(ctx context.Context, in *SelectSpansRequest, opts ...grpc.CallOption) (*SelectSpansResponse, error)
 	// Diff returns a diff of two profiles
 	Diff(ctx context.Context, in *DiffRequest, opts ...grpc.CallOption) (*DiffResponse, error)
 	// GetProfileStats returns profile stats for the current tenant.
@@ -2353,9 +2353,9 @@ func (c *querierServiceClient) SelectHeatmap(ctx context.Context, in *SelectHeat
 	return out, nil
 }
 
-func (c *querierServiceClient) SelectSpanPresence(ctx context.Context, in *SelectSpanPresenceRequest, opts ...grpc.CallOption) (*SelectSpanPresenceResponse, error) {
-	out := new(SelectSpanPresenceResponse)
-	err := c.cc.Invoke(ctx, "/querier.v1.QuerierService/SelectSpanPresence", in, out, opts...)
+func (c *querierServiceClient) SelectSpans(ctx context.Context, in *SelectSpansRequest, opts ...grpc.CallOption) (*SelectSpansResponse, error) {
+	out := new(SelectSpansResponse)
+	err := c.cc.Invoke(ctx, "/querier.v1.QuerierService/SelectSpans", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -2435,9 +2435,9 @@ type QuerierServiceServer interface {
 	// SelectHeatmap returns a heatmap visualization for the requested profiles.
 	// Note: This endpoint is only available in the v2 storage layer
 	SelectHeatmap(context.Context, *SelectHeatmapRequest) (*SelectHeatmapResponse, error)
-	// SelectSpanPresence returns spans with stored profiling samples and their
+	// SelectSpans returns spans with stored profiling samples and their
 	// total sample values, grouped by trace ID, span ID, and profile type.
-	SelectSpanPresence(context.Context, *SelectSpanPresenceRequest) (*SelectSpanPresenceResponse, error)
+	SelectSpans(context.Context, *SelectSpansRequest) (*SelectSpansResponse, error)
 	// Diff returns a diff of two profiles
 	Diff(context.Context, *DiffRequest) (*DiffResponse, error)
 	// GetProfileStats returns profile stats for the current tenant.
@@ -2480,8 +2480,8 @@ func (UnimplementedQuerierServiceServer) SelectSeries(context.Context, *SelectSe
 func (UnimplementedQuerierServiceServer) SelectHeatmap(context.Context, *SelectHeatmapRequest) (*SelectHeatmapResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SelectHeatmap not implemented")
 }
-func (UnimplementedQuerierServiceServer) SelectSpanPresence(context.Context, *SelectSpanPresenceRequest) (*SelectSpanPresenceResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method SelectSpanPresence not implemented")
+func (UnimplementedQuerierServiceServer) SelectSpans(context.Context, *SelectSpansRequest) (*SelectSpansResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SelectSpans not implemented")
 }
 func (UnimplementedQuerierServiceServer) Diff(context.Context, *DiffRequest) (*DiffResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Diff not implemented")
@@ -2670,20 +2670,20 @@ func _QuerierService_SelectHeatmap_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
-func _QuerierService_SelectSpanPresence_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SelectSpanPresenceRequest)
+func _QuerierService_SelectSpans_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SelectSpansRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(QuerierServiceServer).SelectSpanPresence(ctx, in)
+		return srv.(QuerierServiceServer).SelectSpans(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/querier.v1.QuerierService/SelectSpanPresence",
+		FullMethod: "/querier.v1.QuerierService/SelectSpans",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QuerierServiceServer).SelectSpanPresence(ctx, req.(*SelectSpanPresenceRequest))
+		return srv.(QuerierServiceServer).SelectSpans(ctx, req.(*SelectSpansRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2804,8 +2804,8 @@ var QuerierService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _QuerierService_SelectHeatmap_Handler,
 		},
 		{
-			MethodName: "SelectSpanPresence",
-			Handler:    _QuerierService_SelectSpanPresence_Handler,
+			MethodName: "SelectSpans",
+			Handler:    _QuerierService_SelectSpans_Handler,
 		},
 		{
 			MethodName: "Diff",
@@ -4845,7 +4845,7 @@ func (m *TimeSeriesAnomaly) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	return len(dAtA) - i, nil
 }
 
-func (m *SelectSpanPresenceRequest) MarshalVT() (dAtA []byte, err error) {
+func (m *SelectSpansRequest) MarshalVT() (dAtA []byte, err error) {
 	if m == nil {
 		return nil, nil
 	}
@@ -4858,12 +4858,12 @@ func (m *SelectSpanPresenceRequest) MarshalVT() (dAtA []byte, err error) {
 	return dAtA[:n], nil
 }
 
-func (m *SelectSpanPresenceRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *SelectSpansRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *SelectSpanPresenceRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *SelectSpansRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m == nil {
 		return 0, nil
 	}
@@ -4913,7 +4913,7 @@ func (m *SelectSpanPresenceRequest) MarshalToSizedBufferVT(dAtA []byte) (int, er
 	return len(dAtA) - i, nil
 }
 
-func (m *SelectSpanPresenceResponse) MarshalVT() (dAtA []byte, err error) {
+func (m *SelectSpansResponse) MarshalVT() (dAtA []byte, err error) {
 	if m == nil {
 		return nil, nil
 	}
@@ -4926,12 +4926,12 @@ func (m *SelectSpanPresenceResponse) MarshalVT() (dAtA []byte, err error) {
 	return dAtA[:n], nil
 }
 
-func (m *SelectSpanPresenceResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *SelectSpansResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *SelectSpanPresenceResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *SelectSpansResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m == nil {
 		return 0, nil
 	}
@@ -4958,7 +4958,7 @@ func (m *SelectSpanPresenceResponse) MarshalToSizedBufferVT(dAtA []byte) (int, e
 	return len(dAtA) - i, nil
 }
 
-func (m *SpanPresence) MarshalVT() (dAtA []byte, err error) {
+func (m *ProfiledSpan) MarshalVT() (dAtA []byte, err error) {
 	if m == nil {
 		return nil, nil
 	}
@@ -4971,12 +4971,12 @@ func (m *SpanPresence) MarshalVT() (dAtA []byte, err error) {
 	return dAtA[:n], nil
 }
 
-func (m *SpanPresence) MarshalToVT(dAtA []byte) (int, error) {
+func (m *ProfiledSpan) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *SpanPresence) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *ProfiledSpan) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m == nil {
 		return 0, nil
 	}
@@ -5909,7 +5909,7 @@ func (m *TimeSeriesAnomaly) SizeVT() (n int) {
 	return n
 }
 
-func (m *SelectSpanPresenceRequest) SizeVT() (n int) {
+func (m *SelectSpansRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -5941,7 +5941,7 @@ func (m *SelectSpanPresenceRequest) SizeVT() (n int) {
 	return n
 }
 
-func (m *SelectSpanPresenceResponse) SizeVT() (n int) {
+func (m *SelectSpansResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -5957,7 +5957,7 @@ func (m *SelectSpanPresenceResponse) SizeVT() (n int) {
 	return n
 }
 
-func (m *SpanPresence) SizeVT() (n int) {
+func (m *ProfiledSpan) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -10856,7 +10856,7 @@ func (m *TimeSeriesAnomaly) UnmarshalVT(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *SelectSpanPresenceRequest) UnmarshalVT(dAtA []byte) error {
+func (m *SelectSpansRequest) UnmarshalVT(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
 	for iNdEx < l {
@@ -10879,10 +10879,10 @@ func (m *SelectSpanPresenceRequest) UnmarshalVT(dAtA []byte) error {
 		fieldNum := int32(wire >> 3)
 		wireType := int(wire & 0x7)
 		if wireType == 4 {
-			return fmt.Errorf("proto: SelectSpanPresenceRequest: wiretype end group for non-group")
+			return fmt.Errorf("proto: SelectSpansRequest: wiretype end group for non-group")
 		}
 		if fieldNum <= 0 {
-			return fmt.Errorf("proto: SelectSpanPresenceRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+			return fmt.Errorf("proto: SelectSpansRequest: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		case 1:
@@ -11041,7 +11041,7 @@ func (m *SelectSpanPresenceRequest) UnmarshalVT(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *SelectSpanPresenceResponse) UnmarshalVT(dAtA []byte) error {
+func (m *SelectSpansResponse) UnmarshalVT(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
 	for iNdEx < l {
@@ -11064,10 +11064,10 @@ func (m *SelectSpanPresenceResponse) UnmarshalVT(dAtA []byte) error {
 		fieldNum := int32(wire >> 3)
 		wireType := int(wire & 0x7)
 		if wireType == 4 {
-			return fmt.Errorf("proto: SelectSpanPresenceResponse: wiretype end group for non-group")
+			return fmt.Errorf("proto: SelectSpansResponse: wiretype end group for non-group")
 		}
 		if fieldNum <= 0 {
-			return fmt.Errorf("proto: SelectSpanPresenceResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+			return fmt.Errorf("proto: SelectSpansResponse: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		case 1:
@@ -11099,7 +11099,7 @@ func (m *SelectSpanPresenceResponse) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Spans = append(m.Spans, &SpanPresence{})
+			m.Spans = append(m.Spans, &ProfiledSpan{})
 			if err := m.Spans[len(m.Spans)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
@@ -11126,7 +11126,7 @@ func (m *SelectSpanPresenceResponse) UnmarshalVT(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *SpanPresence) UnmarshalVT(dAtA []byte) error {
+func (m *ProfiledSpan) UnmarshalVT(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
 	for iNdEx < l {
@@ -11149,10 +11149,10 @@ func (m *SpanPresence) UnmarshalVT(dAtA []byte) error {
 		fieldNum := int32(wire >> 3)
 		wireType := int(wire & 0x7)
 		if wireType == 4 {
-			return fmt.Errorf("proto: SpanPresence: wiretype end group for non-group")
+			return fmt.Errorf("proto: ProfiledSpan: wiretype end group for non-group")
 		}
 		if fieldNum <= 0 {
-			return fmt.Errorf("proto: SpanPresence: illegal tag %d (wire type %d)", fieldNum, wire)
+			return fmt.Errorf("proto: ProfiledSpan: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		case 1:

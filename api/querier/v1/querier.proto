@@ -61,9 +61,9 @@ service QuerierService {
     option (gnostic.openapi.v3.operation).tags = "scope/public";
   }
 
-  // SelectSpanPresence returns spans with stored profiling samples and their
+  // SelectSpans returns spans with stored profiling samples and their
   // total sample values, grouped by trace ID, span ID, and profile type.
-  rpc SelectSpanPresence(SelectSpanPresenceRequest) returns (SelectSpanPresenceResponse) {
+  rpc SelectSpans(SelectSpansRequest) returns (SelectSpansResponse) {
     option (gnostic.openapi.v3.operation).tags = "scope/internal";
   }
 
@@ -464,7 +464,7 @@ message TimeSeriesAnomaly {
   double priority_score = 10;
 }
 
-// SelectSpanPresenceRequest restricts the search by time and profile labels.
+// SelectSpansRequest restricts the search by time and profile labels.
 // At least one of span_selector or trace_id_selector must be nonempty.
 // IDs within each selector are alternatives (OR). When both selectors are
 // supplied, the same sample must match one ID from each selector (AND).
@@ -482,7 +482,7 @@ message TimeSeriesAnomaly {
 //     or (span 2, trace B), if those pairs occur on stored samples.
 //     Excludes span 3 in trace A and span 1 in trace C.
 //     A span match on one sample and a trace match on another do not qualify.
-message SelectSpanPresenceRequest {
+message SelectSpansRequest {
   // Milliseconds since epoch.
   int64 start = 1;
   // Milliseconds since epoch.
@@ -496,12 +496,12 @@ message SelectSpanPresenceRequest {
   repeated string trace_id_selector = 5;
 }
 
-message SelectSpanPresenceResponse {
+message SelectSpansResponse {
   // Only spans with matching stored samples are returned.
-  repeated SpanPresence spans = 1;
+  repeated ProfiledSpan spans = 1;
 }
 
-message SpanPresence {
+message ProfiledSpan {
   // Empty if matching samples have no stored trace ID. Such samples can only
   // match requests with an empty trace_id_selector.
   string trace_id = 1;
