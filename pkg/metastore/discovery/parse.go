@@ -22,7 +22,7 @@ func NewDiscovery(l log.Logger, address string, reg prometheus.Registerer) (Disc
 		return NewDNSDiscovery(l, address, p), nil
 	}
 	if strings.HasPrefix(address, "kubernetes:///") {
-		kubeClient, err := kuberesolver.NewInClusterK8sClient()
+		kubeClient, err := kuberesolver.NewInClusterK8sClient(l)
 		if err != nil {
 			return nil, err
 		}

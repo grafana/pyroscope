@@ -15,7 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/fsnotify/fsnotify"
+	"github.com/go-kit/log"
+	"github.com/go-kit/log/level"
 )
 
 const (
@@ -23,6 +24,7 @@ const (
 	serviceAccountCACert    = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
 	kubernetesNamespaceFile = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
 	defaultNamespace        = "default"
+	tokenRefreshPeriod      = time.Minute
 )
 
 // K8sClient is minimal kubernetes client interface
@@ -32,21 +34,15 @@ type K8sClient interface {
 	Host() string
 }
 
-// tokenRefreshPeriod is how long a cached service account token is
-// used before it is re-read from disk. Projected service account tokens
-// are rotated by the kubelet, and fsnotify events are not reliable
-// enough to be the only refresh mechanism: if an event is missed or the
-// watcher fails, the in-memory token is never replaced and every API
-// request starts failing with 401 until the pod restarts.
-const tokenRefreshPeriod = time.Minute
-
 type k8sClient struct {
-	host        string
-	token       string
+	host       string
+	httpClient *http.Client
+	logger     log.Logger
+
 	tokenFile   string
+	tokenMu     sync.Mutex
+	token       string
 	tokenReadAt time.Time
-	tokenLck    sync.RWMutex
-	httpClient  *http.Client
 }
 
 func (kc *k8sClient) GetRequest(url string) (*http.Request, error) {
@@ -63,35 +59,32 @@ func (kc *k8sClient) GetRequest(url string) (*http.Request, error) {
 	return req, nil
 }
 
-// currentToken returns the cached service account token, re-reading it
-// from disk when the cached copy is older than tokenRefreshPeriod. A
-// failed re-read is not an error: the cached token is kept and the next
-// request retries.
 func (kc *k8sClient) currentToken() string {
-	kc.tokenLck.RLock()
-	token, readAt, tokenFile := kc.token, kc.tokenReadAt, kc.tokenFile
-	kc.tokenLck.RUnlock()
-	if tokenFile == "" || time.Since(readAt) < tokenRefreshPeriod {
-		return token
-	}
-	// Serialize the re-read so that concurrent requests refresh at most
-	// once per period, and a delayed disk read cannot clobber a newer
-	// token delivered via fsnotify.
-	kc.tokenLck.Lock()
-	defer kc.tokenLck.Unlock()
-	if time.Since(kc.tokenReadAt) < tokenRefreshPeriod {
+	kc.tokenMu.Lock()
+	defer kc.tokenMu.Unlock()
+	if kc.tokenFile == "" || time.Since(kc.tokenReadAt) < tokenRefreshPeriod {
 		return kc.token
 	}
-	refreshed, err := os.ReadFile(tokenFile)
-	if err != nil {
-		// Keep the cached token and retry after the next period
-		// instead of hitting the filesystem on every request.
-		kc.tokenReadAt = time.Now()
-		return kc.token
-	}
-	kc.token = string(refreshed)
 	kc.tokenReadAt = time.Now()
+	token, err := readToken(kc.tokenFile)
+	if err != nil {
+		level.Warn(kc.logger).Log("msg", "failed to refresh service account token, keeping the cached one", "err", err)
+		return kc.token
+	}
+	kc.token = token
 	return kc.token
+}
+
+func readToken(path string) (string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	token := strings.TrimSpace(string(b))
+	if token == "" {
+		return "", fmt.Errorf("service account token file %s is empty", path)
+	}
+	return token, nil
 }
 
 func (kc *k8sClient) Do(req *http.Request) (*http.Response, error) {
@@ -102,20 +95,13 @@ func (kc *k8sClient) Host() string {
 	return kc.host
 }
 
-func (kc *k8sClient) setToken(token string) {
-	kc.tokenLck.Lock()
-	defer kc.tokenLck.Unlock()
-	kc.token = token
-	kc.tokenReadAt = time.Now()
-}
-
 // NewInClusterK8sClient creates K8sClient if it is inside Kubernetes
-func NewInClusterK8sClient() (K8sClient, error) {
+func NewInClusterK8sClient(logger log.Logger) (K8sClient, error) {
 	host, port := os.Getenv("KUBERNETES_SERVICE_HOST"), os.Getenv("KUBERNETES_SERVICE_PORT")
 	if len(host) == 0 || len(port) == 0 {
 		return nil, fmt.Errorf("unable to load in-cluster configuration, KUBERNETES_SERVICE_HOST and KUBERNETES_SERVICE_PORT must be defined")
 	}
-	token, err := os.ReadFile(serviceAccountToken)
+	token, err := readToken(serviceAccountToken)
 	if err != nil {
 		return nil, err
 	}
@@ -131,59 +117,14 @@ func NewInClusterK8sClient() (K8sClient, error) {
 	}}
 	httpClient := &http.Client{Transport: transport, Timeout: time.Nanosecond * 0}
 
-	client := &k8sClient{
+	return &k8sClient{
 		host:        "https://" + net.JoinHostPort(host, port),
-		token:       string(token),
-		tokenFile:   serviceAccountToken,
-		tokenReadAt: time.Now(),
 		httpClient:  httpClient,
-	}
-
-	// Create a new file watcher to listen for new Service Account tokens
-	watcher, err := fsnotify.NewWatcher()
-	if err != nil {
-		return nil, err
-	}
-
-	go func() {
-		for {
-			select {
-			case event, ok := <-watcher.Events:
-				if !ok {
-					return
-				}
-				// k8s configmaps uses symlinks, we need this workaround.
-				// original configmap file is removed
-				if event.Op.Has(fsnotify.Remove) || event.Op.Has(fsnotify.Chmod) {
-					// remove watcher since the file is removed
-					watcher.Remove(event.Name)
-					// add a new watcher pointing to the new symlink/file
-					watcher.Add(serviceAccountToken)
-					token, err := os.ReadFile(serviceAccountToken)
-					if err == nil {
-						client.setToken(string(token))
-					}
-				}
-				if event.Has(fsnotify.Write) {
-					token, err := os.ReadFile(serviceAccountToken)
-					if err == nil {
-						client.setToken(string(token))
-					}
-				}
-			case _, ok := <-watcher.Errors:
-				if !ok {
-					return
-				}
-			}
-		}
-	}()
-
-	err = watcher.Add(serviceAccountToken)
-	if err != nil {
-		return nil, err
-	}
-
-	return client, nil
+		logger:      logger,
+		tokenFile:   serviceAccountToken,
+		token:       token,
+		tokenReadAt: time.Now(),
+	}, nil
 }
 
 // NewInsecureK8sClient creates an insecure k8s client which is suitable
@@ -192,6 +133,7 @@ func NewInsecureK8sClient(apiURL string) K8sClient {
 	return &k8sClient{
 		host:       apiURL,
 		httpClient: http.DefaultClient,
+		logger:     log.NewNopLogger(),
 	}
 }
 
