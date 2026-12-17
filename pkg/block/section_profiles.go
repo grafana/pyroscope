@@ -161,11 +161,11 @@ func (f *ParquetFile) fetchFooter(ctx context.Context, buf *bufferpool.Buffer, e
 		return nil
 	}
 
-	// reset buffer
+	// The footer was larger than estimatedSize; fetch an expanded tail so
+	// ColumnIndex and OffsetIndex immediately preceding the footer are also cached.
+	expanded := min(f.size, max(s, s+estimatedSize))
 	buf.B = buf.B[:0]
-
-	// Fetch exact footer to buf for sure.
-	return objstore.ReadRange(ctx, buf, f.path, f.storage, f.off+f.size-s, s)
+	return objstore.ReadRange(ctx, buf, f.path, f.storage, f.off+f.size-expanded, expanded)
 }
 
 func (f *ParquetFile) Close() error {
