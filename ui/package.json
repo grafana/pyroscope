@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --mode admin",
     "type-check": "tsc -b --noEmit",
     "lint": "eslint .",
     "lint:fix": "prettier --write . && eslint . --fix",

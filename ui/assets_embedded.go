@@ -17,7 +17,15 @@ var AssetsEmbedded = true
 var assets embed.FS
 
 func Assets() (http.FileSystem, error) {
-	fsys, err := fs.Sub(assets, "dist")
+	return assetDir("dist/reader")
+}
+
+func AdminAssets() (http.FileSystem, error) {
+	return assetDir("dist/admin")
+}
+
+func assetDir(path string) (http.FileSystem, error) {
+	fsys, err := fs.Sub(assets, path)
 
 	if err != nil {
 		return nil, err
@@ -29,7 +37,7 @@ func Assets() (http.FileSystem, error) {
 // NewIndexHandler parses and executes the vite-built index.html
 // Then returns a handler that serves that templated file
 func NewIndexHandler(basePath string) (http.HandlerFunc, error) {
-	indexPath := filepath.Join("dist", "index.html")
+	indexPath := filepath.Join("dist", "reader", "index.html")
 	p, err := assets.ReadFile(indexPath)
 	if err != nil {
 		return nil, err

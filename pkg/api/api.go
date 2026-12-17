@@ -184,14 +184,19 @@ func (a *API) RegisterAPI(statusService statusv1.StatusServiceServer) error {
 	}
 	uiFileServer := http.FileServer(uiAssets)
 
-	// Static assets and /assets are needed on the admin server too —
-	// query-diagnostics pages reference /static/ CSS and /assets/admin.{css,js}.
+	adminAssets, err := ui.AdminAssets()
+	if err != nil {
+		return fmt.Errorf("unable to initialize the admin UI: %w", err)
+	}
+	a.registerAdminRoute("/admin-assets/", http.StripPrefix("/admin-assets", http.FileServer(adminAssets)), a.registerOptionsPrefixPublicAccess()...)
+
+	// Server-rendered pages on both listeners use the legacy static files.
 	a.RegisterRoute("/static/", http.FileServer(http.FS(staticFiles)), a.registerOptionsPrefixPublicAccess()...)
-	a.RegisterRoute("/assets/", uiFileServer, a.registerOptionsPrefixPublicAccess()...)
 	if a.adminRouter != nil && a.adminMode != AdminServerDisabled {
 		registerRoute(a.logger, a.adminRouter, "/static/", http.FileServer(http.FS(staticFiles)), a.registerOptionsPrefixPublicAccess()...)
-		registerRoute(a.logger, a.adminRouter, "/assets/", uiFileServer, a.registerOptionsPrefixPublicAccess()...)
 	}
+	a.RegisterRoute("/assets/", uiFileServer, a.registerOptionsPrefixPublicAccess()...)
+	a.RegisterRoute("/favicon.svg", uiFileServer, a.registerOptionsPublicAccess()...)
 
 	// The UI used to be at /ui, but now it's at /.
 	a.RegisterRoute("/ui", http.RedirectHandler("/", http.StatusFound), a.registerOptionsPrefixPublicAccess()...)
