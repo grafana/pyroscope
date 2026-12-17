@@ -341,9 +341,12 @@ type InvokeOptions struct {
 	CollectDiagnostics bool `protobuf:"varint,2,opt,name=collect_diagnostics,json=collectDiagnostics,proto3" json:"collect_diagnostics,omitempty"`
 	// Run final report processing after this invocation completes. Set only for
 	// the root invocation; child invocations must clear this flag.
-	Finalize      bool `protobuf:"varint,3,opt,name=finalize,proto3" json:"finalize,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Finalize bool `protobuf:"varint,3,opt,name=finalize,proto3" json:"finalize,omitempty"`
+	// Maximum number of read nodes that may run at a time below the node that
+	// receives this request. 0 means no limit.
+	MaxConcurrency int32 `protobuf:"varint,4,opt,name=max_concurrency,json=maxConcurrency,proto3" json:"max_concurrency,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *InvokeOptions) Reset() {
@@ -395,6 +398,13 @@ func (x *InvokeOptions) GetFinalize() bool {
 		return x.Finalize
 	}
 	return false
+}
+
+func (x *InvokeOptions) GetMaxConcurrency() int32 {
+	if x != nil {
+		return x.MaxConcurrency
+	}
+	return 0
 }
 
 type InvokeRequest struct {
@@ -3009,11 +3019,12 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x0elabel_selector\x18\x03 \x01(\tR\rlabelSelector\x12%\n" +
 	"\x05query\x18\x04 \x03(\v2\x0f.query.v1.QueryR\x05query\";\n" +
 	"\rQueryResponse\x12*\n" +
-	"\areports\x18\x01 \x03(\v2\x10.query.v1.ReportR\areports\"\x88\x01\n" +
+	"\areports\x18\x01 \x03(\v2\x10.query.v1.ReportR\areports\"\xb1\x01\n" +
 	"\rInvokeOptions\x12*\n" +
 	"\x11sanitize_on_merge\x18\x01 \x01(\bR\x0fsanitizeOnMerge\x12/\n" +
 	"\x13collect_diagnostics\x18\x02 \x01(\bR\x12collectDiagnostics\x12\x1a\n" +
-	"\bfinalize\x18\x03 \x01(\bR\bfinalize\"\x96\x02\n" +
+	"\bfinalize\x18\x03 \x01(\bR\bfinalize\x12'\n" +
+	"\x0fmax_concurrency\x18\x04 \x01(\x05R\x0emaxConcurrency\"\x96\x02\n" +
 	"\rInvokeRequest\x12\x16\n" +
 	"\x06tenant\x18\x01 \x03(\tR\x06tenant\x12\x1d\n" +
 	"\n" +

@@ -102,9 +102,10 @@ type Limits struct {
 	StoreGatewayTenantShardSize int `yaml:"store_gateway_tenant_shard_size" json:"store_gateway_tenant_shard_size"`
 
 	// Query frontend.
-	QuerySplitDuration       model.Duration `yaml:"split_queries_by_interval" json:"split_queries_by_interval"`
-	QuerySanitizeOnMerge     bool           `yaml:"query_sanitize_on_merge" json:"query_sanitize_on_merge"`
-	MaxAsyncQueryConcurrency int            `yaml:"max_async_query_concurrency" json:"max_async_query_concurrency"`
+	QuerySplitDuration           model.Duration `yaml:"split_queries_by_interval" json:"split_queries_by_interval"`
+	QuerySanitizeOnMerge         bool           `yaml:"query_sanitize_on_merge" json:"query_sanitize_on_merge"`
+	MaxAsyncQueryConcurrency     int            `yaml:"max_async_query_concurrency" json:"max_async_query_concurrency"`
+	MaxAsyncQueryReadConcurrency int            `yaml:"max_async_query_read_concurrency" json:"max_async_query_read_concurrency" category:"experimental"`
 
 	// Compactor.
 	CompactorBlocksRetentionPeriod     model.Duration `yaml:"compactor_blocks_retention_period" json:"compactor_blocks_retention_period"`
@@ -190,6 +191,7 @@ func (l *Limits) RegisterFlags(f *flag.FlagSet) {
 	f.Var(&l.QuerySplitDuration, "querier.split-queries-by-interval", "Split queries by a time interval and execute in parallel. The value 0 disables splitting by time")
 	f.BoolVar(&l.QuerySanitizeOnMerge, "querier.sanitize-on-merge", true, "Whether profiles should be sanitized when merging.")
 	f.IntVar(&l.MaxAsyncQueryConcurrency, "query-frontend.max-async-query-concurrency", 5, "Maximum number of concurrent async queries per tenant. 0 to disable async queries.")
+	f.IntVar(&l.MaxAsyncQueryReadConcurrency, "query-frontend.max-async-query-read-concurrency", 10, "Maximum number of read requests that one async query runs in the query-backends at a time. Each read request covers up to 4 blocks. 0 to disable the limit.")
 
 	f.IntVar(&l.MaxQueryParallelism, "querier.max-query-parallelism", 0, "Maximum number of queries that will be scheduled in parallel by the frontend.")
 
@@ -528,6 +530,12 @@ func (o *Overrides) QuerySanitizeOnMerge(tenantID string) bool {
 // MaxAsyncQueryConcurrency returns the maximum number of concurrent async queries per tenant.
 func (o *Overrides) MaxAsyncQueryConcurrency(tenantID string) int {
 	return o.getOverridesForTenant(tenantID).MaxAsyncQueryConcurrency
+}
+
+// MaxAsyncQueryReadConcurrency returns the maximum number of read requests
+// that one async query runs in the query-backends at a time.
+func (o *Overrides) MaxAsyncQueryReadConcurrency(tenantID string) int {
+	return o.getOverridesForTenant(tenantID).MaxAsyncQueryReadConcurrency
 }
 
 // CompactorTenantShardSize returns number of compactors that this user can use. 0 = all compactors.
