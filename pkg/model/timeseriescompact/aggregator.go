@@ -53,7 +53,7 @@ func (a *Aggregator) addExemplars(exemplars []*queryv1.Exemplar) {
 		} else {
 			entry.refSets = append(entry.refSets, ex.AttributeRefs)
 		}
-		if ex.Value > existing.Value {
+		if exemplarPreferred(ex, existing) {
 			a.exemplars[entry.idx] = ex
 		}
 		a.exemplarByID[ex.ProfileId] = entry
@@ -158,6 +158,20 @@ func exemplarBetter(a, b *queryv1.Exemplar) bool {
 	return a.ProfileId < b.ProfileId
 }
 
+// exemplarPreferred reports whether candidate should replace current as the
+// representative exemplar of a profile ID: the higher value wins, ties are
+// broken by the lower span ID and then the earlier timestamp, so the result
+// does not depend on the merge order.
+func exemplarPreferred(candidate, current *queryv1.Exemplar) bool {
+	if candidate.Value != current.Value {
+		return candidate.Value > current.Value
+	}
+	if candidate.SpanId != current.SpanId {
+		return candidate.SpanId < current.SpanId
+	}
+	return candidate.Timestamp < current.Timestamp
+}
+
 // MergeExemplars combines two exemplar lists.
 // For exemplars with the same profileID, it keeps the highest value and intersects attribute refs.
 func MergeExemplars(a, b []*queryv1.Exemplar) []*queryv1.Exemplar {
@@ -189,7 +203,7 @@ func MergeExemplars(a, b []*queryv1.Exemplar) []*queryv1.Exemplar {
 				refSets:  [][]int64{ex.AttributeRefs},
 			}
 		} else {
-			if ex.Value > existing.exemplar.Value {
+			if exemplarPreferred(ex, existing.exemplar) {
 				existing.exemplar = ex
 			}
 			existing.refSets = append(existing.refSets, ex.AttributeRefs)

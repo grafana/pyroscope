@@ -245,3 +245,31 @@ func BenchmarkAggregator_ManyExemplarsInStep(b *testing.B) {
 		})
 	}
 }
+
+func TestAggregator_EqualValueExemplars_IndependentOfOrder(t *testing.T) {
+	newExemplar := func(spanID string, refs ...int64) *queryv1.Exemplar {
+		return &queryv1.Exemplar{ProfileId: "prof-1", SpanId: spanID, Value: 100, Timestamp: 1000, AttributeRefs: refs}
+	}
+	for _, order := range [][]string{{"span-b", "span-a"}, {"span-a", "span-b"}} {
+		var a Aggregator
+		refs := map[string][]int64{"span-a": {1, 2}, "span-b": {1, 3}}
+		for _, spanID := range order {
+			a.Add(1000, &CompactValue{Value: 1, Exemplars: []*queryv1.Exemplar{newExemplar(spanID, refs[spanID]...)}})
+		}
+		pt := a.GetAndReset()
+		require.Len(t, pt.Exemplars, 1)
+		assert.Equal(t, "span-a", pt.Exemplars[0].SpanId, "order %v", order)
+		// Attribute refs are still intersected across the merged exemplars.
+		assert.Equal(t, []int64{1}, pt.Exemplars[0].AttributeRefs, "order %v", order)
+	}
+}
+
+func TestMergeExemplars_EqualValue_IndependentOfOrder(t *testing.T) {
+	x := []*queryv1.Exemplar{{ProfileId: "prof-1", SpanId: "span-b", Value: 100, AttributeRefs: []int64{1, 3}}}
+	y := []*queryv1.Exemplar{{ProfileId: "prof-1", SpanId: "span-a", Value: 100, AttributeRefs: []int64{1, 2}}}
+	for _, r := range [][]*queryv1.Exemplar{MergeExemplars(x, y), MergeExemplars(y, x)} {
+		require.Len(t, r, 1)
+		assert.Equal(t, "span-a", r[0].SpanId)
+		assert.Equal(t, []int64{1}, r[0].AttributeRefs)
+	}
+}
