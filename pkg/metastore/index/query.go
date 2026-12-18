@@ -321,12 +321,11 @@ func (q *metadataLabelQuerier) buildLabels(s *store.Shard, matcher *metadata.Lab
 	if blocks := s.Blocks(q.shards.tx); blocks != nil {
 		for blocks.Next() {
 			kv := blocks.At()
+			md := q.shards.index.blocks.getOrDecode(s, kv)
+			labels.Add(md)
 			if minTime, maxTime, err := blockMetaTimeBounds(kv.Value); err == nil && !q.query.overlapsUnixMilli(minTime, maxTime) {
-				labels.Add(q.shards.index.blocks.getOrDecode(s, kv))
 				continue
 			}
-			md := q.shards.index.blocks.getOrCreate(s, kv)
-			labels.Add(md)
 			q.matchDatasets(s, matcher, md)
 		}
 	}

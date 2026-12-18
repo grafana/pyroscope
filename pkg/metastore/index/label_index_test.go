@@ -659,7 +659,7 @@ func TestIndex_ShardLabelIndex_Metrics(t *testing.T) {
 	assert.Equal(t, present, gauge("index_shard_label_index_label_sets", "absent"))
 }
 
-func TestIndex_ShardLabelIndex_BuildDoesNotCacheOutOfRangeBlocks(t *testing.T) {
+func TestIndex_ShardLabelIndex_BuildDoesNotCacheBlocks(t *testing.T) {
 	config := DefaultConfig
 	config.ShardLabelIndex = true
 	s := newLabelTestSuite(t, config)
@@ -695,6 +695,19 @@ func TestIndex_ShardLabelIndex_BuildDoesNotCacheOutOfRangeBlocks(t *testing.T) {
 		assert.NotEmpty(t, labels)
 		return err
 	}))
+
+	s.restart()
+	require.NoError(t, s.db.View(func(tx *bbolt.Tx) error {
+		expected, _, err := s.idx.queryMetadataLabels(tx, context.Background(), query, false)
+		require.NoError(t, err)
+		s.restart()
+		actual, stats, err := s.idx.queryMetadataLabels(tx, context.Background(), query, true)
+		assert.Equal(t, 1, stats.built)
+		assert.Equal(t, labelStrings(expected), labelStrings(actual))
+		return err
+	}))
+	assert.Zero(t, s.idx.blocks.read.Len())
+	assert.Zero(t, s.idx.blocks.write.Len())
 }
 
 func TestIndex_ShardLabelIndex_SnapshotSkipsNewStrings(t *testing.T) {
