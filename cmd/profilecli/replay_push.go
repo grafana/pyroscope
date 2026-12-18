@@ -123,6 +123,19 @@ type replayPushParams struct {
 	BatchWait      time.Duration
 	Workers        int
 	ExpectedSHA256 string
+	// OverrideTimestamps rewrites each profile's timestamp to its scheduled
+	// replay time. When false, profiles keep their recorded timestamps.
+	OverrideTimestamps bool
+}
+
+// profileTime returns the timestamp to write into a replayed profile: its
+// scheduled replay time, or its recorded timestamp with
+// --no-override-timestamps.
+func (p *replayPushParams) profileTime(rec replayRecord, scheduled time.Time) time.Time {
+	if p.OverrideTimestamps {
+		return scheduled
+	}
+	return time.Unix(0, rec.TimestampNanos)
 }
 
 func addReplayPushParams(cmd commander) *replayPushParams {
@@ -139,6 +152,7 @@ func addReplayPushParams(cmd commander) *replayPushParams {
 	cmd.Flag("batch-wait", "Maximum time to accumulate a batch before flushing it, once the first profile in the batch becomes due.").Default("500ms").DurationVar(&params.BatchWait)
 	cmd.Flag("workers", "Number of concurrent push workers. Each worker sends one batch at a time; increasing this hides network round-trip latency.").Default("16").IntVar(&params.Workers)
 	cmd.Flag("sha256", "Expected SHA-256 hex digest of the raw (compressed) input file. If set, the digest is verified after each read pass; an error is returned on mismatch. When omitted the computed digest is still logged.").StringVar(&params.ExpectedSHA256)
+	cmd.Flag("override-timestamps", "Rewrite each profile's timestamp to its replay time. Use --no-override-timestamps to push profiles with their recorded timestamps, for example to restore a dump; this requires --no-loop and a destination that accepts profiles of that age.").Default("true").BoolVar(&params.OverrideTimestamps)
 	return params
 }
 
@@ -418,6 +432,9 @@ func replayPush(ctx context.Context, params *replayPushParams) error {
 	if params.BatchWait < 0 {
 		return errors.New("--batch-wait must not be negative")
 	}
+	if !params.OverrideTimestamps && params.Loop {
+		return errors.New("--no-override-timestamps requires --no-loop: every loop would push the same timestamps again")
+	}
 
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -577,7 +594,7 @@ func runReplayReaderCycle(
 		}
 		batch := make([]*pushv1.RawProfileSeries, 0, params.BatchSize)
 		for {
-			series, buildErr := buildSeries(current, scheduledTarget(current), params.ExtraLabels)
+			series, buildErr := buildSeries(current, params.profileTime(current, scheduledTarget(current)), params.ExtraLabels)
 			if buildErr != nil {
 				buildFailed++
 				level.Error(logger).Log("msg", "failed to prepare replayed profile", "err", buildErr)
@@ -699,7 +716,7 @@ func runReplayCycleWithWait(
 		}
 
 		batch := make([]*pushv1.RawProfileSeries, 0, params.BatchSize)
-		series, err := buildSeries(first, firstTarget, params.ExtraLabels)
+		series, err := buildSeries(first, params.profileTime(first, firstTarget), params.ExtraLabels)
 		if err != nil {
 			buildFailed++
 			level.Error(logger).Log("msg", "failed to prepare replayed profile", "err", err)
@@ -719,7 +736,7 @@ func runReplayCycleWithWait(
 				interrupted = true
 				break
 			}
-			if series, err := buildSeries(next, nextTarget, params.ExtraLabels); err != nil {
+			if series, err := buildSeries(next, params.profileTime(next, nextTarget), params.ExtraLabels); err != nil {
 				buildFailed++
 				level.Error(logger).Log("msg", "failed to prepare replayed profile", "err", err)
 			} else {
@@ -776,9 +793,9 @@ func checkReplaySHA256(input, computed, expected string) error {
 	return nil
 }
 
-// buildSeries reconstructs the pprof profile with its timestamp rewritten to
-// target (the scheduled wall-clock replay time), ready to be included in a
-// push request.
+// buildSeries reconstructs the pprof profile with its timestamp set to target
+// (the scheduled wall-clock replay time, or the recorded timestamp; see
+// replayPushParams.profileTime), ready to be included in a push request.
 func buildSeries(rec replayRecord, target time.Time, extraLabels map[string]string) (*pushv1.RawProfileSeries, error) {
 	profile, err := pprof.RawFromBytes(rec.Pprof)
 	if err != nil {

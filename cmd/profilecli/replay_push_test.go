@@ -396,3 +396,62 @@ func TestOpenReplayReader_NotFound(t *testing.T) {
 	_, _, err := openReplayReader(context.Background(), filepath.Join(t.TempDir(), "does-not-exist.replay"))
 	require.Error(t, err)
 }
+
+func TestReplayPushCLIFlags_OverrideTimestamps(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want bool
+	}{
+		{nil, true},
+		{[]string{"--override-timestamps"}, true},
+		{[]string{"--no-override-timestamps"}, false},
+	} {
+		app := kingpin.New("profilecli", "test replay arguments")
+		push := app.Command("replay", "replay").Command("push", "push")
+		params := addReplayPushParams(push)
+		_, err := app.Parse(append([]string{"replay", "push", "--input=fixture.replay"}, tc.args...))
+		require.NoError(t, err)
+		assert.Equal(t, tc.want, params.OverrideTimestamps, "args %v", tc.args)
+	}
+}
+
+func TestReplayPush_KeepTimestampsRequiresNoLoop(t *testing.T) {
+	params := &replayPushParams{Input: "fixture.replay", Speed: 1, BatchSize: 1, Loop: true}
+	err := replayPush(context.Background(), params)
+	require.ErrorContains(t, err, "--no-override-timestamps requires --no-loop")
+}
+
+func TestRunReplayCycle_TimestampOverride(t *testing.T) {
+	pprofBytes := testPprofBytes(t)
+	records := []replayRecord{
+		{Labels: []*typesv1.LabelPair{{Name: "service_name", Value: "svc"}}, TimestampNanos: 1_000_000_000, Pprof: pprofBytes},
+		{Labels: []*typesv1.LabelPair{{Name: "service_name", Value: "svc"}}, TimestampNanos: 2_000_000_000, Pprof: pprofBytes},
+	}
+	cycleStart := time.Unix(100, 0)
+
+	for _, tc := range []struct {
+		override bool
+		want     []int64
+	}{
+		{true, []int64{cycleStart.UnixNano(), cycleStart.Add(time.Second).UnixNano()}},
+		{false, []int64{1_000_000_000, 2_000_000_000}},
+	} {
+		fake := &fakePusherClient{}
+		params := &replayPushParams{Speed: 1, BatchSize: 10, BatchWait: 0, OverrideTimestamps: tc.override}
+		waiter := &fakeReplayWaiter{now: cycleStart}
+		pushed, failed, interrupted := runReplayCycleWithWait(context.Background(), fake, records, records[0].TimestampNanos, cycleStart, params, waiter.waitUntil)
+		require.False(t, interrupted)
+		require.Equal(t, 0, failed)
+		require.Equal(t, len(records), pushed)
+
+		var got []int64
+		for _, req := range fake.requests {
+			for _, s := range req.Series {
+				p, err := pprof.RawFromBytes(s.Samples[0].RawProfile)
+				require.NoError(t, err)
+				got = append(got, p.TimeNanos)
+			}
+		}
+		assert.Equal(t, tc.want, got, "override=%v", tc.override)
+	}
+}
