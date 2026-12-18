@@ -128,6 +128,7 @@ type replayPushParams struct {
 func addReplayPushParams(cmd commander) *replayPushParams {
 	params := &replayPushParams{ExtraLabels: map[string]string{}}
 	params.phlareClient = addPhlareClient(cmd)
+	params.userAgent = "profilecli-replay/" + cliVersion
 	params.ReplayBucket = addReplayBucketParams(cmd)
 
 	cmd.Flag("input", "Path to the replay dump file produced by `replay dump`. Accepts a local file path or an http(s) URL. Exactly one of --input and --input-object is required.").Short('i').StringVar(&params.Input)

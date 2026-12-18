@@ -46,6 +46,7 @@ func addCanaryExporterParams(ceCmd commander) *canaryExporterParams {
 	ceCmd.Flag("test-delay", "The delay between ingest and query requests.").Default("2s").DurationVar(&params.TestDelay)
 	ceCmd.Flag("query-probe-set", "Which set of probes to use for query requests. Available sets are \"default\", \"extended\", and \"all\" (extended + v2 only tests).").Default("default").EnumVar(&params.QueryProbeSet, "default", "extended", "all")
 	params.phlareClient = addPhlareClient(ceCmd)
+	params.userAgent = "profilecli-canary/" + cliVersion
 
 	return params
 }
