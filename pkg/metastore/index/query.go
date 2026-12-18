@@ -238,18 +238,28 @@ func cloneDatasetMetadataForQuery(ds *metastorev1.Dataset) *metastorev1.Dataset 
 	}
 }
 
-func newMetadataLabelQuerier(tx *bbolt.Tx, q *metadataQuery) *metadataLabelQuerier {
+func newMetadataLabelQuerier(tx *bbolt.Tx, q *metadataQuery, useIndex bool) *metadataLabelQuerier {
 	return &metadataLabelQuerier{
-		query:  q,
-		shards: newShardIterator(tx, q.index, q.startTime, q.endTime, q.tenants...),
-		labels: metadata.NewLabelsCollector(q.labels...),
+		query:    q,
+		shards:   newShardIterator(tx, q.index, q.startTime, q.endTime, q.tenants...),
+		labels:   metadata.NewLabelsCollector(q.labels...),
+		useIndex: useIndex,
 	}
 }
 
 type metadataLabelQuerier struct {
-	query  *metadataQuery
-	shards *shardIterator
-	labels *metadata.LabelsCollector
+	query    *metadataQuery
+	shards   *shardIterator
+	labels   *metadata.LabelsCollector
+	useIndex bool
+	stats    labelQueryStats
+}
+
+type labelQueryStats struct {
+	indexed       int
+	built         int
+	scanned       int
+	buildDuration time.Duration
 }
 
 func (q *metadataLabelQuerier) queryLabels(ctx context.Context) (*metadata.LabelsCollector, error) {
@@ -273,6 +283,25 @@ func (q *metadataLabelQuerier) collectLabels(s *store.Shard) error {
 	if !matcher.IsValid() {
 		return nil
 	}
+	if q.useIndex {
+		if tenants, ready := s.Labels.Tenants(); ready {
+			q.stats.indexed++
+			q.matchLabelSets(s, matcher, tenants)
+			q.labels.CollectMatches(matcher)
+			return nil
+		}
+		if labels := q.shards.index.shards.installLabels(s.Partition, s.Tenant, s.Shard, q.shards.version); labels != nil {
+			q.stats.built++
+			start := time.Now()
+			q.buildLabels(s, matcher, labels)
+			d := time.Since(start)
+			q.stats.buildDuration += d
+			q.shards.index.metrics.observeLabelIndexBuild(d)
+			q.labels.CollectMatches(matcher)
+			return nil
+		}
+		q.stats.scanned++
+	}
 	blocks := s.Blocks(q.shards.tx)
 	if blocks == nil {
 		return nil
@@ -282,18 +311,59 @@ func (q *metadataLabelQuerier) collectLabels(s *store.Shard) error {
 		if minTime, maxTime, err := blockMetaTimeBounds(kv.Value); err == nil && !q.query.overlapsUnixMilli(minTime, maxTime) {
 			continue
 		}
-		md := q.shards.index.blocks.getOrCreate(s, kv)
-		for _, ds := range md.Datasets {
-			if _, ok := q.query.tenantMap[s.StringTable.Lookup(ds.Tenant)]; !ok {
-				continue
-			}
-			if q.query.overlapsUnixMilli(ds.MinTime, ds.MaxTime) {
-				matcher.Matches(ds.Labels)
-			}
-		}
+		q.matchDatasets(s, matcher, q.shards.index.blocks.getOrCreate(s, kv))
 	}
 	q.labels.CollectMatches(matcher)
 	return nil
+}
+
+func (q *metadataLabelQuerier) buildLabels(s *store.Shard, matcher *metadata.LabelMatcher, labels *store.ShardLabels) {
+	if blocks := s.Blocks(q.shards.tx); blocks != nil {
+		for blocks.Next() {
+			kv := blocks.At()
+			md := q.shards.index.blocks.getOrDecode(s, kv)
+			labels.Add(md)
+			if minTime, maxTime, err := blockMetaTimeBounds(kv.Value); err == nil && !q.query.overlapsUnixMilli(minTime, maxTime) {
+				continue
+			}
+			q.matchDatasets(s, matcher, md)
+		}
+	}
+	labels.MarkReady()
+}
+
+func (q *metadataLabelQuerier) matchDatasets(s *store.Shard, matcher *metadata.LabelMatcher, md *metastorev1.BlockMeta) {
+	for _, ds := range md.Datasets {
+		if _, ok := q.query.tenantMap[s.StringTable.Lookup(ds.Tenant)]; !ok {
+			continue
+		}
+		if q.query.overlapsUnixMilli(ds.MinTime, ds.MaxTime) {
+			matcher.Matches(ds.Labels)
+		}
+	}
+}
+
+func (q *metadataLabelQuerier) matchLabelSets(s *store.Shard, matcher *metadata.LabelMatcher, tenants []*store.TenantLabelSets) {
+	n := int32(len(s.StringTable.Strings))
+	invalid := func(ref int32) bool { return ref < 0 || ref >= n }
+	for _, t := range tenants {
+		if invalid(t.Tenant()) {
+			continue
+		}
+		if _, ok := q.query.tenantMap[s.StringTable.Lookup(t.Tenant())]; !ok {
+			continue
+		}
+		for _, set := range t.Sets() {
+			if !set.IsPresent() || !q.query.overlapsUnixMilli(set.MinTime(), set.MaxTime()) {
+				continue
+			}
+			pairs := set.Pairs()
+			if slices.ContainsFunc(pairs, invalid) {
+				continue
+			}
+			matcher.MatchesPairs(pairs)
+		}
+	}
 }
 
 type shardIterator struct {
@@ -302,6 +372,7 @@ type shardIterator struct {
 	tenants   []string
 	shards    []store.Shard
 	cur       *store.Shard
+	version   uint64
 	err       error
 	startTime time.Time
 	endTime   time.Time
@@ -349,6 +420,7 @@ func (si *shardIterator) Next() bool {
 	}
 	c := si.shards[0]
 	si.shards = si.shards[1:]
+	si.version = c.ShardIndex.Version
 	si.cur, si.err = si.index.shards.getForReadAtVersion(si.tx, c.Partition, c.Tenant, c.Shard, c.ShardIndex.Version)
 	return si.err == nil
 }
