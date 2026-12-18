@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/parquet-go/parquet-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -21,10 +22,33 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/block/metadata"
 	"github.com/grafana/pyroscope/v2/pkg/objstore"
 	"github.com/grafana/pyroscope/v2/pkg/objstore/providers/memory"
+	schemav1 "github.com/grafana/pyroscope/v2/pkg/phlaredb/schemas/v1"
 	"github.com/grafana/pyroscope/v2/pkg/querybackend/queryplan"
 	"github.com/grafana/pyroscope/v2/pkg/test"
 	"github.com/grafana/pyroscope/v2/pkg/validation"
 )
+
+func TestResolveTimeSeriesColumnsOmitsMissingAnnotations(t *testing.T) {
+	// Legacy schema where ID is column 0 and Annotations does not exist:
+	// missing optional columns must not fall back to column 0 (ID).
+	type legacyProfile struct {
+		ID         [16]byte
+		TotalValue uint64
+	}
+	legacySchema := parquet.SchemaOf(new(legacyProfile))
+	cols, keyIdx, valIdx, err := resolveTimeSeriesColumns(legacySchema)
+	require.NoError(t, err)
+	require.Equal(t, []int{1}, cols)
+	require.Equal(t, -1, keyIdx)
+	require.Equal(t, -1, valIdx)
+
+	// Current schema includes TotalValue plus both annotation columns.
+	cols, keyIdx, valIdx, err = resolveTimeSeriesColumns(schemav1.ProfilesSchema)
+	require.NoError(t, err)
+	require.Len(t, cols, 3)
+	require.GreaterOrEqual(t, keyIdx, 0)
+	require.GreaterOrEqual(t, valIdx, 0)
+}
 
 func TestValidateExemplarType(t *testing.T) {
 	tests := []struct {
