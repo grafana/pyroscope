@@ -88,7 +88,7 @@ func (s *segwriterClientSuite) SetupTest() {
 
 	var err error
 	s.client, err = NewSegmentWriterClient(
-		s.config, s.logger, nil, s.ring,
+		s.config, 0, s.logger, nil, s.ring,
 		testPlacement{},
 		grpc.WithContextDialer(s.dialer))
 	s.Require().NoError(err)
@@ -147,7 +147,7 @@ func (s *segwriterClientSuite) Test_Push_EmptyRing() {
 	emptyRing := testhelper.NewMockRing(nil, 1)
 	var err error
 	s.client, err = NewSegmentWriterClient(
-		s.config, s.logger, nil, emptyRing,
+		s.config, 0, s.logger, nil, emptyRing,
 		testPlacement{},
 		grpc.WithContextDialer(s.dialer))
 	s.Require().NoError(err)
@@ -235,7 +235,7 @@ func (s *segwriterClientSuite) Test_Push_DialError() {
 	}
 	var err error
 	s.client, err = NewSegmentWriterClient(
-		s.config, s.logger, nil, s.ring,
+		s.config, 0, s.logger, nil, s.ring,
 		testPlacement{},
 		grpc.WithContextDialer(dialer))
 	s.Require().NoError(err)
@@ -255,7 +255,7 @@ func (s *segwriterClientSuite) Test_Push_DialError_Retry() {
 	}
 	var err error
 	s.client, err = NewSegmentWriterClient(
-		s.config, s.logger, nil, s.ring,
+		s.config, 0, s.logger, nil, s.ring,
 		testPlacement{},
 		grpc.WithContextDialer(dialer))
 	s.Require().NoError(err)
@@ -287,7 +287,7 @@ func (s *segwriterClientSuite) Test_Push_ConnTimeout() {
 	s.config.ConnectTimeout = time.Second
 	var err error
 	s.client, err = NewSegmentWriterClient(
-		s.config, s.logger, nil, s.ring,
+		s.config, 0, s.logger, nil, s.ring,
 		testPlacement{},
 		grpc.WithContextDialer(dialer))
 	s.Require().NoError(err)
@@ -299,4 +299,72 @@ func (s *segwriterClientSuite) Test_Push_ConnTimeout() {
 	// The client, however, won't see the underlying error.
 	s.Require().NotNil(err)
 	s.Assert().Contains(err.Error(), errServiceUnavailableMsg)
+}
+
+func (s *segwriterClientSuite) newClientWithAttemptTimeout(timeout time.Duration) {
+	var err error
+	s.client, err = NewSegmentWriterClient(
+		s.config, timeout, s.logger, nil, s.ring,
+		testPlacement{},
+		grpc.WithContextDialer(s.dialer))
+	s.Require().NoError(err)
+}
+
+func waitForCancellation(args mock.Arguments) {
+	<-args.Get(0).(context.Context).Done()
+}
+
+func (s *segwriterClientSuite) Test_Push_AttemptTimeout_Retry() {
+	const attemptTimeout = 100 * time.Millisecond
+	s.newClientWithAttemptTimeout(attemptTimeout)
+
+	s.service.On("Push", mock.Anything, mock.Anything).
+		Run(waitForCancellation).
+		Return(new(segmentwriterv1.PushResponse), context.DeadlineExceeded).
+		Once()
+
+	s.service.On("Push", mock.Anything, mock.Anything).
+		Return(new(segmentwriterv1.PushResponse), nil).
+		Once()
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	start := time.Now()
+	_, err := s.client.Push(ctx, &segmentwriterv1.PushRequest{})
+	elapsed := time.Since(start)
+	s.Require().NoError(err)
+	s.Assert().GreaterOrEqual(elapsed, attemptTimeout)
+	s.Assert().Less(elapsed, 2*time.Second)
+}
+
+func (s *segwriterClientSuite) Test_Push_AttemptTimeout_ParentDeadline() {
+	s.newClientWithAttemptTimeout(time.Minute)
+
+	s.service.On("Push", mock.Anything, mock.Anything).
+		Run(waitForCancellation).
+		Return(new(segmentwriterv1.PushResponse), context.DeadlineExceeded).
+		Once()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	_, err := s.client.Push(ctx, &segmentwriterv1.PushRequest{})
+	s.Assert().ErrorIs(err, context.DeadlineExceeded)
+	s.Assert().Less(time.Since(start), 2*time.Second)
+}
+
+func (s *segwriterClientSuite) Test_Push_AttemptTimeout_OpensCircuitBreaker() {
+	s.newClientWithAttemptTimeout(50 * time.Millisecond)
+
+	s.service.On("Push", mock.Anything, mock.Anything).
+		Run(waitForCancellation).
+		Return(new(segmentwriterv1.PushResponse), context.DeadlineExceeded)
+
+	_, err := s.client.Push(context.Background(), &segmentwriterv1.PushRequest{})
+	s.Assert().Equal(codes.Unavailable.String(), status.Code(err).String())
+	s.service.AssertNumberOfCalls(s.T(), "Push", cbMaxFailures)
+
+	_, err = s.client.Push(context.Background(), &segmentwriterv1.PushRequest{})
+	s.Assert().Equal(codes.Unavailable.String(), status.Code(err).String())
+	s.service.AssertNumberOfCalls(s.T(), "Push", cbMaxFailures)
 }

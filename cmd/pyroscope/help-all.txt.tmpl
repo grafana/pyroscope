@@ -1429,6 +1429,8 @@ Usage of ./pyroscope:
     	Observe tokens after generating to resolve collisions. Useful when using gossiping ring.
   -segment-writer.prefix string
     	The prefix for the keys in the store. Should end with a /. (default "collectors/")
+  -segment-writer.push-attempt-timeout duration
+    	Timeout for a single attempt to push a profile to a segment-writer. When it expires, the push is retried on another segment-writer. 0 disables the timeout. (default 5s)
   -segment-writer.readiness-check-ring-health
     	When enabled the readiness probe succeeds only after all instances are ACTIVE and healthy in the ring, otherwise only the instance itself is checked. This option should be disabled if in your cluster multiple instances can be rolled out simultaneously, otherwise rolling updates may be slowed down. (default true)
   -segment-writer.ring.heartbeat-timeout duration

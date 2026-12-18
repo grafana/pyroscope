@@ -967,6 +967,12 @@ The `segment_writer` block configures the segment-writer (V2 write path).
 # segment-writer.grpc-client-config
 [grpc_client_config: <grpc_client>]
 
+# (advanced) Timeout for a single attempt to push a profile to a segment-writer.
+# When it expires, the push is retried on another segment-writer. 0 disables the
+# timeout.
+# CLI flag: -segment-writer.push-attempt-timeout
+[push_attempt_timeout: <duration> | default = 5s]
+
 lifecycler:
   ring:
     kvstore:
