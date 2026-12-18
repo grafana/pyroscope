@@ -339,6 +339,12 @@ func (l LogSpanParametersWrapper) GetProfileStats(ctx context.Context, c *connec
 	return l.client.GetProfileStats(ctx, c)
 }
 
+func (l LogSpanParametersWrapper) SelectSpans(ctx context.Context, c *connect.Request[querierv1.SelectSpansRequest]) (*connect.Response[querierv1.SelectSpansResponse], error) {
+	sp, ctx := tracing.StartSpanFromContext(ctx, "SelectSpans")
+	defer sp.Finish()
+	return l.client.SelectSpans(ctx, c)
+}
+
 func (l LogSpanParametersWrapper) QueryAnomalies(ctx context.Context, c *connect.Request[querierv1.QueryAnomaliesRequest]) (*connect.Response[querierv1.QueryAnomaliesResponse], error) {
 	sp, ctx := tracing.StartSpanFromContext(ctx, "QueryAnomalies")
 	defer sp.Finish()

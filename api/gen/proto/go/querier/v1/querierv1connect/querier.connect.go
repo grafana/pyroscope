@@ -63,6 +63,9 @@ const (
 	// QuerierServiceSelectHeatmapProcedure is the fully-qualified name of the QuerierService's
 	// SelectHeatmap RPC.
 	QuerierServiceSelectHeatmapProcedure = "/querier.v1.QuerierService/SelectHeatmap"
+	// QuerierServiceSelectSpansProcedure is the fully-qualified name of the QuerierService's
+	// SelectSpans RPC.
+	QuerierServiceSelectSpansProcedure = "/querier.v1.QuerierService/SelectSpans"
 	// QuerierServiceDiffProcedure is the fully-qualified name of the QuerierService's Diff RPC.
 	QuerierServiceDiffProcedure = "/querier.v1.QuerierService/Diff"
 	// QuerierServiceGetProfileStatsProcedure is the fully-qualified name of the QuerierService's
@@ -111,6 +114,9 @@ type QuerierServiceClient interface {
 	// SelectHeatmap returns a heatmap visualization for the requested profiles.
 	// Note: This endpoint is only available in the v2 storage layer
 	SelectHeatmap(context.Context, *connect.Request[v1.SelectHeatmapRequest]) (*connect.Response[v1.SelectHeatmapResponse], error)
+	// SelectSpans returns spans with stored profiling samples and their
+	// total sample values, grouped by trace ID, span ID, and profile type.
+	SelectSpans(context.Context, *connect.Request[v1.SelectSpansRequest]) (*connect.Response[v1.SelectSpansResponse], error)
 	// Diff returns a diff of two profiles
 	Diff(context.Context, *connect.Request[v1.DiffRequest]) (*connect.Response[v1.DiffResponse], error)
 	// GetProfileStats returns profile stats for the current tenant.
@@ -186,6 +192,12 @@ func NewQuerierServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(querierServiceMethods.ByName("SelectHeatmap")),
 			connect.WithClientOptions(opts...),
 		),
+		selectSpans: connect.NewClient[v1.SelectSpansRequest, v1.SelectSpansResponse](
+			httpClient,
+			baseURL+QuerierServiceSelectSpansProcedure,
+			connect.WithSchema(querierServiceMethods.ByName("SelectSpans")),
+			connect.WithClientOptions(opts...),
+		),
 		diff: connect.NewClient[v1.DiffRequest, v1.DiffResponse](
 			httpClient,
 			baseURL+QuerierServiceDiffProcedure,
@@ -224,6 +236,7 @@ type querierServiceClient struct {
 	selectMergeProfile     *connect.Client[v1.SelectMergeProfileRequest, v12.Profile]
 	selectSeries           *connect.Client[v1.SelectSeriesRequest, v1.SelectSeriesResponse]
 	selectHeatmap          *connect.Client[v1.SelectHeatmapRequest, v1.SelectHeatmapResponse]
+	selectSpans            *connect.Client[v1.SelectSpansRequest, v1.SelectSpansResponse]
 	diff                   *connect.Client[v1.DiffRequest, v1.DiffResponse]
 	getProfileStats        *connect.Client[v11.GetProfileStatsRequest, v11.GetProfileStatsResponse]
 	analyzeQuery           *connect.Client[v1.AnalyzeQueryRequest, v1.AnalyzeQueryResponse]
@@ -273,6 +286,11 @@ func (c *querierServiceClient) SelectSeries(ctx context.Context, req *connect.Re
 // SelectHeatmap calls querier.v1.QuerierService.SelectHeatmap.
 func (c *querierServiceClient) SelectHeatmap(ctx context.Context, req *connect.Request[v1.SelectHeatmapRequest]) (*connect.Response[v1.SelectHeatmapResponse], error) {
 	return c.selectHeatmap.CallUnary(ctx, req)
+}
+
+// SelectSpans calls querier.v1.QuerierService.SelectSpans.
+func (c *querierServiceClient) SelectSpans(ctx context.Context, req *connect.Request[v1.SelectSpansRequest]) (*connect.Response[v1.SelectSpansResponse], error) {
+	return c.selectSpans.CallUnary(ctx, req)
 }
 
 // Diff calls querier.v1.QuerierService.Diff.
@@ -330,6 +348,9 @@ type QuerierServiceHandler interface {
 	// SelectHeatmap returns a heatmap visualization for the requested profiles.
 	// Note: This endpoint is only available in the v2 storage layer
 	SelectHeatmap(context.Context, *connect.Request[v1.SelectHeatmapRequest]) (*connect.Response[v1.SelectHeatmapResponse], error)
+	// SelectSpans returns spans with stored profiling samples and their
+	// total sample values, grouped by trace ID, span ID, and profile type.
+	SelectSpans(context.Context, *connect.Request[v1.SelectSpansRequest]) (*connect.Response[v1.SelectSpansResponse], error)
 	// Diff returns a diff of two profiles
 	Diff(context.Context, *connect.Request[v1.DiffRequest]) (*connect.Response[v1.DiffResponse], error)
 	// GetProfileStats returns profile stats for the current tenant.
@@ -401,6 +422,12 @@ func NewQuerierServiceHandler(svc QuerierServiceHandler, opts ...connect.Handler
 		connect.WithSchema(querierServiceMethods.ByName("SelectHeatmap")),
 		connect.WithHandlerOptions(opts...),
 	)
+	querierServiceSelectSpansHandler := connect.NewUnaryHandler(
+		QuerierServiceSelectSpansProcedure,
+		svc.SelectSpans,
+		connect.WithSchema(querierServiceMethods.ByName("SelectSpans")),
+		connect.WithHandlerOptions(opts...),
+	)
 	querierServiceDiffHandler := connect.NewUnaryHandler(
 		QuerierServiceDiffProcedure,
 		svc.Diff,
@@ -445,6 +472,8 @@ func NewQuerierServiceHandler(svc QuerierServiceHandler, opts ...connect.Handler
 			querierServiceSelectSeriesHandler.ServeHTTP(w, r)
 		case QuerierServiceSelectHeatmapProcedure:
 			querierServiceSelectHeatmapHandler.ServeHTTP(w, r)
+		case QuerierServiceSelectSpansProcedure:
+			querierServiceSelectSpansHandler.ServeHTTP(w, r)
 		case QuerierServiceDiffProcedure:
 			querierServiceDiffHandler.ServeHTTP(w, r)
 		case QuerierServiceGetProfileStatsProcedure:
@@ -496,6 +525,10 @@ func (UnimplementedQuerierServiceHandler) SelectSeries(context.Context, *connect
 
 func (UnimplementedQuerierServiceHandler) SelectHeatmap(context.Context, *connect.Request[v1.SelectHeatmapRequest]) (*connect.Response[v1.SelectHeatmapResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("querier.v1.QuerierService.SelectHeatmap is not implemented"))
+}
+
+func (UnimplementedQuerierServiceHandler) SelectSpans(context.Context, *connect.Request[v1.SelectSpansRequest]) (*connect.Response[v1.SelectSpansResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("querier.v1.QuerierService.SelectSpans is not implemented"))
 }
 
 func (UnimplementedQuerierServiceHandler) Diff(context.Context, *connect.Request[v1.DiffRequest]) (*connect.Response[v1.DiffResponse], error) {

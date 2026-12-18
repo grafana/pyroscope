@@ -162,6 +162,10 @@ func (m *mockQuerierClient) SelectHeatmap(context.Context, *connect.Request[quer
 	return nil, nil
 }
 
+func (m *mockQuerierClient) SelectSpans(context.Context, *connect.Request[querierv1.SelectSpansRequest]) (*connect.Response[querierv1.SelectSpansResponse], error) {
+	return connect.NewResponse(&querierv1.SelectSpansResponse{}), nil
+}
+
 func (m *mockQuerierClient) QueryAnomalies(context.Context, *connect.Request[querierv1.QueryAnomaliesRequest]) (*connect.Response[querierv1.QueryAnomaliesResponse], error) {
 	return nil, nil
 }

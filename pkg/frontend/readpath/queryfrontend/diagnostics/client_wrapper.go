@@ -170,6 +170,14 @@ func (w *Wrapper) AnalyzeQuery(ctx context.Context, req *connect.Request[querier
 	return resp, err
 }
 
+func (w *Wrapper) SelectSpans(ctx context.Context, req *connect.Request[querierv1.SelectSpansRequest]) (*connect.Response[querierv1.SelectSpansResponse], error) {
+	resp, err := w.client.SelectSpans(ctx, req)
+	if resp != nil {
+		flushDiagnostics(w, ctx, "SelectSpans", req, resp)
+	}
+	return resp, err
+}
+
 func (w *Wrapper) QueryAnomalies(ctx context.Context, req *connect.Request[querierv1.QueryAnomaliesRequest]) (*connect.Response[querierv1.QueryAnomaliesResponse], error) {
 	resp, err := w.client.QueryAnomalies(ctx, req)
 	if resp != nil {

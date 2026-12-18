@@ -151,6 +151,8 @@ func TestNewTraceSelector(t *testing.T) {
 	t.Run("invalid trace id returns error", func(t *testing.T) {
 		_, err := NewTraceSelector([]string{"tooshort"})
 		require.Error(t, err)
+		_, err = NewTraceSelector([]string{""})
+		require.Error(t, err)
 	})
 }
 
