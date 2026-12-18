@@ -1,0 +1,15 @@
+receivers:
+  profiling:
+    obi_process_ctx: true
+    bpf_fs_root: /sys/fs/bpf
+    pid_namespace_translation_mode: auto
+exporters:
+  otlp_grpc:
+    endpoint: pyroscope:4040
+    tls:
+      insecure: true
+service:
+  pipelines:
+    profiles:
+      receivers: [profiling]
+      exporters: [otlp_grpc]

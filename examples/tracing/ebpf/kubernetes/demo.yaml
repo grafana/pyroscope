@@ -1,0 +1,171 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tempo
+spec:
+  selector:
+    matchLabels:
+      app: tempo
+  template:
+    metadata:
+      labels:
+        app: tempo
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: tempo
+          image: grafana/tempo:2.10.10
+          args: [-config.file=/etc/tempo/tempo.yml]
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: tempo
+          volumeMounts:
+            - name: config
+              mountPath: /etc/tempo
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: tempo-config
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tempo
+spec:
+  selector:
+    app: tempo
+  ports:
+    - name: tcp-3200
+      port: 3200
+    - name: tcp-4317
+      port: 4317
+    - name: tcp-4318
+      port: 4318
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pyroscope
+spec:
+  selector:
+    matchLabels:
+      app: pyroscope
+  template:
+    metadata:
+      labels:
+        app: pyroscope
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: pyroscope
+          image: grafana/pyroscope:2.5.1
+          args: [-architecture.storage=v2, -self-profiling.disable-push=true]
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: pyroscope
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pyroscope
+spec:
+  selector:
+    app: pyroscope
+  ports:
+    - name: tcp-4040
+      port: 4040
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+spec:
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: grafana
+          image: grafana/grafana:13.3.2
+          env:
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "true"
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: "Admin"
+            - name: GF_AUTH_DISABLE_LOGIN_FORM
+              value: "true"
+            - name: GF_PLUGINS_PREINSTALL_SYNC
+              value: grafana-pyroscope-app
+          volumeMounts:
+            - name: config
+              mountPath: /etc/grafana/provisioning/datasources
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: grafana-datasources
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+spec:
+  selector:
+    app: grafana
+  ports:
+    - name: tcp-3000
+      port: 3000
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workload
+spec:
+  selector:
+    matchLabels:
+      app: workload
+  template:
+    metadata:
+      labels:
+        app: workload
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: workload
+          image: python:3.13-slim
+          command: [python, /app/workload.py]
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: "span-workload"
+          volumeMounts:
+            - name: config
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: demo-workload
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: workload
+spec:
+  selector:
+    app: workload
+  ports:
+    - name: tcp-8080
+      port: 8080

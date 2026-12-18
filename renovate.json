@@ -4,5 +4,19 @@
     "github>grafana/grafana-renovate-config//presets/base",
     "security:only-security-updates"
   ],
+  "kubernetes": {
+    "managerFilePatterns": ["/^examples\\/tracing\\/ebpf\\/kubernetes\\/.*\\.yaml$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Keep pinned eBPF span-demo agents and backends current",
+      "matchFileNames": ["examples/tracing/ebpf/**"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["otel/ebpf-instrument", "grafana/alloy", "grafana/pyroscope", "grafana/grafana"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "enabled": true,
+      "groupName": "eBPF span demo images"
+    }
+  ],
   "baseBranchPatterns": ["$default", "release/v2.5", "release/v2.4"]
 }
