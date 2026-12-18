@@ -1,6 +1,7 @@
 package adaptiveplacement
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -88,7 +89,7 @@ func (r *Ruler) BuildRules(stats *adaptive_placementpb.DistributionStats) *adapt
 			}
 			r.datasets[k] = dataset
 		}
-		rules.Datasets[i] = dataset.placement(datasetStats, limits, stats.CreatedAt)
+		rules.Datasets[i] = dataset.placement(datasetStats, limits, stats)
 	}
 
 	// Include datasets that were not present in the current stats.
@@ -157,18 +158,26 @@ type datasetShards struct {
 func (d *datasetShards) placement(
 	stats *adaptive_placementpb.DatasetStats,
 	limits PlacementLimits,
-	now int64,
+	snapshot *adaptive_placementpb.DistributionStats,
 ) *adaptive_placementpb.DatasetPlacement {
-	d.lastUpdate = now
+	d.lastUpdate = snapshot.CreatedAt
 	d.allocator.setLimits(limits)
 	d.tenantShards = limits.TenantShards
-	d.datasetShards = uint64(d.allocator.observe(sum(stats.Usage), now))
-	// Determine whether we need to change the load balancing strategy.
-	configured := limits
-	if configured.LoadBalancing != DynamicLoadBalancing {
-		d.loadBalancing = configured.LoadBalancing.proto()
-	} else if configured.LoadBalancing.needsDynamicBalancing(d.loadBalancing) {
-		d.loadBalancing = loadBalancingStrategy(stats, d.allocator.unitSize, d.allocator.target).proto()
+	d.datasetShards = uint64(d.allocator.observe(sum(stats.Usage), snapshot.CreatedAt))
+	switch limits.LoadBalancing {
+	case DynamicLoadBalancing, DynamicV2LoadBalancing:
+		// Both dynamic modes retain round-robin once it has been selected.
+		if d.loadBalancing == adaptive_placementpb.LoadBalancing_LOAD_BALANCING_ROUND_ROBIN {
+			break
+		}
+		usage, deviation := stats.Usage, stats.StdDev
+		if limits.LoadBalancing == DynamicV2LoadBalancing {
+			usage = usageByShardID(stats, snapshot.Shards)
+			deviation = stdDev(usage)
+		}
+		d.loadBalancing = loadBalancingStrategy(usage, deviation, d.allocator.unitSize, d.allocator.target).proto()
+	default:
+		d.loadBalancing = limits.LoadBalancing.proto()
 	}
 	return &adaptive_placementpb.DatasetPlacement{
 		Tenant:            stats.Tenant,
@@ -177,4 +186,20 @@ func (d *datasetShards) placement(
 		DatasetShardLimit: d.datasetShards,
 		LoadBalancing:     d.loadBalancing,
 	}
+}
+
+// After relocation, the previous owner's rate decays as the new owner's rate grows.
+// Combine them for routing while retaining the per-owner statistics for reporting.
+func usageByShardID(stats *adaptive_placementpb.DatasetStats, shards []*adaptive_placementpb.ShardStats) []uint64 {
+	if len(stats.Shards) < 2 {
+		return stats.Usage
+	}
+	byID := make(map[uint32]uint64, len(stats.Shards))
+	for i, ref := range stats.Shards {
+		byID[shards[ref].Id] += stats.Usage[i]
+	}
+	if len(byID) == len(stats.Usage) {
+		return stats.Usage
+	}
+	return slices.Collect(maps.Values(byID))
 }

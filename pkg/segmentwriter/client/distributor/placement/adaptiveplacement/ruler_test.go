@@ -1,12 +1,15 @@
 package adaptiveplacement
 
 import (
+	"flag"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 
+	"github.com/grafana/pyroscope/v2/pkg/iter"
 	"github.com/grafana/pyroscope/v2/pkg/segmentwriter/client/distributor/placement/adaptiveplacement/adaptive_placementpb"
 )
 
@@ -204,4 +207,88 @@ func Test_Ruler(t *testing.T) {
 	expected = &adaptive_placementpb.PlacementRules{CreatedAt: 3}
 	empty := &adaptive_placementpb.DistributionStats{CreatedAt: 3}
 	assert.Equal(t, expected.String(), ruler.BuildRules(empty).String())
+}
+
+func TestRulerDynamicRouting(t *testing.T) {
+	cfg := DefaultConfig()
+	var optIn PlacementLimits
+	flags := new(flag.FlagSet)
+	optIn.RegisterFlags(flags)
+	legacy := optIn
+	require.Equal(t, DynamicLoadBalancing, legacy.LoadBalancing)
+	require.NoError(t, flags.Set("adaptive-placement.load-balancing", "dynamic-v2"))
+
+	unit := optIn.UnitSizeBytes
+	var samples []Sample
+	for i, size := range []uint64{3 * unit, unit / 4, unit / 4, unit / 4} {
+		samples = append(samples, Sample{TenantID: "tenant", DatasetName: "api", ShardID: uint32(i + 1), Size: size})
+	}
+
+	// The legacy rate calculation divides the deviation by the build interval in seconds.
+	for _, tc := range []struct {
+		interval   time.Duration
+		wantLegacy LoadBalancing
+	}{
+		{time.Second, RoundRobinLoadBalancing},
+		{cfg.PlacementUpdateInterval, FingerprintLoadBalancing},
+		{30 * time.Second, FingerprintLoadBalancing},
+	} {
+		t.Run(tc.interval.String(), func(t *testing.T) {
+			stats := NewDistributionStats(cfg.StatsAggregationWindow)
+			now := time.Unix(1, 0)
+			var snapshot *adaptive_placementpb.DistributionStats
+			for range int(2 * cfg.StatsAggregationWindow / tc.interval) {
+				for range int(tc.interval / time.Second) {
+					stats.recordStats(now.UnixNano(), iter.NewSliceIterator(samples))
+					now = now.Add(time.Second)
+				}
+				snapshot = stats.build(now.UnixNano())
+			}
+
+			route := func(policy PlacementLimits) adaptive_placementpb.LoadBalancing {
+				limits := new(mockLimits)
+				limits.On("PlacementLimits", "tenant").Return(policy)
+				return NewRuler(limits).BuildRules(snapshot).Datasets[0].LoadBalancing
+			}
+			assert.Equal(t, tc.wantLegacy.proto(), route(legacy))
+			assert.Equal(t, RoundRobinLoadBalancing.proto(), route(optIn))
+		})
+	}
+}
+
+func TestRulerDynamicV2Relocation(t *testing.T) {
+	var policy PlacementLimits
+	policy.RegisterFlags(new(flag.FlagSet))
+	policy.LoadBalancing = DynamicV2LoadBalancing
+	policy.UnitSizeBytes = 10_000
+	limits := new(mockLimits)
+	limits.On("PlacementLimits", "tenant").Return(policy)
+
+	// Shard 8 moved from writer A to writer B. Both owners still have a rate.
+	stats := &adaptive_placementpb.DistributionStats{
+		Tenants: []*adaptive_placementpb.TenantStats{{TenantId: "tenant"}},
+		Shards: []*adaptive_placementpb.ShardStats{
+			{Id: 8, Owner: "A"}, {Id: 1}, {Id: 2}, {Id: 3}, {Id: 4},
+			{Id: 5}, {Id: 6}, {Id: 7}, {Id: 8, Owner: "B"},
+		},
+	}
+	for _, tc := range []struct {
+		usage  []uint64
+		target uint64
+		want   LoadBalancing
+	}{
+		// Counting both owners separately raises relative deviation from 45% to 58%.
+		{[]uint64{21000, 8000, 8000, 8000, 8000, 8000, 8000, 7500, 500}, 8, FingerprintLoadBalancing},
+		// Neither owner alone exceeds the hot shard threshold, but their sum does.
+		{[]uint64{7500, 7500, 7500, 7500, 7500, 7500, 7500, 12500, 12500}, 8, RoundRobinLoadBalancing},
+		// Eight shards fall below half the target of 17, even with nine owner entries.
+		{[]uint64{110000, 8000, 8000, 8000, 8000, 8000, 8000, 7500, 500}, 17, FingerprintLoadBalancing},
+	} {
+		stats.Datasets = []*adaptive_placementpb.DatasetStats{{
+			Name: "api", Shards: []uint32{1, 2, 3, 4, 5, 6, 7, 0, 8}, Usage: tc.usage,
+		}}
+		rule := NewRuler(limits).BuildRules(stats).Datasets[0]
+		assert.Equal(t, tc.target, rule.DatasetShardLimit)
+		assert.Equal(t, tc.want.proto(), rule.LoadBalancing, "usage %v", tc.usage)
+	}
 }
