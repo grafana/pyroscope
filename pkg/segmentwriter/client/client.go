@@ -28,7 +28,10 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/util/circuitbreaker"
 )
 
-var errServiceUnavailableMsg = "service is unavailable"
+var (
+	errServiceUnavailableMsg = "service is unavailable"
+	errPushAttemptTimeout    = errors.New("push attempt timed out")
+)
 
 // TODO(kolesnikovae):
 //  * Replace the ring service discovery and client pool implementations.
@@ -120,7 +123,7 @@ var circuitBreakerConfig = gobreaker.Settings{
 // Next, ResourceExhausted also excluded from the list: as the error is
 // tenant-request-specific, and the circuit breaker operates connection-wise.
 func shouldBeHandledByCaller(err error) bool {
-	if errors.Is(err, os.ErrDeadlineExceeded) {
+	if errors.Is(err, os.ErrDeadlineExceeded) || errors.Is(err, errPushAttemptTimeout) {
 		return false
 	}
 	if status.Code(err) == codes.Unavailable {
@@ -154,13 +157,14 @@ type Client struct {
 
 func NewSegmentWriterClient(
 	grpcClientConfig grpcclient.Config,
+	pushAttemptTimeout time.Duration,
 	logger log.Logger,
 	registry prometheus.Registerer,
 	ring ring.ReadRing,
 	placement placement.Placement,
 	dialOpts ...grpc.DialOption,
 ) (*Client, error) {
-	pool, err := newConnPool(ring, logger, grpcClientConfig, dialOpts...)
+	pool, err := newConnPool(ring, logger, grpcClientConfig, pushAttemptTimeout, dialOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -318,9 +322,14 @@ func newConnPool(
 	rring ring.ReadRing,
 	logger log.Logger,
 	grpcClientConfig grpcclient.Config,
+	pushAttemptTimeout time.Duration,
 	dialOpts ...grpc.DialOption,
 ) (*connpool.Pool, error) {
-	options, err := grpcClientConfig.DialOption(nil, nil, nil)
+	var interceptors []grpc.UnaryClientInterceptor
+	if pushAttemptTimeout > 0 {
+		interceptors = append(interceptors, pushAttemptTimeoutInterceptor(pushAttemptTimeout))
+	}
+	options, err := grpcClientConfig.DialOption(interceptors, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -364,4 +373,16 @@ func newConnPool(
 	)
 
 	return &connpool.Pool{Pool: p}, nil
+}
+
+func pushAttemptTimeoutInterceptor(timeout time.Duration) grpc.UnaryClientInterceptor {
+	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+		ctx, cancel := context.WithTimeoutCause(ctx, timeout, errPushAttemptTimeout)
+		defer cancel()
+		err := invoker(ctx, method, req, reply, cc, opts...)
+		if err != nil && errors.Is(context.Cause(ctx), errPushAttemptTimeout) {
+			return fmt.Errorf("%w: %w", errPushAttemptTimeout, err)
+		}
+		return err
+	}
 }

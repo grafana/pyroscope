@@ -51,6 +51,7 @@ const (
 
 type Config struct {
 	GRPCClientConfig           grpcclient.Config     `yaml:"grpc_client_config" doc:"description=Configures the gRPC client used to communicate with the segment writer."`
+	PushAttemptTimeout         time.Duration         `yaml:"push_attempt_timeout" category:"advanced"`
 	LifecyclerConfig           ring.LifecyclerConfig `yaml:"lifecycler,omitempty"`
 	AutoForgetUnhealthyPeriods int                   `yaml:"auto_forget_unhealthy_periods,omitempty" category:"advanced"`
 	SegmentDuration            time.Duration         `yaml:"segment_duration,omitempty" category:"advanced"`
@@ -94,6 +95,7 @@ func (cfg *Config) RegisterFlags(f *flag.FlagSet) {
 	cfg.LifecyclerConfig.RegisterFlagsWithPrefix(prefix+".", f, util.Logger)
 	f.IntVar(&cfg.AutoForgetUnhealthyPeriods, prefix+".auto-forget-unhealthy-periods", 0, "Number of consecutive heartbeat-timeout periods after which a ring member whose heartbeat has gone stale is automatically removed (forgotten) from the ring. This cleans up entries of instances that have left the ring without unregistering, e.g. after a scale-down. 0 disables auto-forget.")
 	cfg.GRPCClientConfig.RegisterFlagsWithPrefix(prefix+".grpc-client-config", f)
+	f.DurationVar(&cfg.PushAttemptTimeout, prefix+".push-attempt-timeout", 5*time.Second, "Timeout for a single attempt to push a profile to a segment-writer. When it expires, the push is retried on another segment-writer. 0 disables the timeout.")
 	f.DurationVar(&cfg.SegmentDuration, prefix+".segment-duration", defaultSegmentDuration, "Timeout when flushing segments to bucket.")
 	f.UintVar(&cfg.FlushConcurrency, prefix+".flush-concurrency", 0, "Number of concurrent flushes. Defaults to the number of CPUs, but not less than 8.")
 	f.DurationVar(&cfg.UploadTimeout, prefix+".upload-timeout", 2*time.Second, "Timeout for upload requests, including retries.")

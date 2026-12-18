@@ -280,6 +280,7 @@ func (f *Pyroscope) initSegmentWriterClient() (_ services.Service, err error) {
 	placement := f.placementAgent.Placement()
 	client, err := segmentwriterclient.NewSegmentWriterClient(
 		f.Cfg.SegmentWriter.GRPCClientConfig,
+		f.Cfg.SegmentWriter.PushAttemptTimeout,
 		logger, f.reg,
 		f.segmentWriterRing,
 		placement,
