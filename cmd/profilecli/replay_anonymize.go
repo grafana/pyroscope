@@ -33,6 +33,15 @@ func (a replayAnonymizer) header(h replayHeader) replayHeader {
 	return h
 }
 
+// sampleID maps a hex span or trace ID to a valid ID of the same length, so
+// samples that shared an ID still share one.
+func (a replayAnonymizer) sampleID(id string) string {
+	if a == "" {
+		return id
+	}
+	return a.hash(id)[:len(id)]
+}
+
 func replayProfileTypeLabel(name string) bool {
 	switch name {
 	case phlaremodel.LabelNameProfileType, phlaremodel.LabelNameProfileName,
