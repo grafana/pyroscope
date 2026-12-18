@@ -1,0 +1,2524 @@
+series_count: 1
+total_count: 394
+series:
+  - labels:
+      - name: service_name
+        value: pyroscope
+    slots:
+      - timestamp: 1739263329656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 4
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263329656
+            value: 60000000
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000004"
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263359656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 20
+          - 0
+          - 0
+          - 1
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263344671
+            value: 394926643462
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000006"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263344671
+            value: 240170315680
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000006"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263344721
+            value: 120000000
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000005"
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263374656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 20
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263359682
+            value: 1100123611553
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000007"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263359682
+            value: 827289652331
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000007"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263374621
+            value: 130000000
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000006"
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263389656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 16
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263374663
+            value: 1165824917416
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000008"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263374663
+            value: 502652931225
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000008"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263374666
+            value: 16846967
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000a
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:inuse_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: inuse_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263404656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 20
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263389660
+            value: 740036423432
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000009"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263389660
+            value: 667628752526
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000009"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263404601
+            value: 100000000
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000007"
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263419656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 16
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263404663
+            value: 1184918973059
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000a
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263404663
+            value: 699173780699
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000a
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263404673
+            value: 19964934
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000c
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:inuse_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: inuse_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263434656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 20
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263419661
+            value: 800519120245
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000b
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263419661
+            value: 450489902706
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000b
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263434579
+            value: 130000000
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000008"
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263449656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 16
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263434668
+            value: 1184407168395
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000c
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263434668
+            value: 681401449692
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000c
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263434679
+            value: 21259470
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000e
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:inuse_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: inuse_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263464656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 20
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263449662
+            value: 967897398095
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000d
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263449662
+            value: 904679506076
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000d
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263464563
+            value: 170000000
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000009"
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263479656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 14
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263464666
+            value: 1003968235410
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000e
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263464666
+            value: 457927607570
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000e
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263464676
+            value: 20624784
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000010"
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:inuse_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: inuse_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263494656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 20
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263479663
+            value: 875866365363
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000f
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263479663
+            value: 821301552741
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000f
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263494541
+            value: 410000000
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000a
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263509656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 12
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+        exemplars:
+          - timestamp: 1739263494662
+            value: 1561167401284
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000010"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263494662
+            value: 745021210607
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000010"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263494664
+            value: 21835463
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000002"
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:inuse_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: inuse_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263524656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 20
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263509665
+            value: 1192533300186
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000001"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263509665
+            value: 1018400865150
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000001"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263524539
+            value: 510000000
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000b
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263539656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 16
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263524667
+            value: 821820858637
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000002"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263524667
+            value: 750844465909
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000002"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263524678
+            value: 25105092
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000c
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:alloc_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: alloc_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263554656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 20
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263539664
+            value: 1247602740592
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000003"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263539664
+            value: 902713488533
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000003"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263554561
+            value: 590000000
+            span_id: "0000000000000002"
+            trace_id: 0000000000000000000000000000000c
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263569656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 16
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 2
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263554668
+            value: 921560249063
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000004"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263554672
+            value: 40042225
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000e
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:alloc_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: alloc_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263584656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 20
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+        exemplars:
+          - timestamp: 1739263569674
+            value: 1574020216947
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000005"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263569674
+            value: 350731616246
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000005"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263584573
+            value: 590000000
+            span_id: "0000000000000001"
+            trace_id: 0000000000000000000000000000000d
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __profile_type__
+                value: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: cpu
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263599656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 16
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263584678
+            value: 1173230034295
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000006"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263584678
+            value: 756154874414
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000006"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263584684
+            value: 41511038
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000010"
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:alloc_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: alloc_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263614656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 16
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 2
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263599687
+            value: 924987675286
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000007"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263599690
+            value: 60939168
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000001"
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:alloc_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: alloc_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263629656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 16
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+        exemplars:
+          - timestamp: 1739263614680
+            value: 1013881540424
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000008"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263614680
+            value: 935563702926
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000008"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263614690
+            value: 44969389
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000002"
+            labels:
+              - name: __name__
+                value: memory
+              - name: __period_type__
+                value: space
+              - name: __period_unit__
+                value: bytes
+              - name: __profile_type__
+                value: memory:alloc_space:bytes:space:bytes
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: alloc_space
+              - name: __unit__
+                value: bytes
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+      - timestamp: 1739263644656
+        y_min:
+          - 2
+          - 7.8701010849e+10
+          - 1.57402021696e+11
+          - 2.36103032543e+11
+          - 3.14804043391e+11
+          - 3.93505054238e+11
+          - 4.72206065085e+11
+          - 5.50907075932e+11
+          - 6.2960808678e+11
+          - 7.08309097627e+11
+          - 7.87010108474e+11
+          - 8.65711119321e+11
+          - 9.44412130169e+11
+          - 1.023113141016e+12
+          - 1.101814151863e+12
+          - 1.18051516271e+12
+          - 1.259216173558e+12
+          - 1.337917184405e+12
+          - 1.416618195252e+12
+          - 1.495319206099e+12
+        counts:
+          - 16
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 0
+          - 1
+          - 0
+        exemplars:
+          - timestamp: 1739263629675
+            value: 1423652836729
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000009"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263629675
+            value: 695000153366
+            span_id: "0000000000000001"
+            trace_id: "00000000000000000000000000000009"
+            labels:
+              - name: __name__
+                value: block
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: block:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
+          - timestamp: 1739263629680
+            value: 41704649
+            span_id: "0000000000000002"
+            trace_id: "00000000000000000000000000000003"
+            labels:
+              - name: __name__
+                value: mutex
+              - name: __period_type__
+                value: contentions
+              - name: __period_unit__
+                value: count
+              - name: __profile_type__
+                value: mutex:delay:nanoseconds:contentions:count
+              - name: __service_name__
+                value: pyroscope
+              - name: __type__
+                value: delay
+              - name: __unit__
+                value: nanoseconds
+              - name: pyroscope_spy
+                value: gospy
+              - name: service_git_ref
+                value: 6389652c7
+              - name: service_repository
+                value: https://github.com/grafana/pyroscope
+              - name: target
+                value: all
