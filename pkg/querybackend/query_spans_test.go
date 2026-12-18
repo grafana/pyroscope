@@ -116,7 +116,7 @@ func TestQuerySpans_EmptyAndSpecificTraceIDs(t *testing.T) {
 	md := &metastorev1.BlockMeta{Id: "test-spans", Size: totalSize, StringTable: []string{""}}
 	require.NoError(t, bucket.Upload(t.Context(), block.ObjectPath(md), bytes.NewReader(objBuf.Bytes())))
 
-	runQuery := func(t *testing.T, spanSel, traceSel []string) []*querierv1.ProfiledSpan {
+	runQuery := func(t *testing.T, spanSel, traceSel []string, includeMissingTrace bool) []*querierv1.ProfiledSpan {
 		t.Helper()
 		obj := block.NewObject(objstore.NewBucket(bucket), md, block.WithObjectMaxSizeLoadInMemory(0))
 		ds := block.NewDataset(&metastorev1.Dataset{
@@ -129,7 +129,11 @@ func TestQuerySpans_EmptyAndSpecificTraceIDs(t *testing.T) {
 
 		q := &queryv1.Query{
 			QueryType: queryv1.QueryType_QUERY_SPANS,
-			Spans:     &queryv1.SpansQuery{SpanSelector: spanSel, TraceIdSelector: traceSel},
+			Spans: &queryv1.SpansQuery{
+				SpanSelector:          spanSel,
+				TraceIdSelector:       traceSel,
+				IncludeMissingTraceId: includeMissingTrace,
+			},
 		}
 		qc := &queryContext{
 			ctx: context.Background(),
@@ -149,21 +153,21 @@ func TestQuerySpans_EmptyAndSpecificTraceIDs(t *testing.T) {
 	}
 
 	t.Run("trace only skips trace-less row group and matches only trace A", func(t *testing.T) {
-		got := runQuery(t, nil, []string{traceAHex})
+		got := runQuery(t, nil, []string{traceAHex}, false)
 		require.Equal(t, []*querierv1.ProfiledSpan{
 			{TraceId: traceAHex, SpanId: span1Hex, Totals: []*querierv1.SpanProfileTotal{{ProfileTypeID: cpuType, Total: 30}}},
 		}, got)
 	})
 
 	t.Run("span plus specific trace excludes empty trace and other traces", func(t *testing.T) {
-		got := runQuery(t, []string{span1Hex, span2Hex}, []string{traceAHex})
+		got := runQuery(t, []string{span1Hex, span2Hex}, []string{traceAHex}, false)
 		require.Equal(t, []*querierv1.ProfiledSpan{
 			{TraceId: traceAHex, SpanId: span1Hex, Totals: []*querierv1.SpanProfileTotal{{ProfileTypeID: cpuType, Total: 30}}},
 		}, got)
 	})
 
-	t.Run("span plus specific trace and empty trace matches both while excluding other traces", func(t *testing.T) {
-		got := runQuery(t, []string{span1Hex, span2Hex}, []string{traceAHex, ""})
+	t.Run("span plus specific trace and include missing trace matches both while excluding other traces", func(t *testing.T) {
+		got := runQuery(t, []string{span1Hex, span2Hex}, []string{traceAHex}, true)
 		require.Equal(t, []*querierv1.ProfiledSpan{
 			// Span 1 with empty trace: 10 (RG 0) + 50 (RG 1) = 60.
 			{TraceId: "", SpanId: span1Hex, Totals: []*querierv1.SpanProfileTotal{{ProfileTypeID: cpuType, Total: 60}}},
@@ -174,8 +178,8 @@ func TestQuerySpans_EmptyAndSpecificTraceIDs(t *testing.T) {
 		}, got)
 	})
 
-	t.Run("empty trace selector only matches samples without trace ID", func(t *testing.T) {
-		got := runQuery(t, []string{span1Hex}, []string{""})
+	t.Run("span with include missing trace and no trace selector matches only samples without trace ID", func(t *testing.T) {
+		got := runQuery(t, []string{span1Hex}, nil, true)
 		require.Equal(t, []*querierv1.ProfiledSpan{
 			{TraceId: "", SpanId: span1Hex, Totals: []*querierv1.SpanProfileTotal{{ProfileTypeID: cpuType, Total: 60}}},
 		}, got)

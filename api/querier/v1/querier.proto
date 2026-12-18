@@ -468,10 +468,10 @@ message TimeSeriesAnomaly {
 // At least one of span_selector or trace_id_selector must be nonempty.
 // IDs within each selector are alternatives (OR). When both selectors are
 // supplied, the same sample must match one ID from each selector (AND).
-// The lists are not paired by position. An empty string ("") in
-// trace_id_selector matches samples without a stored trace ID, which allows
-// querying spans from SDKs that omit trace IDs alongside trace-correlated
-// spans in a single request.
+// The lists are not paired by position. When include_missing_trace_id is true
+// (requires a nonempty span_selector), samples without a stored trace ID also
+// match the trace filter, allowing queries to find spans from SDKs that omit
+// trace IDs alongside trace-correlated spans in a single request.
 //
 // Examples (all within the requested time range and label selector):
 //   span_selector = ["0000000000000001", "0000000000000002"]
@@ -479,7 +479,8 @@ message TimeSeriesAnomaly {
 //   trace_id_selector = ["0000000000000000000000000000000a"]
 //     Discovers all profiled spans belonging to trace A.
 //   span_selector = ["0000000000000001", "0000000000000002"]
-//   trace_id_selector = ["0000000000000000000000000000000a", ""]
+//   trace_id_selector = ["0000000000000000000000000000000a"]
+//   include_missing_trace_id = true
 //     Matches span 1 or span 2 when correlated with trace A or when ingested
 //     without a trace ID, while excluding span collisions from other traces.
 message SelectSpansRequest {
@@ -491,9 +492,12 @@ message SelectSpansRequest {
   string label_selector = 3;
   // Candidate span IDs (16 hex characters). Empty means no span restriction.
   repeated string span_selector = 4;
-  // Trace IDs (32 hex characters, or "" to match samples without a stored
-  // trace ID). Empty list means no trace restriction.
+  // Trace IDs (32 hex characters). Empty list means no trace restriction
+  // unless include_missing_trace_id is true.
   repeated string trace_id_selector = 5;
+  // Also match samples without a stored trace ID. Requires span_selector to be
+  // nonempty.
+  bool include_missing_trace_id = 6;
 }
 
 message SelectSpansResponse {

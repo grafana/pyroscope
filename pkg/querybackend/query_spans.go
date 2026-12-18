@@ -46,14 +46,18 @@ func querySpans(q *queryContext, query *queryv1.Query) (_ *queryv1.Report, err e
 	if r == nil || len(r.SpanSelector)+len(r.TraceIdSelector) == 0 {
 		return nil, fmt.Errorf("at least one span or trace selector is required")
 	}
+	if r.IncludeMissingTraceId && len(r.SpanSelector) == 0 {
+		return nil, fmt.Errorf("include_missing_trace_id requires a non-empty span_selector")
+	}
 	spans, err := model.NewSpanSelector(r.SpanSelector)
 	if err != nil {
 		return nil, err
 	}
-	traces, matchEmptyTrace, err := model.NewTraceSelectorWithEmpty(r.TraceIdSelector)
+	traces, err := model.NewTraceSelector(r.TraceIdSelector)
 	if err != nil {
 		return nil, err
 	}
+	matchEmptyTrace := r.IncludeMissingTraceId
 	hasSpanFilter := len(spans) > 0
 	hasTraceFilter := len(traces) > 0 || matchEmptyTrace
 

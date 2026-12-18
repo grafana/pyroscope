@@ -401,12 +401,14 @@ message TimeSeriesCompactReport {
 }
 
 // Checks stored samples without resolving symbols. IDs are ORed within each
-// selector and ANDed across selectors, on the same sample. An empty string ("")
-// in trace_id_selector matches samples without a stored trace ID. At least one
-// selector must be nonempty.
+// selector and ANDed across selectors, on the same sample. When
+// include_missing_trace_id is true (requires a nonempty span_selector), samples
+// without a stored trace ID also match the trace filter. At least one selector
+// must be nonempty.
 message SpansQuery {
   repeated string span_selector = 1;
   repeated string trace_id_selector = 2;
+  bool include_missing_trace_id = 3;
 }
 
 message SpansReport {

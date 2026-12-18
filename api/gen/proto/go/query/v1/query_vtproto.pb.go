@@ -1148,6 +1148,7 @@ func (m *SpansQuery) CloneVT() *SpansQuery {
 		return (*SpansQuery)(nil)
 	}
 	r := new(SpansQuery)
+	r.IncludeMissingTraceId = m.IncludeMissingTraceId
 	if rhs := m.SpanSelector; rhs != nil {
 		tmpContainer := make([]string, len(rhs))
 		copy(tmpContainer, rhs)
@@ -2864,6 +2865,9 @@ func (this *SpansQuery) EqualVT(that *SpansQuery) bool {
 		if vx != vy {
 			return false
 		}
+	}
+	if this.IncludeMissingTraceId != that.IncludeMissingTraceId {
+		return false
 	}
 	return string(this.unknownFields) == string(that.unknownFields)
 }
@@ -6037,6 +6041,16 @@ func (m *SpansQuery) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.IncludeMissingTraceId {
+		i--
+		if m.IncludeMissingTraceId {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x18
+	}
 	if len(m.TraceIdSelector) > 0 {
 		for iNdEx := len(m.TraceIdSelector) - 1; iNdEx >= 0; iNdEx-- {
 			i -= len(m.TraceIdSelector[iNdEx])
@@ -7302,6 +7316,9 @@ func (m *SpansQuery) SizeVT() (n int) {
 			l = len(s)
 			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 		}
+	}
+	if m.IncludeMissingTraceId {
+		n += 2
 	}
 	n += len(m.unknownFields)
 	return n
@@ -14538,6 +14555,26 @@ func (m *SpansQuery) UnmarshalVT(dAtA []byte) error {
 			}
 			m.TraceIdSelector = append(m.TraceIdSelector, string(dAtA[iNdEx:postIndex]))
 			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field IncludeMissingTraceId", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.IncludeMissingTraceId = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

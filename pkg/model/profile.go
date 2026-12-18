@@ -83,24 +83,6 @@ func NewTraceSelector(traces []string) (TraceSelector, error) {
 	return m, nil
 }
 
-// NewTraceSelectorWithEmpty parses trace IDs like NewTraceSelector, additionally
-// accepting "" to match samples without a stored trace ID.
-func NewTraceSelectorWithEmpty(traces []string) (sel TraceSelector, matchEmpty bool, err error) {
-	m := make(TraceSelector, len(traces))
-	for _, s := range traces {
-		if s == "" {
-			matchEmpty = true
-			continue
-		}
-		t, err := DecodeTraceID(s)
-		if err != nil {
-			return nil, false, err
-		}
-		m[t] = struct{}{}
-	}
-	return m, matchEmpty, nil
-}
-
 type SpanSelector map[uint64]struct{}
 
 func NewSpanSelector(spans []string) (SpanSelector, error) {

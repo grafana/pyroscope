@@ -12,11 +12,12 @@ import (
 func (s *testSuite) Test_QuerySpans() {
 	end := time.Now().UnixMilli()
 	for _, tc := range []struct {
-		name          string
-		spans, traces []string
-		labels        string
-		start, end    int64
-		want          []*querierv1.ProfiledSpan
+		name                string
+		spans, traces       []string
+		includeMissingTrace bool
+		labels              string
+		start, end          int64
+		want                []*querierv1.ProfiledSpan
 	}{
 		{
 			name:   "span",
@@ -116,9 +117,11 @@ func (s *testSuite) Test_QuerySpans() {
 			},
 		},
 		{
-			name:  "combined with empty trace id allowed",
-			spans: []string{"0000000000000001"}, traces: []string{"00000000000000000000000000000001", ""},
-			labels: `{__profile_type__=~"process_cpu:.*"}`, end: end,
+			name:                "combined with missing trace id allowed",
+			spans:               []string{"0000000000000001"},
+			traces:              []string{"00000000000000000000000000000001"},
+			includeMissingTrace: true,
+			labels:              `{__profile_type__=~"process_cpu:.*"}`, end: end,
 			want: []*querierv1.ProfiledSpan{
 				{TraceId: "00000000000000000000000000000001", SpanId: "0000000000000001", Totals: []*querierv1.SpanProfileTotal{
 					{ProfileTypeID: "process_cpu:cpu:nanoseconds:cpu:nanoseconds", Total: 130590000000},
@@ -150,7 +153,11 @@ func (s *testSuite) Test_QuerySpans() {
 				QueryPlan: s.plan, Tenant: s.tenant,
 				Query: []*queryv1.Query{{
 					QueryType: queryv1.QueryType_QUERY_SPANS,
-					Spans:     &queryv1.SpansQuery{SpanSelector: tc.spans, TraceIdSelector: tc.traces},
+					Spans: &queryv1.SpansQuery{
+						SpanSelector:          tc.spans,
+						TraceIdSelector:       tc.traces,
+						IncludeMissingTraceId: tc.includeMissingTrace,
+					},
 				}},
 			})
 			s.Require().NoError(err)

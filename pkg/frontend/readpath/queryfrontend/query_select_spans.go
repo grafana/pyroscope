@@ -24,10 +24,13 @@ func (q *QueryFrontend) SelectSpans(ctx context.Context, c *connect.Request[quer
 	if len(r.SpanSelector)+len(r.TraceIdSelector) == 0 {
 		return invalid(fmt.Errorf("at least one span or trace selector is required"))
 	}
+	if r.IncludeMissingTraceId && len(r.SpanSelector) == 0 {
+		return invalid(fmt.Errorf("include_missing_trace_id requires a non-empty span_selector"))
+	}
 	if _, err := model.NewSpanSelector(r.SpanSelector); err != nil {
 		return invalid(err)
 	}
-	if _, _, err := model.NewTraceSelectorWithEmpty(r.TraceIdSelector); err != nil {
+	if _, err := model.NewTraceSelector(r.TraceIdSelector); err != nil {
 		return invalid(err)
 	}
 	tenants, err := tenant.TenantIDs(ctx)
@@ -47,7 +50,9 @@ func (q *QueryFrontend) SelectSpans(ctx context.Context, c *connect.Request[quer
 		Query: []*queryv1.Query{{
 			QueryType: queryv1.QueryType_QUERY_SPANS,
 			Spans: &queryv1.SpansQuery{
-				SpanSelector: r.SpanSelector, TraceIdSelector: r.TraceIdSelector,
+				SpanSelector:          r.SpanSelector,
+				TraceIdSelector:       r.TraceIdSelector,
+				IncludeMissingTraceId: r.IncludeMissingTraceId,
 			},
 		}},
 	})

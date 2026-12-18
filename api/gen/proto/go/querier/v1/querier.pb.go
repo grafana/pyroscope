@@ -2529,10 +2529,10 @@ func (x *TimeSeriesAnomaly) GetPriorityScore() float64 {
 // At least one of span_selector or trace_id_selector must be nonempty.
 // IDs within each selector are alternatives (OR). When both selectors are
 // supplied, the same sample must match one ID from each selector (AND).
-// The lists are not paired by position. An empty string ("") in
-// trace_id_selector matches samples without a stored trace ID, which allows
-// querying spans from SDKs that omit trace IDs alongside trace-correlated
-// spans in a single request.
+// The lists are not paired by position. When include_missing_trace_id is true
+// (requires a nonempty span_selector), samples without a stored trace ID also
+// match the trace filter, allowing queries to find spans from SDKs that omit
+// trace IDs alongside trace-correlated spans in a single request.
 //
 // Examples (all within the requested time range and label selector):
 //
@@ -2541,7 +2541,8 @@ func (x *TimeSeriesAnomaly) GetPriorityScore() float64 {
 //	trace_id_selector = ["0000000000000000000000000000000a"]
 //	  Discovers all profiled spans belonging to trace A.
 //	span_selector = ["0000000000000001", "0000000000000002"]
-//	trace_id_selector = ["0000000000000000000000000000000a", ""]
+//	trace_id_selector = ["0000000000000000000000000000000a"]
+//	include_missing_trace_id = true
 //	  Matches span 1 or span 2 when correlated with trace A or when ingested
 //	  without a trace ID, while excluding span collisions from other traces.
 type SelectSpansRequest struct {
@@ -2554,11 +2555,14 @@ type SelectSpansRequest struct {
 	LabelSelector string `protobuf:"bytes,3,opt,name=label_selector,json=labelSelector,proto3" json:"label_selector,omitempty"`
 	// Candidate span IDs (16 hex characters). Empty means no span restriction.
 	SpanSelector []string `protobuf:"bytes,4,rep,name=span_selector,json=spanSelector,proto3" json:"span_selector,omitempty"`
-	// Trace IDs (32 hex characters, or "" to match samples without a stored
-	// trace ID). Empty list means no trace restriction.
+	// Trace IDs (32 hex characters). Empty list means no trace restriction
+	// unless include_missing_trace_id is true.
 	TraceIdSelector []string `protobuf:"bytes,5,rep,name=trace_id_selector,json=traceIdSelector,proto3" json:"trace_id_selector,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Also match samples without a stored trace ID. Requires span_selector to be
+	// nonempty.
+	IncludeMissingTraceId bool `protobuf:"varint,6,opt,name=include_missing_trace_id,json=includeMissingTraceId,proto3" json:"include_missing_trace_id,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *SelectSpansRequest) Reset() {
@@ -2624,6 +2628,13 @@ func (x *SelectSpansRequest) GetTraceIdSelector() []string {
 		return x.TraceIdSelector
 	}
 	return nil
+}
+
+func (x *SelectSpansRequest) GetIncludeMissingTraceId() bool {
+	if x != nil {
+		return x.IncludeMissingTraceId
+	}
+	return false
 }
 
 type SelectSpansResponse struct {
@@ -2986,13 +2997,14 @@ const file_querier_v1_querier_proto_rawDesc = "" +
 	"\x0frelative_change\x18\b \x01(\x01R\x0erelativeChange\x12\x14\n" +
 	"\x05score\x18\t \x01(\x01R\x05score\x12%\n" +
 	"\x0epriority_score\x18\n" +
-	" \x01(\x01R\rpriorityScore\"\xb4\x01\n" +
+	" \x01(\x01R\rpriorityScore\"\xed\x01\n" +
 	"\x12SelectSpansRequest\x12\x14\n" +
 	"\x05start\x18\x01 \x01(\x03R\x05start\x12\x10\n" +
 	"\x03end\x18\x02 \x01(\x03R\x03end\x12%\n" +
 	"\x0elabel_selector\x18\x03 \x01(\tR\rlabelSelector\x12#\n" +
 	"\rspan_selector\x18\x04 \x03(\tR\fspanSelector\x12*\n" +
-	"\x11trace_id_selector\x18\x05 \x03(\tR\x0ftraceIdSelector\"E\n" +
+	"\x11trace_id_selector\x18\x05 \x03(\tR\x0ftraceIdSelector\x127\n" +
+	"\x18include_missing_trace_id\x18\x06 \x01(\bR\x15includeMissingTraceId\"E\n" +
 	"\x13SelectSpansResponse\x12.\n" +
 	"\x05spans\x18\x01 \x03(\v2\x18.querier.v1.ProfiledSpanR\x05spans\"x\n" +
 	"\fProfiledSpan\x12\x19\n" +

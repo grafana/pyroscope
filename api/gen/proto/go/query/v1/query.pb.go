@@ -3020,15 +3020,17 @@ func (x *TimeSeriesCompactReport) GetAttributeTable() *AttributeTable {
 }
 
 // Checks stored samples without resolving symbols. IDs are ORed within each
-// selector and ANDed across selectors, on the same sample. An empty string ("")
-// in trace_id_selector matches samples without a stored trace ID. At least one
-// selector must be nonempty.
+// selector and ANDed across selectors, on the same sample. When
+// include_missing_trace_id is true (requires a nonempty span_selector), samples
+// without a stored trace ID also match the trace filter. At least one selector
+// must be nonempty.
 type SpansQuery struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	SpanSelector    []string               `protobuf:"bytes,1,rep,name=span_selector,json=spanSelector,proto3" json:"span_selector,omitempty"`
-	TraceIdSelector []string               `protobuf:"bytes,2,rep,name=trace_id_selector,json=traceIdSelector,proto3" json:"trace_id_selector,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	SpanSelector          []string               `protobuf:"bytes,1,rep,name=span_selector,json=spanSelector,proto3" json:"span_selector,omitempty"`
+	TraceIdSelector       []string               `protobuf:"bytes,2,rep,name=trace_id_selector,json=traceIdSelector,proto3" json:"trace_id_selector,omitempty"`
+	IncludeMissingTraceId bool                   `protobuf:"varint,3,opt,name=include_missing_trace_id,json=includeMissingTraceId,proto3" json:"include_missing_trace_id,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *SpansQuery) Reset() {
@@ -3073,6 +3075,13 @@ func (x *SpansQuery) GetTraceIdSelector() []string {
 		return x.TraceIdSelector
 	}
 	return nil
+}
+
+func (x *SpansQuery) GetIncludeMissingTraceId() bool {
+	if x != nil {
+		return x.IncludeMissingTraceId
+	}
+	return false
 }
 
 type SpansReport struct {
@@ -3363,11 +3372,12 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x05query\x18\x01 \x01(\v2\x19.query.v1.TimeSeriesQueryR\x05query\x121\n" +
 	"\vtime_series\x18\x02 \x03(\v2\x10.query.v1.SeriesR\n" +
 	"timeSeries\x12A\n" +
-	"\x0fattribute_table\x18\x03 \x01(\v2\x18.query.v1.AttributeTableR\x0eattributeTable\"]\n" +
+	"\x0fattribute_table\x18\x03 \x01(\v2\x18.query.v1.AttributeTableR\x0eattributeTable\"\x96\x01\n" +
 	"\n" +
 	"SpansQuery\x12#\n" +
 	"\rspan_selector\x18\x01 \x03(\tR\fspanSelector\x12*\n" +
-	"\x11trace_id_selector\x18\x02 \x03(\tR\x0ftraceIdSelector\"i\n" +
+	"\x11trace_id_selector\x18\x02 \x03(\tR\x0ftraceIdSelector\x127\n" +
+	"\x18include_missing_trace_id\x18\x03 \x01(\bR\x15includeMissingTraceId\"i\n" +
 	"\vSpansReport\x12*\n" +
 	"\x05query\x18\x01 \x01(\v2\x14.query.v1.SpansQueryR\x05query\x12.\n" +
 	"\x05spans\x18\x02 \x03(\v2\x18.querier.v1.ProfiledSpanR\x05spans*\xa1\x02\n" +
