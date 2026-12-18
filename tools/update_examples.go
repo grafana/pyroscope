@@ -176,6 +176,8 @@ func updateTempo() {
 	for _, f := range []string{
 		"examples/_templates/tempo/docker-compose.yml",
 		"examples/tracing/dotnet/docker-compose.yml",
+		"examples/tracing/ebpf/docker-compose.yml",
+		"examples/tracing/ebpf/kubernetes/demo.yaml",
 		"examples/tracing/golang-push/docker-compose.yml",
 		"examples/tracing/java/docker-compose.yml",
 		"examples/tracing/java-wall/docker-compose.yml",
@@ -197,6 +199,7 @@ func updateOtelEbpfProfiler() {
 	repl := fmt.Sprintf("otel/opentelemetry-collector-ebpf-profiler:%s", last.version())
 	for _, f := range []string{
 		"examples/otel-collector/ebpf/docker/docker-compose.yml",
+		"examples/tracing/ebpf/docker-compose.yml",
 		"examples/otel-collector/ebpf/kubernetes/otel-ebpf-profiler.yaml",
 		"docs/sources/configure-client/opentelemetry/ebpf-profiler.md",
 	} {

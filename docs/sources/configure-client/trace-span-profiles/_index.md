@@ -34,6 +34,8 @@ By default, the SDK integrations label only the local root span, the first span 
 Samples collected while its child spans run are included in the root span's profile.
 The Go and Java integrations can be configured to label every span instead.
 
+[eBPF span profiling](./ebpf-span-profiles/) does not require an application SDK. The profiler attributes each CPU sample to the span active at sampling time, including child spans; querying a parent span does not automatically include its descendants. OBI and Beyla do not emit `pyroscope.profile.id`. Their span IDs label the samples directly, so profile attribution does not depend on that SDK attribute. Grafana's SDK-based link discovery described below is a separate concern from collecting these samples.
+
 SDK integrations mark spans that can have a profile with the `pyroscope.profile.id` span attribute, whose value is the span ID despite the name.
 Grafana uses that attribute to offer a link from a span to its profile.
 

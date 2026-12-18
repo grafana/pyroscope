@@ -26,7 +26,11 @@ When sending profiles to Pyroscope, you can choose between two primary methods: 
 You can send data from your application using Grafana Alloy or Grafana Agent collectors.
 Both collectors support profiling with eBPF, Java, and Golang in pull mode.
 
-For examples using auto-instrumentation with the collectors, try the `grafana-alloy-auto-instrumentation` example. For span-scoped CPU profiles, see [Span profiles with eBPF](tracing/ebpf/), which includes standalone OpenTelemetry, Alloy, and split Alloy DaemonSets.
+For examples using auto-instrumentation with the collectors, try the `grafana-alloy-auto-instrumentation` example.
+
+### Traces and span profiles
+
+The [tracing examples](tracing/) demonstrate linking traces to profiles with language SDKs. For SDK-free, span-scoped CPU profiles on Linux, see [Span profiles with eBPF](tracing/ebpf/), which includes standalone OpenTelemetry, Alloy, and split Alloy DaemonSets.
 
 [Grafana Alloy](https://grafana.com/docs/alloy/latest/) is a vendor-neutral distribution of the OpenTelemetry (OTel) Collector.
 Alloy uniquely combines the very best OSS observability signals in the community.

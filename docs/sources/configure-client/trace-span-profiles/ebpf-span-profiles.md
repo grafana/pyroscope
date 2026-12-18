@@ -2,7 +2,7 @@
 title: "Link traces and profiles with eBPF"
 menuTitle: "eBPF span profiles"
 description: "Correlate eBPF CPU profiles with application spans using OpenTelemetry or Grafana Alloy."
-weight: 50
+weight: 105
 ---
 
 # Link traces and profiles with eBPF
@@ -25,6 +25,10 @@ Use a Linux host or VM that supports eBPF profiling. The tracing agent and profi
 
 - **OpenTelemetry:** Set `OTEL_EBPF_BPF_POPULATE_TRACE_CONTEXT=true` on OBI. In the Collector's `profiling` receiver, set `obi_process_ctx: true` and `bpf_fs_root: /sys/fs/bpf`.
 - **Grafana Alloy:** Set `populate_trace_context = true` in the `beyla.ebpf` component's `ebpf` block. In `pyroscope.ebpf`, set `obi_process_context_enabled = true` and use the same BPF filesystem root as Beyla. If the components run in separate DaemonSets, mount the same node-local BPF filesystem into both pods.
+
+In Alloy v1.22.0, `obi_process_context_enabled` already defaults to `true` and `bpf_fs_root` defaults to `"/sys/fs/bpf/"`; the example sets them explicitly to show the correlation contract. The Collector's `obi_process_ctx` defaults to `false`, so you must enable it.
+
+The demo's Alloy relabel rules match processes node-wide by executable name, including Python 3.13 processes in unrelated pods when using host-PID mode. Use dedicated demo nodes. For production, restrict targets with Kubernetes discovery and workload labels.
 
 Use matching service names in both signals. In the standalone OpenTelemetry example, `OTEL_SERVICE_NAME` on each application sets `service.name`. In the Alloy example, the profiler sets `service_name` through discovery relabeling. Configure the Tempo data source to match the trace's `service.name` resource attribute to the profile's `service_name` label.
 

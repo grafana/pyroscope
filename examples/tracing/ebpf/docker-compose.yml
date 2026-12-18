@@ -28,6 +28,8 @@ services:
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: 'true'
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: 'true'
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-pyroscope-app
     volumes:
       - ./grafana-provisioning:/etc/grafana/provisioning:ro
     ports: ["127.0.0.1:3000:3000"]
@@ -53,6 +55,7 @@ services:
     volumes:
       - /sys/fs/bpf:/sys/fs/bpf
       - /sys/kernel/tracing:/sys/kernel/tracing:ro
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
       - ./profiler.yaml:/etc/profiler.yaml:ro
   alloy:
     profiles: [alloy]

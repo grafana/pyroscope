@@ -102,6 +102,10 @@ spec:
               value: "true"
             - name: GF_AUTH_ANONYMOUS_ORG_ROLE
               value: "Admin"
+            - name: GF_AUTH_DISABLE_LOGIN_FORM
+              value: "true"
+            - name: GF_PLUGINS_PREINSTALL_SYNC
+              value: grafana-pyroscope-app
           volumeMounts:
             - name: config
               mountPath: /etc/grafana/provisioning/datasources

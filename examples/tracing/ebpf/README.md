@@ -37,6 +37,18 @@ kubectl -n span-ebpf port-forward svc/grafana 3000:3000
 
 Use the same Grafana check as for Compose. A ready DaemonSet alone does not prove profiling works; check `kubectl -n span-ebpf logs daemonset/alloy-profiler` for component startup errors and confirm the span has samples. Clean up with `kubectl delete -k examples/tracing/ebpf`.
 
+## Layout and maintenance
+
+`docker-compose.yml` follows the repository's example discovery convention. Unlike the neighboring examples, Kustomize stays at the root so its ConfigMap generators and Compose can consume the same workload, agent, Tempo, and datasource files without copies or Kustomize load-restriction overrides.
+
+This example is registered as an explicit exception in `examples/_templates/sync_test.go`: its pinned backends, Pyroscope v2 storage flags, loopback-only ports, and `OTEL_SERVICE_NAME` settings differ from the shared services. Tempo and Collector versions are maintained by `tools/update_examples.go`; Renovate covers the pinned OBI, Alloy, Grafana, and Pyroscope images.
+
+The demo's Alloy process discovery is intentionally node-wide: it labels **any** Python 3.13 executable as `span-workload`, and also profiles Tempo and Pyroscope. With Kubernetes `hostPID: true`, this includes processes in unrelated pods. Use dedicated demo nodes only; for a real deployment, join process targets with Kubernetes discovery and restrict them by namespace and workload labels.
+
+## Validation
+
+Run `bash tools/examples/validate-ebpf-span.sh` for static checks (requires Docker, kubectl, and kubeconform). The script validates both Compose profiles, the rendered Kubernetes resources, and both agent configurations. Run `PYROSCOPE_TEST_EXAMPLES=examples/tracing/ebpf make examples/test` on a compatible Linux host for correlation checks. The integration test runs `otel` and `alloy` sequentially and queries CPU samples by the `processing` span ID directly, independently of Grafana's UI.
+
 ## Troubleshooting
 
 If profiling fails to start with `system analysis request was not handled`, try a dedicated Linux host or VM with a standard Linux kernel. Both profilers hit this startup error on the tested OrbStack kernel, even without kind; successful trace collection there does not imply that profiling works. End-to-end span profiles need to be verified on a compatible host.
