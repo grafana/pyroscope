@@ -16,6 +16,7 @@ const (
 	FingerprintLoadBalancing LoadBalancing = "fingerprint"
 	RoundRobinLoadBalancing  LoadBalancing = "round-robin"
 	DynamicLoadBalancing     LoadBalancing = "dynamic"
+	DynamicV2LoadBalancing   LoadBalancing = "dynamic-v2"
 )
 
 var ErrLoadBalancing = errors.New("invalid load balancing option")
@@ -24,9 +25,10 @@ var loadBalancingOptions = []LoadBalancing{
 	FingerprintLoadBalancing,
 	RoundRobinLoadBalancing,
 	DynamicLoadBalancing,
+	DynamicV2LoadBalancing,
 }
 
-const validOptionsString = "valid options: fingerprint, round-robin, dynamic"
+const validOptionsString = "valid options: fingerprint, round-robin, dynamic, dynamic-v2"
 
 func (lb *LoadBalancing) Set(text string) error {
 	x := LoadBalancing(text)
@@ -45,7 +47,7 @@ func (lb LoadBalancing) proto() adaptive_placementpb.LoadBalancing {
 	switch lb {
 	default:
 		return adaptive_placementpb.LoadBalancing_LOAD_BALANCING_UNSPECIFIED
-	case DynamicLoadBalancing:
+	case DynamicLoadBalancing, DynamicV2LoadBalancing:
 		return adaptive_placementpb.LoadBalancing_LOAD_BALANCING_UNSPECIFIED
 	case RoundRobinLoadBalancing:
 		return adaptive_placementpb.LoadBalancing_LOAD_BALANCING_ROUND_ROBIN
@@ -81,17 +83,6 @@ func pickFingerprintMod(k placement.Key) func(int) int {
 func pickRoundRobin() func(int) int { return roundRobin }
 func roundRobin(n int) int          { return rand.Intn(n) }
 
-// needsDynamicBalancing returns true if the load balancing strategy
-// should be chosen dynamically based on the dataset stats.
-// x is the currently set load balancing strategy.
-func (lb LoadBalancing) needsDynamicBalancing(x adaptive_placementpb.LoadBalancing) bool {
-	// If the configured load balancing is "dynamic", we should
-	// try to find the best strategy based on the dataset stats,
-	// except if the x is already set to round-robin, which should
-	// ensure the best distribution (from the available options).
-	return lb == DynamicLoadBalancing && x != adaptive_placementpb.LoadBalancing_LOAD_BALANCING_ROUND_ROBIN
-}
-
 // loadBalancingStrategy chooses the load balancing strategy.
 //
 // By default, we adhere to the standard fingerprint-based distribution,
@@ -101,12 +92,12 @@ func (lb LoadBalancing) needsDynamicBalancing(x adaptive_placementpb.LoadBalanci
 // If at least one shard is significantly overheated, and relative standard
 // deviation within the aggregation window is very high, which indicates
 // that the distribution is uneven, we resort to round-robin load balancing.
-func loadBalancingStrategy(stats *adaptive_placementpb.DatasetStats, unit uint64, target int) LoadBalancing {
+func loadBalancingStrategy(usage []uint64, deviation, unit uint64, target int) LoadBalancing {
 	lb := FingerprintLoadBalancing
-	if len(stats.Shards) < 2 {
+	if len(usage) < 2 {
 		return lb
 	}
-	if p := float64(len(stats.Shards)) / float64(target); p > 2 || p < 0.5 {
+	if p := float64(len(usage)) / float64(target); p > 2 || p < 0.5 {
 		// It is possible that the dataset is being moved
 		// to a different node, or different shards, or is
 		// being scaled in/out, and therefore nonuniform
@@ -118,7 +109,7 @@ func loadBalancingStrategy(stats *adaptive_placementpb.DatasetStats, unit uint64
 	}
 	t := 2 * unit
 	var overheated bool
-	for _, v := range stats.Usage {
+	for _, v := range usage {
 		if v >= t {
 			overheated = true
 			break
@@ -127,7 +118,7 @@ func loadBalancingStrategy(stats *adaptive_placementpb.DatasetStats, unit uint64
 	if !overheated {
 		return lb
 	}
-	if float64(stats.StdDev)/float64(mean(stats.Usage)) < 0.5 {
+	if float64(deviation)/float64(mean(usage)) < 0.5 {
 		return lb
 	}
 	// Thresholds (2 x unit size, shards/target ratio, 0.5 RSD) are arbitrary
