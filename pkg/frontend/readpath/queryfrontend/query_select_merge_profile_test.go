@@ -2,6 +2,7 @@ package queryfrontend
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -335,10 +336,11 @@ func TestSelectMergeProfile_TreePath_ReconstructsProfile(t *testing.T) {
 	require.NotNil(t, resp.Msg.PeriodType)
 }
 
-func TestSelectMergeStacktraces_PprofTreePathForwardsSpanSelector(t *testing.T) {
+func TestSelectMergeStacktraces_PprofTreePathForwardsSpanAndPGOSelectors(t *testing.T) {
 	// Ensure the tree-backed pprof path requests full symbols and forwards spans.
 	spanSelector := []string{"0000000000000001"}
 	mockLimits := mockfrontend.NewMockLimits(t)
+	mockLimits.On("QueryTreePGOEnabled", smpTenant).Return(true)
 	mockLimits.On("MaxQueryLookback", smpTenant).Return(time.Duration(0))
 	mockLimits.On("MaxQueryLength", smpTenant).Return(time.Duration(0))
 	mockLimits.On("MaxFlameGraphNodesOnSelectMergeProfile", smpTenant).Return(false)
@@ -380,12 +382,13 @@ func TestSelectMergeStacktraces_PprofTreePathForwardsSpanSelector(t *testing.T) 
 	start, end := smpValidTimeRange()
 
 	resp, err := qf.SelectMergeStacktraces(ctx, connect.NewRequest(&querierv1.SelectMergeStacktracesRequest{
-		ProfileTypeID: smpProfileType,
-		LabelSelector: "{}",
-		Start:         start,
-		End:           end,
-		Format:        querierv1.ProfileFormat_PROFILE_FORMAT_PPROF,
-		SpanSelector:  spanSelector,
+		ProfileTypeID:      smpProfileType,
+		LabelSelector:      "{}",
+		Start:              start,
+		End:                end,
+		Format:             querierv1.ProfileFormat_PROFILE_FORMAT_PPROF,
+		SpanSelector:       spanSelector,
+		StackTraceSelector: &typesv1.StackTraceSelector{GoPgo: &typesv1.GoPGO{KeepLocations: 5, AggregateCallees: true}},
 	}))
 
 	require.NoError(t, err)
@@ -394,6 +397,20 @@ func TestSelectMergeStacktraces_PprofTreePathForwardsSpanSelector(t *testing.T) 
 	assert.Equal(t, queryv1.QueryType_QUERY_TREE, capturedQuery.QueryType)
 	assert.True(t, capturedQuery.Tree.GetFullSymbols(), "tree path must request full symbols")
 	assert.Equal(t, spanSelector, capturedQuery.Tree.GetSpanSelector())
+	assert.Equal(t, uint32(5), capturedQuery.Tree.StackTraceSelector.GoPgo.KeepLocations)
+	assert.True(t, capturedQuery.Tree.StackTraceSelector.GoPgo.AggregateCallees)
+
+	maxNodes := int64(1)
+	profile, err := qf.SelectMergeProfile(ctx, connect.NewRequest(&querierv1.SelectMergeProfileRequest{
+		ProfileTypeID: smpProfileType, LabelSelector: "{}", Start: start, End: end,
+		MaxNodes:           &maxNodes,
+		StackTraceSelector: &typesv1.StackTraceSelector{GoPgo: &typesv1.GoPGO{KeepLocations: 5, AggregateCallees: true}},
+	}))
+	require.NoError(t, err)
+	require.NotEmpty(t, profile.Msg.Sample)
+	assert.Equal(t, queryv1.QueryType_QUERY_TREE, capturedQuery.QueryType)
+	assert.True(t, capturedQuery.Tree.FullSymbols)
+	assert.Equal(t, uint32(5), capturedQuery.Tree.StackTraceSelector.GoPgo.KeepLocations)
 }
 
 func TestSelectMergeProfile_TreePath_OtherLocationRef(t *testing.T) {
@@ -487,51 +504,55 @@ func TestSelectMergeProfile_TreePath_OtherLocationRef(t *testing.T) {
 	}
 }
 
-func TestSelectMergeProfile_PGOBypassesTreePath(t *testing.T) {
-	// When a GoPGO stack-trace selector is present, the pprof path must be used
-	// even when QueryTreeEnabled returns true.
-	mockLimits := mockfrontend.NewMockLimits(t)
-	mockLimits.On("MaxQueryLookback", smpTenant).Return(time.Duration(0))
-	mockLimits.On("MaxQueryLength", smpTenant).Return(time.Duration(0))
-	mockLimits.On("MaxFlameGraphNodesOnSelectMergeProfile", smpTenant).Return(false)
-	// QueryTreeEnabled is NOT called when a PGO selector is present; the code
-	// short-circuits before checking it.
-	mockLimits.On("QuerySanitizeOnMerge", smpTenant).Return(false)
-
-	mockMetadata := new(mockmetastorev1.MockMetadataQueryServiceClient)
-	mockMetadata.On("QueryMetadata", mock.Anything, mock.Anything).Return(smpOneBlock(), nil)
-
-	var observedQueryType queryv1.QueryType
-	mockBackend := mockqueryfrontend.NewMockQueryBackend(t)
-	mockBackend.On("Invoke", mock.Anything, mock.Anything).
-		Run(func(args mock.Arguments) {
-			req := args.Get(1).(*queryv1.InvokeRequest)
-			if len(req.Query) > 0 {
-				observedQueryType = req.Query[0].QueryType
+func TestSelectMergeProfile_PGOUsesPprofWhenTreeDisabled(t *testing.T) {
+	for _, treeEnabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("tree=%v", treeEnabled), func(t *testing.T) {
+			mockLimits := mockfrontend.NewMockLimits(t)
+			if treeEnabled {
+				mockLimits.On("QueryTreePGOEnabled", smpTenant).Return(false)
 			}
-		}).
-		Return(&queryv1.InvokeResponse{
-			Reports: []*queryv1.Report{{
-				ReportType: queryv1.ReportType_REPORT_PPROF,
-				Pprof:      &queryv1.PprofReport{Pprof: createProfile(t)},
-			}},
-		}, nil)
+			mockLimits.On("MaxQueryLookback", smpTenant).Return(time.Duration(0))
+			mockLimits.On("MaxQueryLength", smpTenant).Return(time.Duration(0))
+			mockLimits.On("MaxFlameGraphNodesOnSelectMergeProfile", smpTenant).Return(false)
+			mockLimits.On("QueryTreeEnabled", smpTenant).Return(treeEnabled)
+			mockLimits.On("QuerySanitizeOnMerge", smpTenant).Return(false)
 
-	qf := newSMPQueryFrontend(t, mockLimits, mockMetadata, mockBackend)
-	ctx := user.InjectOrgID(context.Background(), smpTenant)
-	start, end := smpValidTimeRange()
+			mockMetadata := new(mockmetastorev1.MockMetadataQueryServiceClient)
+			mockMetadata.On("QueryMetadata", mock.Anything, mock.Anything).Return(smpOneBlock(), nil)
 
-	_, err := qf.SelectMergeProfile(ctx, connect.NewRequest(&querierv1.SelectMergeProfileRequest{
-		ProfileTypeID: smpProfileType,
-		LabelSelector: "{}",
-		Start:         start,
-		End:           end,
-		StackTraceSelector: &typesv1.StackTraceSelector{
-			GoPgo: &typesv1.GoPGO{},
-		},
-	}))
+			var observedQueryType queryv1.QueryType
+			mockBackend := mockqueryfrontend.NewMockQueryBackend(t)
+			mockBackend.On("Invoke", mock.Anything, mock.Anything).
+				Run(func(args mock.Arguments) {
+					req := args.Get(1).(*queryv1.InvokeRequest)
+					if len(req.Query) > 0 {
+						observedQueryType = req.Query[0].QueryType
+					}
+				}).
+				Return(&queryv1.InvokeResponse{
+					Reports: []*queryv1.Report{{
+						ReportType: queryv1.ReportType_REPORT_PPROF,
+						Pprof:      &queryv1.PprofReport{Pprof: createProfile(t)},
+					}},
+				}, nil)
 
-	require.NoError(t, err)
-	assert.Equal(t, queryv1.QueryType_QUERY_PPROF, observedQueryType,
-		"GoPGO selector must bypass the tree path and use QUERY_PPROF")
+			qf := newSMPQueryFrontend(t, mockLimits, mockMetadata, mockBackend)
+			ctx := user.InjectOrgID(context.Background(), smpTenant)
+			start, end := smpValidTimeRange()
+
+			_, err := qf.SelectMergeProfile(ctx, connect.NewRequest(&querierv1.SelectMergeProfileRequest{
+				ProfileTypeID: smpProfileType,
+				LabelSelector: "{}",
+				Start:         start,
+				End:           end,
+				StackTraceSelector: &typesv1.StackTraceSelector{
+					GoPgo: &typesv1.GoPGO{},
+				},
+			}))
+
+			require.NoError(t, err)
+			assert.Equal(t, queryv1.QueryType_QUERY_PPROF, observedQueryType,
+				"disabled tree path or rollout gate must use QUERY_PPROF for GoPGO")
+		})
+	}
 }

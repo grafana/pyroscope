@@ -22,6 +22,10 @@ func buildTree[N model.NodeName, I model.NodeNameI[N]](
 	selection *SelectedStackTraces,
 	lookup func(int32) N,
 ) (*model.Tree[N, I], error) {
+	// Like the pprof PGO builder, preserve all samples regardless of node limits.
+	if selection.gopgo != nil {
+		maxNodes = 0
+	}
 	if !selection.HasValidCallSite() {
 		// TODO(bryan) Maybe return an error here? buildPprof returns a blank
 		// profile. So mimicking that behavior for now.
@@ -34,8 +38,10 @@ func buildTree[N model.NodeName, I model.NodeNameI[N]](
 	// is when the number of nodes is not limited, or is close to the number of
 	// nodes in the original tree: the optimization is still beneficial in terms
 	// of CPU, but is very expensive in terms of memory.
+	// PGO transforms stacks relative to each leaf; the parent-pointer fast path
+	// does not implement those transformations.
 	iterator, ok := symbols.Stacktraces.(StacktraceIDRangeIterator)
-	if ok && shouldCopyTree(appender, maxNodes) {
+	if ok && selection.gopgo == nil && shouldCopyTree(appender, maxNodes) {
 		ranges := iterator.SplitStacktraceIDRanges(appender)
 		return buildTreeFromParentPointerTrees[N, I](ctx, ranges, symbols, maxNodes, selection, lookup)
 	}
@@ -50,7 +56,18 @@ func buildTree[N model.NodeName, I model.NodeNameI[N]](
 	t := treeSymbolsFromPool()
 	defer t.toPool()
 	t.init(symbols, samples, selection, treeI.IsLocationTree())
-	if err := symbols.Stacktraces.ResolveStacktraceLocations(ctx, t, samples.StacktraceIDs); err != nil {
+	// Trimming can collapse many source stacks. Without trimming, avoid the
+	// extra hash table and keep the direct insertion path.
+	if selection.gopgo.GetKeepLocations() > 0 {
+		var stacks pgoStackAccumulator
+		stacks.init(samples, selection.gopgo)
+		if err := symbols.Stacktraces.ResolveStacktraceLocations(ctx, &stacks, samples.StacktraceIDs); err != nil {
+			return nil, err
+		}
+		for _, stack := range stacks.stacks {
+			t.insertStacktrace(stack.locations, stack.value)
+		}
+	} else if err := symbols.Stacktraces.ResolveStacktraceLocations(ctx, t, samples.StacktraceIDs); err != nil {
 		return nil, err
 	}
 	return model.TreeFromStacktraceTree[N, I](t.tree, maxNodes, lookup), nil
@@ -70,7 +87,8 @@ type treeSymbols struct {
 	locID   []int32 // only used when addLocation is true
 	cur     int
 
-	addLocation bool
+	addLocation    bool
+	calleeVariants map[int32]int32
 
 	selection        *SelectedStackTraces
 	funcNamesMatcher func(funcNames []int32) bool
@@ -95,6 +113,7 @@ func (r *treeSymbols) reset() {
 	r.tree.Reset()
 	r.lines = r.lines[:0]
 	r.locID = r.locID[:0]
+	r.calleeVariants = nil
 	r.funcNamesMatcher = nil
 	r.selection = nil
 	r.cur = 0
@@ -116,6 +135,15 @@ func (r *treeSymbols) init(symbols *Symbols, samples schemav1.Samples, selection
 }
 
 func (r *treeSymbols) InsertStacktrace(_ uint32, locations []int32) {
+	value := int64(r.samples.Values[r.cur])
+	r.cur++
+	if r.selection.gopgo != nil && len(locations) == 0 {
+		return
+	}
+	r.insertStacktrace(locations, value)
+}
+
+func (r *treeSymbols) insertStacktrace(locations []int32, value int64) {
 	needLines := !r.addLocation || r.funcNamesMatcher != nil // lines needed lines should be insered or we have a funNamesMatcher
 	needLocs := r.addLocation                                // locs needed when requested
 
@@ -131,17 +159,40 @@ func (r *treeSymbols) InsertStacktrace(_ uint32, locations []int32) {
 			r.lines = addFunctionNames(r.lines, locations[i], r.symbols)
 		}
 		if needLocs {
-			r.locID = addLocationID(r.locID, locations[i], r.symbols)
+			id := locations[i]
+			if i == 0 && r.selection.gopgo.GetAggregateCallees() {
+				id = r.pgoCallee(id)
+			}
+			r.locID = addLocationID(r.locID, id, r.symbols)
 		}
 	}
 	if r.funcNamesMatcher == nil || r.funcNamesMatcher(r.lines) {
 		if needLocs {
-			r.tree.Insert(r.locID, int64(r.samples.Values[r.cur]))
+			r.tree.Insert(r.locID, value)
 		} else {
-			r.tree.Insert(r.lines, int64(r.samples.Values[r.cur]))
+			r.tree.Insert(r.lines, value)
 		}
 	}
-	r.cur++
+}
+
+// pgoCallee creates leaf-only variants; SymbolMerger canonicalizes them before tree merging.
+func (r *treeSymbols) pgoCallee(id int32) int32 {
+	if variant, ok := r.calleeVariants[id]; ok {
+		return variant
+	}
+	loc := r.symbols.Locations[id]
+	if len(loc.Line) == 0 {
+		return id
+	}
+	if r.calleeVariants == nil {
+		r.calleeVariants = make(map[int32]int32)
+	}
+	loc.Line = pgoCalleeLines(loc.Line, func(line *schemav1.InMemoryLine) { line.Line = 0 })
+	variant := int32(len(r.symbols.Locations))
+	loc.Id = uint64(variant)
+	r.symbols.Locations = append(r.symbols.Locations, loc)
+	r.calleeVariants[id] = variant
+	return variant
 }
 
 // funcNamesMatchSelection checks if the funcNames match the selection.

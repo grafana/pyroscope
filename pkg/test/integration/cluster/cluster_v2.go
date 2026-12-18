@@ -167,7 +167,8 @@ func (c *Cluster) v2PrepareComponent(comp *Component, metastoreLeader *Component
 
 	comp.flags = append(comp.flags,
 		"-architecture.storage=v2",
-		"-querier.query-tree-enabled=true", // always enable the tree based SelectMergeProfiles
+		"-querier.query-tree-enabled=true",     // always enable the tree based SelectMergeProfiles
+		"-querier.query-tree-pgo-enabled=true", // integration clusters run upgraded backends
 		"-metastore.min-ready-duration=0",
 		fmt.Sprintf("-metastore.address=%s:%d/%s", listenAddr, metastoreLeader.grpcPort, metastoreLeader.nodeName()),
 	)

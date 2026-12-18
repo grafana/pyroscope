@@ -35,6 +35,7 @@ type MockLimits struct {
 
 	MaxQueriersPerTenantValue int
 
+	QueryTreePGOEnabledValue      bool
 	QueryTreeEnabledValue         bool
 	ForceDatasetIndexLookupValue  bool
 	DatasetIndexShardPruningValue bool
@@ -108,6 +109,7 @@ func (m MockLimits) RejectNewerThan(userID string) time.Duration {
 	return m.RejectNewerThanValue
 }
 
+func (m MockLimits) QueryTreePGOEnabled(s string) bool      { return m.QueryTreePGOEnabledValue }
 func (m MockLimits) QueryTreeEnabled(s string) bool         { return m.QueryTreeEnabledValue }
 func (m MockLimits) ForceDatasetIndexLookup(s string) bool  { return m.ForceDatasetIndexLookupValue }
 func (m MockLimits) DatasetIndexShardPruning(s string) bool { return m.DatasetIndexShardPruningValue }

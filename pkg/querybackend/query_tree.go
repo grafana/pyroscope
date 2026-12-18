@@ -95,7 +95,7 @@ func queryTree(q *queryContext, query *queryv1.Query) (*queryv1.Report, error) {
 	}
 
 	resolverOptions := []symdb.ResolverOption{
-		symdb.WithResolverMaxNodes(query.Tree.MaxNodes),
+		symdb.WithResolverMaxNodes(treeMaxNodes(query.Tree)),
 	}
 	if query.Tree.StackTraceSelector != nil {
 		resolverOptions = append(resolverOptions, symdb.WithResolverStackTraceSelector(query.Tree.StackTraceSelector))
@@ -150,7 +150,7 @@ func queryTree(q *queryContext, query *queryv1.Query) (*queryv1.Report, error) {
 		resp := &queryv1.Report{
 			Tree: &queryv1.TreeReport{
 				Query:   query.Tree.CloneVT(),
-				Tree:    tree.Bytes(query.Tree.GetMaxNodes(), symbolBuilder.KeepSymbol),
+				Tree:    tree.Bytes(treeMaxNodes(query.Tree), symbolBuilder.KeepSymbol),
 				Symbols: new(queryv1.TreeSymbols),
 			},
 		}
@@ -166,10 +166,19 @@ func queryTree(q *queryContext, query *queryv1.Query) (*queryv1.Report, error) {
 	resp := &queryv1.Report{
 		Tree: &queryv1.TreeReport{
 			Query: query.Tree.CloneVT(),
-			Tree:  tree.Bytes(query.Tree.GetMaxNodes(), nil),
+			Tree:  tree.Bytes(treeMaxNodes(query.Tree), nil),
 		},
 	}
 	return resp, nil
+}
+
+// PGO exports historically ignore MaxNodes. Apply this at every serialization
+// boundary, including intermediate aggregation, not only during resolution.
+func treeMaxNodes(q *queryv1.TreeQuery) int64 {
+	if q.GetStackTraceSelector().GetGoPgo() != nil {
+		return 0
+	}
+	return q.GetMaxNodes()
 }
 
 type treeAggregator struct {
@@ -217,12 +226,12 @@ func (a *treeAggregator) build() *queryv1.Report {
 
 	if a.query.FullSymbols {
 		builder := a.symbolMerger.ResultBuilder()
-		result.Tree.Tree = a.lrTree.Tree().Bytes(a.query.GetMaxNodes(), builder.KeepSymbol)
+		result.Tree.Tree = a.lrTree.Tree().Bytes(treeMaxNodes(a.query), builder.KeepSymbol)
 		result.Tree.Symbols = new(queryv1.TreeSymbols)
 		builder.Build(result.Tree.Symbols)
 		return result
 	}
 
-	result.Tree.Tree = a.tree.Tree().Bytes(a.query.GetMaxNodes(), nil)
+	result.Tree.Tree = a.tree.Tree().Bytes(treeMaxNodes(a.query), nil)
 	return result
 }
