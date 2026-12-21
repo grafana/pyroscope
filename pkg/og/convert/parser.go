@@ -63,7 +63,7 @@ func ParseGroups(r io.Reader, cb func(name []byte, val int)) error {
 		}
 		cb(stacktrace, i)
 	}
-	return nil
+	return scanner.Err()
 }
 
 // format:
