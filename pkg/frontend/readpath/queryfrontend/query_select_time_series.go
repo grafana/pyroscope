@@ -79,6 +79,7 @@ func (q *QueryFrontend) queryStandard(ctx context.Context, start, end int64, lab
 				GroupBy:      req.GetGroupBy(),
 				Limit:        req.GetLimit(),
 				ExemplarType: req.GetExemplarType(),
+				Aggregation:  req.Aggregation,
 			},
 		}},
 	})

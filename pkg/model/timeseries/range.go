@@ -18,8 +18,37 @@ func RangeSeries(it iter.Iterator[Value], start, end, step int64, aggregation *t
 	return rangeSeriesWithLimit(it, start, end, step, aggregation, DefaultMaxExemplarsPerPoint)
 }
 
+// RangeSeriesPartial is like RangeSeries with the AVERAGE aggregation, but
+// it does not divide: each point holds the sum of its step and, in Count,
+// the number of profiles in that sum. Partial series from different blocks
+// can be merged and ranged again, and FinalizeAverage divides once at the end.
+func RangeSeriesPartial(it iter.Iterator[Value], start, end, step int64) []*typesv1.Series {
+	return rangeSeries(it, start, end, step, func() Aggregator {
+		return &partialAggregator{sumAggregator: sumAggregator{ts: -1, maxExemplarsPerPoint: DefaultMaxExemplarsPerPoint}}
+	})
+}
+
+// FinalizeAverage turns partial points made by RangeSeriesPartial into
+// averages. Points without a count are left as they are.
+func FinalizeAverage(series []*typesv1.Series) {
+	for _, s := range series {
+		for _, p := range s.Points {
+			if p.Count > 0 {
+				p.Value /= float64(p.Count)
+				p.Count = 0
+			}
+		}
+	}
+}
+
 // rangeSeriesWithLimit is an internal function that allows specifying maxExemplarsPerPoint.
 func rangeSeriesWithLimit(it iter.Iterator[Value], start, end, step int64, aggregation *typesv1.TimeSeriesAggregationType, maxExemplarsPerPoint int) []*typesv1.Series {
+	return rangeSeries(it, start, end, step, func() Aggregator {
+		return NewAggregatorWithLimit(aggregation, maxExemplarsPerPoint)
+	})
+}
+
+func rangeSeries(it iter.Iterator[Value], start, end, step int64, newAggregator func() Aggregator) []*typesv1.Series {
 	defer it.Close()
 	seriesMap := make(map[uint64]*typesv1.Series)
 	aggregators := make(map[uint64]Aggregator)
@@ -39,7 +68,7 @@ Outer:
 			point = it.At()
 			aggregator, ok := aggregators[point.LabelsHash]
 			if !ok {
-				aggregator = NewAggregatorWithLimit(aggregation, maxExemplarsPerPoint)
+				aggregator = newAggregator()
 				aggregators[point.LabelsHash] = aggregator
 			}
 			if point.Ts > currentStep {

@@ -138,6 +138,9 @@ func (q *QueryBackend) Invoke(
 	// must retain their series without running detection or limiting events.
 	if req.GetOptions().GetFinalize() {
 		for _, report := range resp.Reports {
+			if report.TimeSeries != nil {
+				finalizeTimeSeries(report.TimeSeries)
+			}
 			if report.TimeSeriesAnalysis != nil {
 				if err := finalizeTimeSeriesAnalysis(report.TimeSeriesAnalysis); err != nil {
 					return nil, err

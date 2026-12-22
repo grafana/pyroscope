@@ -1549,11 +1549,13 @@ func (x *SeriesLabelsReport) GetSeriesLabels() []*v11.Labels {
 }
 
 type TimeSeriesQuery struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Step          float64                `protobuf:"fixed64,1,opt,name=step,proto3" json:"step,omitempty"`
-	GroupBy       []string               `protobuf:"bytes,2,rep,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
-	Limit         int64                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
-	ExemplarType  v11.ExemplarType       `protobuf:"varint,4,opt,name=exemplar_type,json=exemplarType,proto3,enum=types.v1.ExemplarType" json:"exemplar_type,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Step         float64                `protobuf:"fixed64,1,opt,name=step,proto3" json:"step,omitempty"`
+	GroupBy      []string               `protobuf:"bytes,2,rep,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
+	Limit        int64                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	ExemplarType v11.ExemplarType       `protobuf:"varint,4,opt,name=exemplar_type,json=exemplarType,proto3,enum=types.v1.ExemplarType" json:"exemplar_type,omitempty"`
+	// How profiles within a step are aggregated. SUM if unset.
+	Aggregation   *v11.TimeSeriesAggregationType `protobuf:"varint,5,opt,name=aggregation,proto3,enum=types.v1.TimeSeriesAggregationType,oneof" json:"aggregation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1614,6 +1616,13 @@ func (x *TimeSeriesQuery) GetExemplarType() v11.ExemplarType {
 		return x.ExemplarType
 	}
 	return v11.ExemplarType(0)
+}
+
+func (x *TimeSeriesQuery) GetAggregation() v11.TimeSeriesAggregationType {
+	if x != nil && x.Aggregation != nil {
+		return *x.Aggregation
+	}
+	return v11.TimeSeriesAggregationType(0)
 }
 
 type TimeSeriesReport struct {
@@ -3255,12 +3264,14 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"labelNames\"~\n" +
 	"\x12SeriesLabelsReport\x121\n" +
 	"\x05query\x18\x01 \x01(\v2\x1b.query.v1.SeriesLabelsQueryR\x05query\x125\n" +
-	"\rseries_labels\x18\x02 \x03(\v2\x10.types.v1.LabelsR\fseriesLabels\"\x93\x01\n" +
+	"\rseries_labels\x18\x02 \x03(\v2\x10.types.v1.LabelsR\fseriesLabels\"\xef\x01\n" +
 	"\x0fTimeSeriesQuery\x12\x12\n" +
 	"\x04step\x18\x01 \x01(\x01R\x04step\x12\x19\n" +
 	"\bgroup_by\x18\x02 \x03(\tR\agroupBy\x12\x14\n" +
 	"\x05limit\x18\x03 \x01(\x03R\x05limit\x12;\n" +
-	"\rexemplar_type\x18\x04 \x01(\x0e2\x16.types.v1.ExemplarTypeR\fexemplarType\"v\n" +
+	"\rexemplar_type\x18\x04 \x01(\x0e2\x16.types.v1.ExemplarTypeR\fexemplarType\x12J\n" +
+	"\vaggregation\x18\x05 \x01(\x0e2#.types.v1.TimeSeriesAggregationTypeH\x00R\vaggregation\x88\x01\x01B\x0e\n" +
+	"\f_aggregation\"v\n" +
 	"\x10TimeSeriesReport\x12/\n" +
 	"\x05query\x18\x01 \x01(\v2\x19.query.v1.TimeSeriesQueryR\x05query\x121\n" +
 	"\vtime_series\x18\x02 \x03(\v2\x10.types.v1.SeriesR\n" +
@@ -3433,64 +3444,65 @@ func file_query_v1_query_proto_rawDescGZIP() []byte {
 var file_query_v1_query_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_query_v1_query_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_query_v1_query_proto_goTypes = []any{
-	(QueryType)(0),                   // 0: query.v1.QueryType
-	(ReportType)(0),                  // 1: query.v1.ReportType
-	(QueryNode_Type)(0),              // 2: query.v1.QueryNode.Type
-	(*QueryRequest)(nil),             // 3: query.v1.QueryRequest
-	(*QueryResponse)(nil),            // 4: query.v1.QueryResponse
-	(*InvokeOptions)(nil),            // 5: query.v1.InvokeOptions
-	(*InvokeRequest)(nil),            // 6: query.v1.InvokeRequest
-	(*QueryPlan)(nil),                // 7: query.v1.QueryPlan
-	(*QueryNode)(nil),                // 8: query.v1.QueryNode
-	(*Query)(nil),                    // 9: query.v1.Query
-	(*InvokeResponse)(nil),           // 10: query.v1.InvokeResponse
-	(*Diagnostics)(nil),              // 11: query.v1.Diagnostics
-	(*ExecutionNode)(nil),            // 12: query.v1.ExecutionNode
-	(*ExecutionStats)(nil),           // 13: query.v1.ExecutionStats
-	(*BlockExecution)(nil),           // 14: query.v1.BlockExecution
-	(*Report)(nil),                   // 15: query.v1.Report
-	(*LabelNamesQuery)(nil),          // 16: query.v1.LabelNamesQuery
-	(*LabelNamesReport)(nil),         // 17: query.v1.LabelNamesReport
-	(*LabelValuesQuery)(nil),         // 18: query.v1.LabelValuesQuery
-	(*LabelValuesReport)(nil),        // 19: query.v1.LabelValuesReport
-	(*SeriesLabelsQuery)(nil),        // 20: query.v1.SeriesLabelsQuery
-	(*SeriesLabelsReport)(nil),       // 21: query.v1.SeriesLabelsReport
-	(*TimeSeriesQuery)(nil),          // 22: query.v1.TimeSeriesQuery
-	(*TimeSeriesReport)(nil),         // 23: query.v1.TimeSeriesReport
-	(*TimeSeriesAnalysisConfig)(nil), // 24: query.v1.TimeSeriesAnalysisConfig
-	(*TimeSeriesAnalysisQuery)(nil),  // 25: query.v1.TimeSeriesAnalysisQuery
-	(*TimeSeriesAnalysisReport)(nil), // 26: query.v1.TimeSeriesAnalysisReport
-	(*TreeQuery)(nil),                // 27: query.v1.TreeQuery
-	(*TreeSymbols)(nil),              // 28: query.v1.TreeSymbols
-	(*TreeReport)(nil),               // 29: query.v1.TreeReport
-	(*ProfilePresenceQuery)(nil),     // 30: query.v1.ProfilePresenceQuery
-	(*ProfilePresenceReport)(nil),    // 31: query.v1.ProfilePresenceReport
-	(*ProfilePresenceEntry)(nil),     // 32: query.v1.ProfilePresenceEntry
-	(*PprofQuery)(nil),               // 33: query.v1.PprofQuery
-	(*PprofReport)(nil),              // 34: query.v1.PprofReport
-	(*HeatmapQuery)(nil),             // 35: query.v1.HeatmapQuery
-	(*AttributeTable)(nil),           // 36: query.v1.AttributeTable
-	(*HeatmapPoint)(nil),             // 37: query.v1.HeatmapPoint
-	(*HeatmapSeries)(nil),            // 38: query.v1.HeatmapSeries
-	(*HeatmapReport)(nil),            // 39: query.v1.HeatmapReport
-	(*Exemplar)(nil),                 // 40: query.v1.Exemplar
-	(*Point)(nil),                    // 41: query.v1.Point
-	(*Series)(nil),                   // 42: query.v1.Series
-	(*TimeSeriesCompactReport)(nil),  // 43: query.v1.TimeSeriesCompactReport
-	(*SpansQuery)(nil),               // 44: query.v1.SpansQuery
-	(*SpansReport)(nil),              // 45: query.v1.SpansReport
-	(*v1.BlockMeta)(nil),             // 46: metastore.v1.BlockMeta
-	(*v11.Labels)(nil),               // 47: types.v1.Labels
-	(v11.ExemplarType)(0),            // 48: types.v1.ExemplarType
-	(*v11.Series)(nil),               // 49: types.v1.Series
-	(*v12.TimeSeriesAnomaly)(nil),    // 50: querier.v1.TimeSeriesAnomaly
-	(*v11.StackTraceSelector)(nil),   // 51: types.v1.StackTraceSelector
-	(*v13.Mapping)(nil),              // 52: google.v1.Mapping
-	(*v13.Location)(nil),             // 53: google.v1.Location
-	(*v13.Function)(nil),             // 54: google.v1.Function
-	(*v11.LabelPair)(nil),            // 55: types.v1.LabelPair
-	(v12.HeatmapQueryType)(0),        // 56: querier.v1.HeatmapQueryType
-	(*v12.ProfiledSpan)(nil),         // 57: querier.v1.ProfiledSpan
+	(QueryType)(0),                     // 0: query.v1.QueryType
+	(ReportType)(0),                    // 1: query.v1.ReportType
+	(QueryNode_Type)(0),                // 2: query.v1.QueryNode.Type
+	(*QueryRequest)(nil),               // 3: query.v1.QueryRequest
+	(*QueryResponse)(nil),              // 4: query.v1.QueryResponse
+	(*InvokeOptions)(nil),              // 5: query.v1.InvokeOptions
+	(*InvokeRequest)(nil),              // 6: query.v1.InvokeRequest
+	(*QueryPlan)(nil),                  // 7: query.v1.QueryPlan
+	(*QueryNode)(nil),                  // 8: query.v1.QueryNode
+	(*Query)(nil),                      // 9: query.v1.Query
+	(*InvokeResponse)(nil),             // 10: query.v1.InvokeResponse
+	(*Diagnostics)(nil),                // 11: query.v1.Diagnostics
+	(*ExecutionNode)(nil),              // 12: query.v1.ExecutionNode
+	(*ExecutionStats)(nil),             // 13: query.v1.ExecutionStats
+	(*BlockExecution)(nil),             // 14: query.v1.BlockExecution
+	(*Report)(nil),                     // 15: query.v1.Report
+	(*LabelNamesQuery)(nil),            // 16: query.v1.LabelNamesQuery
+	(*LabelNamesReport)(nil),           // 17: query.v1.LabelNamesReport
+	(*LabelValuesQuery)(nil),           // 18: query.v1.LabelValuesQuery
+	(*LabelValuesReport)(nil),          // 19: query.v1.LabelValuesReport
+	(*SeriesLabelsQuery)(nil),          // 20: query.v1.SeriesLabelsQuery
+	(*SeriesLabelsReport)(nil),         // 21: query.v1.SeriesLabelsReport
+	(*TimeSeriesQuery)(nil),            // 22: query.v1.TimeSeriesQuery
+	(*TimeSeriesReport)(nil),           // 23: query.v1.TimeSeriesReport
+	(*TimeSeriesAnalysisConfig)(nil),   // 24: query.v1.TimeSeriesAnalysisConfig
+	(*TimeSeriesAnalysisQuery)(nil),    // 25: query.v1.TimeSeriesAnalysisQuery
+	(*TimeSeriesAnalysisReport)(nil),   // 26: query.v1.TimeSeriesAnalysisReport
+	(*TreeQuery)(nil),                  // 27: query.v1.TreeQuery
+	(*TreeSymbols)(nil),                // 28: query.v1.TreeSymbols
+	(*TreeReport)(nil),                 // 29: query.v1.TreeReport
+	(*ProfilePresenceQuery)(nil),       // 30: query.v1.ProfilePresenceQuery
+	(*ProfilePresenceReport)(nil),      // 31: query.v1.ProfilePresenceReport
+	(*ProfilePresenceEntry)(nil),       // 32: query.v1.ProfilePresenceEntry
+	(*PprofQuery)(nil),                 // 33: query.v1.PprofQuery
+	(*PprofReport)(nil),                // 34: query.v1.PprofReport
+	(*HeatmapQuery)(nil),               // 35: query.v1.HeatmapQuery
+	(*AttributeTable)(nil),             // 36: query.v1.AttributeTable
+	(*HeatmapPoint)(nil),               // 37: query.v1.HeatmapPoint
+	(*HeatmapSeries)(nil),              // 38: query.v1.HeatmapSeries
+	(*HeatmapReport)(nil),              // 39: query.v1.HeatmapReport
+	(*Exemplar)(nil),                   // 40: query.v1.Exemplar
+	(*Point)(nil),                      // 41: query.v1.Point
+	(*Series)(nil),                     // 42: query.v1.Series
+	(*TimeSeriesCompactReport)(nil),    // 43: query.v1.TimeSeriesCompactReport
+	(*SpansQuery)(nil),                 // 44: query.v1.SpansQuery
+	(*SpansReport)(nil),                // 45: query.v1.SpansReport
+	(*v1.BlockMeta)(nil),               // 46: metastore.v1.BlockMeta
+	(*v11.Labels)(nil),                 // 47: types.v1.Labels
+	(v11.ExemplarType)(0),              // 48: types.v1.ExemplarType
+	(v11.TimeSeriesAggregationType)(0), // 49: types.v1.TimeSeriesAggregationType
+	(*v11.Series)(nil),                 // 50: types.v1.Series
+	(*v12.TimeSeriesAnomaly)(nil),      // 51: querier.v1.TimeSeriesAnomaly
+	(*v11.StackTraceSelector)(nil),     // 52: types.v1.StackTraceSelector
+	(*v13.Mapping)(nil),                // 53: google.v1.Mapping
+	(*v13.Location)(nil),               // 54: google.v1.Location
+	(*v13.Function)(nil),               // 55: google.v1.Function
+	(*v11.LabelPair)(nil),              // 56: types.v1.LabelPair
+	(v12.HeatmapQueryType)(0),          // 57: querier.v1.HeatmapQueryType
+	(*v12.ProfiledSpan)(nil),           // 58: querier.v1.ProfiledSpan
 }
 var file_query_v1_query_proto_depIdxs = []int32{
 	9,  // 0: query.v1.QueryRequest.query:type_name -> query.v1.Query
@@ -3539,45 +3551,46 @@ var file_query_v1_query_proto_depIdxs = []int32{
 	20, // 43: query.v1.SeriesLabelsReport.query:type_name -> query.v1.SeriesLabelsQuery
 	47, // 44: query.v1.SeriesLabelsReport.series_labels:type_name -> types.v1.Labels
 	48, // 45: query.v1.TimeSeriesQuery.exemplar_type:type_name -> types.v1.ExemplarType
-	22, // 46: query.v1.TimeSeriesReport.query:type_name -> query.v1.TimeSeriesQuery
-	49, // 47: query.v1.TimeSeriesReport.time_series:type_name -> types.v1.Series
-	24, // 48: query.v1.TimeSeriesAnalysisQuery.config:type_name -> query.v1.TimeSeriesAnalysisConfig
-	25, // 49: query.v1.TimeSeriesAnalysisReport.query:type_name -> query.v1.TimeSeriesAnalysisQuery
-	49, // 50: query.v1.TimeSeriesAnalysisReport.time_series:type_name -> types.v1.Series
-	50, // 51: query.v1.TimeSeriesAnalysisReport.events:type_name -> querier.v1.TimeSeriesAnomaly
-	51, // 52: query.v1.TreeQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
-	52, // 53: query.v1.TreeSymbols.mappings:type_name -> google.v1.Mapping
-	53, // 54: query.v1.TreeSymbols.locations:type_name -> google.v1.Location
-	54, // 55: query.v1.TreeSymbols.functions:type_name -> google.v1.Function
-	27, // 56: query.v1.TreeReport.query:type_name -> query.v1.TreeQuery
-	28, // 57: query.v1.TreeReport.symbols:type_name -> query.v1.TreeSymbols
-	30, // 58: query.v1.ProfilePresenceReport.query:type_name -> query.v1.ProfilePresenceQuery
-	32, // 59: query.v1.ProfilePresenceReport.profiles:type_name -> query.v1.ProfilePresenceEntry
-	55, // 60: query.v1.ProfilePresenceEntry.labels:type_name -> types.v1.LabelPair
-	51, // 61: query.v1.PprofQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
-	33, // 62: query.v1.PprofReport.query:type_name -> query.v1.PprofQuery
-	56, // 63: query.v1.HeatmapQuery.query_type:type_name -> querier.v1.HeatmapQueryType
-	48, // 64: query.v1.HeatmapQuery.exemplar_type:type_name -> types.v1.ExemplarType
-	37, // 65: query.v1.HeatmapSeries.points:type_name -> query.v1.HeatmapPoint
-	35, // 66: query.v1.HeatmapReport.query:type_name -> query.v1.HeatmapQuery
-	38, // 67: query.v1.HeatmapReport.heatmap_series:type_name -> query.v1.HeatmapSeries
-	36, // 68: query.v1.HeatmapReport.attribute_table:type_name -> query.v1.AttributeTable
-	40, // 69: query.v1.Point.exemplars:type_name -> query.v1.Exemplar
-	41, // 70: query.v1.Series.points:type_name -> query.v1.Point
-	22, // 71: query.v1.TimeSeriesCompactReport.query:type_name -> query.v1.TimeSeriesQuery
-	42, // 72: query.v1.TimeSeriesCompactReport.time_series:type_name -> query.v1.Series
-	36, // 73: query.v1.TimeSeriesCompactReport.attribute_table:type_name -> query.v1.AttributeTable
-	44, // 74: query.v1.SpansReport.query:type_name -> query.v1.SpansQuery
-	57, // 75: query.v1.SpansReport.spans:type_name -> querier.v1.ProfiledSpan
-	3,  // 76: query.v1.QueryFrontendService.Query:input_type -> query.v1.QueryRequest
-	6,  // 77: query.v1.QueryBackendService.Invoke:input_type -> query.v1.InvokeRequest
-	4,  // 78: query.v1.QueryFrontendService.Query:output_type -> query.v1.QueryResponse
-	10, // 79: query.v1.QueryBackendService.Invoke:output_type -> query.v1.InvokeResponse
-	78, // [78:80] is the sub-list for method output_type
-	76, // [76:78] is the sub-list for method input_type
-	76, // [76:76] is the sub-list for extension type_name
-	76, // [76:76] is the sub-list for extension extendee
-	0,  // [0:76] is the sub-list for field type_name
+	49, // 46: query.v1.TimeSeriesQuery.aggregation:type_name -> types.v1.TimeSeriesAggregationType
+	22, // 47: query.v1.TimeSeriesReport.query:type_name -> query.v1.TimeSeriesQuery
+	50, // 48: query.v1.TimeSeriesReport.time_series:type_name -> types.v1.Series
+	24, // 49: query.v1.TimeSeriesAnalysisQuery.config:type_name -> query.v1.TimeSeriesAnalysisConfig
+	25, // 50: query.v1.TimeSeriesAnalysisReport.query:type_name -> query.v1.TimeSeriesAnalysisQuery
+	50, // 51: query.v1.TimeSeriesAnalysisReport.time_series:type_name -> types.v1.Series
+	51, // 52: query.v1.TimeSeriesAnalysisReport.events:type_name -> querier.v1.TimeSeriesAnomaly
+	52, // 53: query.v1.TreeQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
+	53, // 54: query.v1.TreeSymbols.mappings:type_name -> google.v1.Mapping
+	54, // 55: query.v1.TreeSymbols.locations:type_name -> google.v1.Location
+	55, // 56: query.v1.TreeSymbols.functions:type_name -> google.v1.Function
+	27, // 57: query.v1.TreeReport.query:type_name -> query.v1.TreeQuery
+	28, // 58: query.v1.TreeReport.symbols:type_name -> query.v1.TreeSymbols
+	30, // 59: query.v1.ProfilePresenceReport.query:type_name -> query.v1.ProfilePresenceQuery
+	32, // 60: query.v1.ProfilePresenceReport.profiles:type_name -> query.v1.ProfilePresenceEntry
+	56, // 61: query.v1.ProfilePresenceEntry.labels:type_name -> types.v1.LabelPair
+	52, // 62: query.v1.PprofQuery.stack_trace_selector:type_name -> types.v1.StackTraceSelector
+	33, // 63: query.v1.PprofReport.query:type_name -> query.v1.PprofQuery
+	57, // 64: query.v1.HeatmapQuery.query_type:type_name -> querier.v1.HeatmapQueryType
+	48, // 65: query.v1.HeatmapQuery.exemplar_type:type_name -> types.v1.ExemplarType
+	37, // 66: query.v1.HeatmapSeries.points:type_name -> query.v1.HeatmapPoint
+	35, // 67: query.v1.HeatmapReport.query:type_name -> query.v1.HeatmapQuery
+	38, // 68: query.v1.HeatmapReport.heatmap_series:type_name -> query.v1.HeatmapSeries
+	36, // 69: query.v1.HeatmapReport.attribute_table:type_name -> query.v1.AttributeTable
+	40, // 70: query.v1.Point.exemplars:type_name -> query.v1.Exemplar
+	41, // 71: query.v1.Series.points:type_name -> query.v1.Point
+	22, // 72: query.v1.TimeSeriesCompactReport.query:type_name -> query.v1.TimeSeriesQuery
+	42, // 73: query.v1.TimeSeriesCompactReport.time_series:type_name -> query.v1.Series
+	36, // 74: query.v1.TimeSeriesCompactReport.attribute_table:type_name -> query.v1.AttributeTable
+	44, // 75: query.v1.SpansReport.query:type_name -> query.v1.SpansQuery
+	58, // 76: query.v1.SpansReport.spans:type_name -> querier.v1.ProfiledSpan
+	3,  // 77: query.v1.QueryFrontendService.Query:input_type -> query.v1.QueryRequest
+	6,  // 78: query.v1.QueryBackendService.Invoke:input_type -> query.v1.InvokeRequest
+	4,  // 79: query.v1.QueryFrontendService.Query:output_type -> query.v1.QueryResponse
+	10, // 80: query.v1.QueryBackendService.Invoke:output_type -> query.v1.InvokeResponse
+	79, // [79:81] is the sub-list for method output_type
+	77, // [77:79] is the sub-list for method input_type
+	77, // [77:77] is the sub-list for extension type_name
+	77, // [77:77] is the sub-list for extension extendee
+	0,  // [0:77] is the sub-list for field type_name
 }
 
 func init() { file_query_v1_query_proto_init() }
@@ -3585,6 +3598,7 @@ func file_query_v1_query_proto_init() {
 	if File_query_v1_query_proto != nil {
 		return
 	}
+	file_query_v1_query_proto_msgTypes[19].OneofWrappers = []any{}
 	file_query_v1_query_proto_msgTypes[24].OneofWrappers = []any{}
 	file_query_v1_query_proto_msgTypes[26].OneofWrappers = []any{}
 	file_query_v1_query_proto_msgTypes[30].OneofWrappers = []any{}
