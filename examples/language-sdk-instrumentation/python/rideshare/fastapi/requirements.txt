@@ -1,6 +1,6 @@
 annotated-doc==0.0.4
 annotated-types==0.7.0
-anyio==4.13.0
+anyio==4.14.2
 cffi==2.0.0
 click==8.4.1
 fastapi==0.136.3
