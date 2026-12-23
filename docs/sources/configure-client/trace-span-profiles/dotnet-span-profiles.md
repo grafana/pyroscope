@@ -21,11 +21,11 @@ Pyroscope integrates with distributed tracing systems supporting the [**OpenTele
 This integration lets you link traces with the profiling data and find resource usage for specific lines of code for your trace spans.
 
 {{< admonition type="note" >}}
-* Only CPU profiling is supported at the moment.
+* By default, span profiles only include CPU time, so spans that do little CPU work may have little or no profiling data. To include time spent off-CPU, such as waiting on I/O, set `PYROSCOPE_PROFILING_WALLTIME_ENABLED=true`. Wall profiles increase ingest volume.
 * Because of how sampling profilers work, spans shorter than the sample interval may not be captured.
 {{< /admonition >}}
 
-For a more detailed list of supported profile types, refer to [Profile types](https://grafana.com/docs/pyroscope/<PYROSCOPE_VERSION/configure-client/profile-types/>).
+For a more detailed list of supported profile types, refer to [Profile types](https://grafana.com/docs/pyroscope/<PYROSCOPE_VERSION>/configure-client/profile-types/).
 
 ## Before you begin
 
