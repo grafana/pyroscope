@@ -323,7 +323,19 @@ func isKnownValidationError(err error) bool {
 	return validation.ReasonOf(err) != validation.Unknown
 }
 
+type pushUserAgentKey struct{}
+
+func pushRequestLogger(ctx context.Context, logger log.Logger) log.Logger {
+	if agent, _ := ctx.Value(pushUserAgentKey{}).(string); agent != "" {
+		logger = log.With(logger, "request_user_agent", agent)
+	}
+	return logger
+}
+
 func (d *Distributor) Push(ctx context.Context, grpcReq *connect.Request[pushv1.PushRequest]) (_ *connect.Response[pushv1.PushResponse], err error) {
+	if agent := grpcReq.Header().Get("User-Agent"); len(agent) > 0 && len(agent) <= 256 {
+		ctx = context.WithValue(ctx, pushUserAgentKey{}, agent)
+	}
 	sp, ctx := tracing.StartSpanFromContext(ctx, "Distributor.Push")
 	defer sp.Finish()
 
@@ -339,7 +351,7 @@ func (d *Distributor) Push(ctx context.Context, grpcReq *connect.Request[pushv1.
 		// log error
 		sp.LogError(err)
 		sp.SetError()
-		level.Debug(util.LoggerWithContext(ctx, d.logger)).Log("msg", "failed to validate profile", "err", err)
+		level.Debug(pushRequestLogger(ctx, util.LoggerWithContext(ctx, d.logger))).Log("msg", "failed to validate profile", "err", err)
 
 		// wrap the errors with InvalidArgument code for profile validation errors, so they return 400
 		if !isKnownConnectError(err) && isKnownValidationError(err) {
@@ -585,7 +597,14 @@ func (d *Distributor) pushSeries(ctx context.Context, req *distributormodel.Prof
 	logger := spanlogger.FromContext(ctx, log.With(d.logger, "tenant", tenantID))
 	finalLog := newPushLog(15)
 	defer func() {
-		finalLog.log(logger, err)
+		var finalLogger log.Logger = logger
+		if err != nil {
+			finalLogger = pushRequestLogger(ctx, finalLogger)
+			if traceID, ok := tracing.ExtractSampledTraceID(ctx); ok {
+				finalLogger = util.LoggerWithTraceID(traceID, finalLogger)
+			}
+		}
+		finalLog.log(finalLogger, err)
 	}()
 
 	req.TenantID = tenantID
