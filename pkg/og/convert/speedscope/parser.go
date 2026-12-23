@@ -219,7 +219,7 @@ func parseSampled(tr *tree.Tree, prof *profile, frames []frame) error {
 
 		for _, frameID := range samp {
 			fid := int(frameID)
-			if fid < 0 || fid > len(frames) {
+			if fid < 0 || fid >= len(frames) {
 				return fmt.Errorf("Invalid frame %d", fid)
 			}
 			stack = append(stack, frames[fid].Name)
