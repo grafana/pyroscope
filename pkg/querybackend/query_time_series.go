@@ -66,7 +66,15 @@ func executeTimeSeriesQuery(q *queryContext, groupBy []string, exemplarType type
 		attribute.String("exemplars.type", exemplarType.String()),
 	)
 
-	opts := []profileIteratorOption{withFetchPartition(false)}
+	readCols, annotationKeysIdx, annotationValuesIdx, err := resolveTimeSeriesColumns(q.ds.Profiles().Schema())
+	if err != nil {
+		return nil, err
+	}
+
+	opts := []profileIteratorOption{
+		withFetchPartition(false),
+		withPrefetchColumns(readCols...),
+	}
 	if includeExemplars {
 		opts = append(opts, withAllLabels(), withFetchProfileIDs(true))
 	} else {
@@ -82,15 +90,7 @@ func executeTimeSeriesQuery(q *queryContext, groupBy []string, exemplarType type
 	}
 	defer runutil.CloseWithErrCapture(&err, entries, "failed to close profile entry iterator")
 
-	column, err := schemav1.ResolveColumnByPath(q.ds.Profiles().Schema(), strings.Split("TotalValue", "."))
-	if err != nil {
-		return nil, err
-	}
-
-	annotationKeysColumn, _ := schemav1.ResolveColumnByPath(q.ds.Profiles().Schema(), schemav1.AnnotationKeyColumnPath)
-	annotationValuesColumn, _ := schemav1.ResolveColumnByPath(q.ds.Profiles().Schema(), schemav1.AnnotationValueColumnPath)
-
-	rows := parquetquery.NewRepeatedRowIteratorBatchSize(q.ctx, entries, q.ds.Profiles().RowGroups(), bigBatchSize, column.ColumnIndex, annotationKeysColumn.ColumnIndex, annotationValuesColumn.ColumnIndex)
+	rows := parquetquery.NewRepeatedRowIteratorBatchSize(q.ctx, entries, q.ds.Profiles().RowGroups(), bigBatchSize, readCols...)
 	defer runutil.CloseWithErrCapture(&err, rows, "failed to close column iterator")
 
 	builder := timeseries.NewBuilder(groupBy...)
@@ -99,10 +99,10 @@ func executeTimeSeriesQuery(q *queryContext, groupBy []string, exemplarType type
 		annotations := schemav1.Annotations{Keys: make([]string, 0), Values: make([]string, 0)}
 		stripped := row.Row.Labels.Get(phlaremodel.LabelNameSampled) == "true"
 		for _, e := range row.Values {
-			if e[0].Column() == annotationKeysColumn.ColumnIndex && e[0].Kind() == parquet.ByteArray {
+			if annotationKeysIdx >= 0 && e[0].Column() == annotationKeysIdx && e[0].Kind() == parquet.ByteArray {
 				annotations.Keys = append(annotations.Keys, e[0].String())
 			}
-			if e[0].Column() == annotationValuesColumn.ColumnIndex && e[0].Kind() == parquet.ByteArray {
+			if annotationValuesIdx >= 0 && e[0].Column() == annotationValuesIdx && e[0].Kind() == parquet.ByteArray {
 				annotations.Values = append(annotations.Values, e[0].String())
 			}
 		}
@@ -305,6 +305,26 @@ func (a *timeSeriesCompactAggregator) build() *queryv1.Report {
 			AttributeTable: a.merger.BuildAttributeTable(),
 		},
 	}
+}
+
+func resolveTimeSeriesColumns(schema *parquet.Schema) (readCols []int, annotationKeysIdx int, annotationValuesIdx int, err error) {
+	column, err := schemav1.ResolveColumnByPath(schema, strings.Split("TotalValue", "."))
+	if err != nil {
+		return nil, -1, -1, err
+	}
+	readCols = make([]int, 0, 3)
+	readCols = append(readCols, column.ColumnIndex)
+	annotationKeysIdx = -1
+	if col, err := schemav1.ResolveColumnByPath(schema, schemav1.AnnotationKeyColumnPath); err == nil {
+		annotationKeysIdx = col.ColumnIndex
+		readCols = append(readCols, annotationKeysIdx)
+	}
+	annotationValuesIdx = -1
+	if col, err := schemav1.ResolveColumnByPath(schema, schemav1.AnnotationValueColumnPath); err == nil {
+		annotationValuesIdx = col.ColumnIndex
+		readCols = append(readCols, annotationValuesIdx)
+	}
+	return readCols, annotationKeysIdx, annotationValuesIdx, nil
 }
 
 func validateExemplarType(exemplarType typesv1.ExemplarType) (bool, error) {
