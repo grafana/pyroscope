@@ -1,0 +1,553 @@
+series_count: 1
+total_points: 26
+series:
+  - labels:
+      - name: service_name
+        value: test-app
+    points:
+      - timestamp: 1739263505577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263490577
+            value: 8730000873
+            profile_id: 025e42ee-3dc0-4718-9b6a-74d191cd95ce
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"2"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263520577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263507594
+            value: 8730000873
+            profile_id: 17629c4d-db43-4786-a7f2-7100bf1cf7fe
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"3"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263535577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263524596
+            value: 8730000873
+            profile_id: 114e7d3c-45ca-442d-86a7-ed0e50bdbf54
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"6"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263550577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263547648
+            value: 8730000873
+            profile_id: 32d6be11-c85e-4ac1-8d4a-03c26c8e2aea
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"3"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263565577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263554634
+            value: 8730000873
+            profile_id: 0ee7c204-7573-48e4-808b-2ffdc5751fde
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"9"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263580577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263570641
+            value: 8730000873
+            profile_id: 364f0489-6f13-4cf4-bb48-68636a4302cc
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"2"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263595577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263582691
+            value: 8730000873
+            profile_id: 10556ac3-571d-42cc-9ed6-734f7c21560b
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"5"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263610577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263602718
+            value: 8730000873
+            profile_id: 0a4b6111-53f8-4117-b399-9fbc6ad5cd0f
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"5"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263625577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263623671
+            value: 8730000873
+            profile_id: 014b0e04-cae5-4500-973b-62aa52d77d0e
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"1"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263640577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263627768
+            value: 8730000873
+            profile_id: 168f5009-fa55-4d64-b7ae-32df301d2672
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"4"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263655577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263644726
+            value: 8730000873
+            profile_id: 062acd16-1b95-4817-b28b-1760ac01128a
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"6"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263670577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263662794
+            value: 8730000873
+            profile_id: 154753a8-3a0d-45e5-8ad9-fe64f60ed7bf
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"8"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263685577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263674754
+            value: 8730000873
+            profile_id: 026b3fbf-50c7-4f30-b80a-2e6fa2487ec4
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"0"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263700577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263694795
+            value: 8730000873
+            profile_id: 4ab906e5-e365-4266-92d9-7942d907605c
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"9"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263715577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263704801
+            value: 8730000873
+            profile_id: 0317da97-3ca1-45d6-a7f4-54803d3e4b11
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"9"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263730577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263724819
+            value: 8730000873
+            profile_id: 0009a2e8-c60d-443b-8475-b2a4afe83c82
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"0"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263745577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263737912
+            value: 8730000873
+            profile_id: 0779e505-40bf-45cb-8b6b-085497fab25e
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"7"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263760577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263752927
+            value: 8730000873
+            profile_id: 07ce7a83-91d4-4945-85cc-6aa1ae568130
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"5"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263775577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263764891
+            value: 8730000873
+            profile_id: 0d360a0e-6746-4a97-9f1e-b19a4d58d7f6
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"9"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263790577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263782977
+            value: 8730000873
+            profile_id: 087eea75-e861-4205-9636-57219ada9a72
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"8"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263805577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263794929
+            value: 8730000873
+            profile_id: 0b8de41b-292f-4bdc-bab3-8299fae56e77
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"9"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263820577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263814972
+            value: 8730000873
+            profile_id: 16aa732a-4ed8-41f0-8670-460bb9a2944b
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"9"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263835577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263828054
+            value: 8730000873
+            profile_id: 14a77a4a-b882-4c64-a203-b27fd3736a0e
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"3"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263850577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263844998
+            value: 8730000873
+            profile_id: 35dcf17b-6ecc-4d10-aa1a-d259e23ad230
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"6"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263865577
+        value: 1.48410014841e+11
+        exemplars:
+          - timestamp: 1739263858112
+            value: 8730000873
+            profile_id: 10e75014-0e73-4495-b81d-a36232d129eb
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"3"'
+              - name: pyroscope_spy
+                value: gospy
+      - timestamp: 1739263880577
+        value: 1.13490011349e+11
+        exemplars:
+          - timestamp: 1739263878140
+            value: 8730000873
+            profile_id: 15c879ea-fe66-4521-8ca6-a55db67d7409
+            labels:
+              - name: __name__
+                value: process_cpu
+              - name: __period_type__
+                value: cpu
+              - name: __period_unit__
+                value: nanoseconds
+              - name: __service_name__
+                value: test-app
+              - name: foo
+                value: bar
+              - name: instance
+                value: '"4"'
+              - name: pyroscope_spy
+                value: gospy
