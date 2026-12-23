@@ -126,14 +126,14 @@
   resolved "https://registry.yarnpkg.com/@tinyhttp/router/-/router-2.2.3.tgz#a29a33da89ae7365f5897aed20f44663509273a4"
   integrity sha512-O0MQqWV3Vpg/uXsMYg19XsIgOhwjyhTYWh51Qng7bxqXixxx2PEvZWnFjP7c84K7kU/nUX41KpkEBTLnznk9/Q==
 
-"@tinyhttp/send@2.2.3":
-  version "2.2.3"
-  resolved "https://registry.yarnpkg.com/@tinyhttp/send/-/send-2.2.3.tgz#726c400af76c62963bd71fe92e6e6838f35a7996"
-  integrity sha512-o4cVHHGQ8WjVBS8UT0EE/2WnjoybrfXikHwsRoNlG1pfrC/Sd01u1N4Te8cOd/9aNGLr4mGxWb5qTm2RRtEi7g==
+"@tinyhttp/send@2.2.3", "@tinyhttp/send@2.2.6":
+  version "2.2.6"
+  resolved "https://registry.yarnpkg.com/@tinyhttp/send/-/send-2.2.6.tgz#900129b747e22842e4977efa609ecddbcd1ce4b0"
+  integrity sha512-+7GNdYZNGLZLL9HD5gW6nm4bsebd9m/WA5tOiGl7XCYZ0zaefZdc2LDKCjV5/5QB/C6ehA8ezJjFSy4n3JcQqA==
   dependencies:
     "@tinyhttp/content-type" "^0.1.4"
     "@tinyhttp/etag" "2.1.2"
-    mime "4.0.4"
+    mrmime "^2.0.1"
 
 "@tinyhttp/type-is@2.2.4":
   version "2.2.4"
@@ -194,6 +194,11 @@ mime@4.0.4:
   version "4.0.4"
   resolved "https://registry.yarnpkg.com/mime/-/mime-4.0.4.tgz#9f851b0fc3c289d063b20a7a8055b3014b25664b"
   integrity sha512-v8yqInVjhXyqP6+Kw4fV3ZzeMRqEW6FotRsKXjRS5VMTNIuXsdRoAvklpoRgSqXm6o9VNH4/C0mgedko9DdLsQ==
+
+mrmime@^2.0.1:
+  version "2.0.1"
+  resolved "https://registry.yarnpkg.com/mrmime/-/mrmime-2.0.1.tgz#bc3e87f7987853a54c9850eeb1f1078cd44adddc"
+  integrity sha512-Y3wQdFg2Va6etvQ5I82yUhGdsKrcYox6p7FfL1LbK2J4V01F9TGlepTIhnK24t7koZibmg82KGglhA1XK5IsLQ==
 
 ms@^2.1.3:
   version "2.1.3"
