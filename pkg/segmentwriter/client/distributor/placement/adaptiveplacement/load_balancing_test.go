@@ -1,13 +1,10 @@
 package adaptiveplacement
 
 import (
-	"fmt"
 	"math/rand"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/grafana/pyroscope/v2/pkg/segmentwriter/client/distributor/placement/adaptiveplacement/adaptive_placementpb"
 )
 
 func Test_loadBalancingStrategy(t *testing.T) {
@@ -79,15 +76,9 @@ func Test_loadBalancingStrategy(t *testing.T) {
 			expected: RoundRobinLoadBalancing,
 		},
 	} {
-		stats := &adaptive_placementpb.DatasetStats{
-			Shards: make([]uint32, len(test.usage)),
-			Usage:  test.usage,
-			StdDev: stdDev(test.usage),
-		}
-		target := len(stats.Shards)
-		assert.Equal(t, test.expected, loadBalancingStrategy(stats, unitSize, target), fmt.Sprint(i))
+		got := loadBalancingStrategy(test.usage, stdDev(test.usage), unitSize, len(test.usage))
+		assert.Equal(t, test.expected, got, "case %d", i)
 	}
-
 }
 
 func Test_loadBalancingStrategy_relocation(t *testing.T) {
@@ -128,11 +119,7 @@ func Test_loadBalancingStrategy_relocation(t *testing.T) {
 			target:   1, // 1/2
 		},
 	} {
-		stats := &adaptive_placementpb.DatasetStats{
-			Shards: make([]uint32, len(test.usage)),
-			Usage:  test.usage,
-			StdDev: stdDev(test.usage),
-		}
-		assert.Equal(t, test.expected, loadBalancingStrategy(stats, unitSize, test.target), fmt.Sprint(i))
+		got := loadBalancingStrategy(test.usage, stdDev(test.usage), unitSize, test.target)
+		assert.Equal(t, test.expected, got, "case %d", i)
 	}
 }
