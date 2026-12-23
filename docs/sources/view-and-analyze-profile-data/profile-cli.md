@@ -560,11 +560,13 @@ These commands work with Pyroscope v2 deployments. `replay dump` reads directly 
 
 The `profilecli replay dump` command queries the source deployment's metastore for blocks that match your query and time range, reads those blocks from object storage, reconstructs individual pprof profiles with their original labels and timestamps, and writes them to a time-ordered dump file.
 
+Sample span and trace IDs are kept as `span_id` and `trace_id` pprof labels, so replayed profiles still work with span profiles and trace correlation. Dumps created with earlier versions of `profilecli` don't include these IDs. Create the dump again if you need them.
+
 The dump processes up to four blocks in parallel and reuses loaded stacktrace trees and symbols across profiles in each dataset. Profiles are written to per-block temporary files alongside the output, then assembled in timestamp order without loading all profile payloads into memory. Allow disk space for both the temporary profiles and the final dump (approximately twice the final dump size). Temporary files are removed on completion or failure.
 
 To anonymize the dump, add `--anonymize-salt='<secret salt>'`. Non-profile-type label names and values and symbol strings (including function names, filenames, and build IDs) are replaced with the 64-character hexadecimal SHA-256 hash of `salt + string`. Hashed label names additionally receive an `_` prefix so they remain valid label names. The `service_name` label name is preserved, but its value is still hashed. The same salt gives consistent replacements across blocks and dumps; use a different salt to avoid linking separate dumps. The salt is not stored in the dump. An empty salt disables anonymization. The source query is cleared and tenant IDs are hashed in the dump header. The original query and tenant are still used to select source data.
 
-The profile-type labels (`__profile_type__`, `__name__`, `__type__`, `__unit__`, `__period_type__`, and `__period_unit__`) and pprof sample/period types and units remain unchanged so profiles can still be replayed. Empty symbol strings remain empty to preserve pprof's required sentinel. Anonymization happens before temporary files are written. Timestamps, sample values, and stack structure are not anonymized.
+The profile-type labels (`__profile_type__`, `__name__`, `__type__`, `__unit__`, `__period_type__`, and `__period_unit__`) and pprof sample/period types and units remain unchanged so profiles can still be replayed. Empty symbol strings remain empty to preserve pprof's required sentinel. Anonymization happens before temporary files are written. Span and trace IDs are replaced with IDs of the same length derived from the same hash, so samples that shared an ID still share one. Timestamps, sample values, and stack structure are not anonymized.
 
 Configure the source with these flags:
 
