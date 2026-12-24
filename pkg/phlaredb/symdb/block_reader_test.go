@@ -136,9 +136,8 @@ func Test_Reader_OpenObject_prefetch(t *testing.T) {
 	require.NoError(t, err)
 	x, err := Open(ctx, b, testBlockMeta)
 	require.NoError(t, err)
-	// The index section with the footer: the minimal prefetch
-	// window that covers the index starts exactly at the index offset.
-	indexSize := x.file.SizeBytes - x.footer.IndexOffset
+	// The smallest prefetch window that covers the index and the footer.
+	minPrefetchSize := x.file.SizeBytes - x.footer.IndexOffset
 	fileSize := x.file.SizeBytes
 
 	for _, tc := range []struct {
@@ -147,7 +146,7 @@ func Test_Reader_OpenObject_prefetch(t *testing.T) {
 		reads        int64
 	}{
 		{"window does not cover the index", uint64(FooterSize), 2},
-		{"window starts at the index offset", indexSize, 1},
+		{"window starts at the index offset", minPrefetchSize, 1},
 		{"window covers the index", fileSize, 1},
 		{"window exceeds the file size", fileSize + 1, 1},
 	} {
