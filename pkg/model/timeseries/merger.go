@@ -87,8 +87,13 @@ func (m *Merger) mergePoints(points []*typesv1.Point) int {
 	if l < 2 {
 		return l
 	}
+	// Points sharing a timestamp are ordered by value so that the float sum
+	// below does not depend on the order in which partial results arrived.
 	slices.SortFunc(points, func(a, b *typesv1.Point) int {
-		return cmp.Compare(a.Timestamp, b.Timestamp)
+		if c := cmp.Compare(a.Timestamp, b.Timestamp); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Value, b.Value)
 	})
 	var j int
 	for i := 1; i < l; i++ {
@@ -141,6 +146,20 @@ func mergeAnnotations(a, b []*typesv1.ProfileAnnotation) []*typesv1.ProfileAnnot
 	return merged[:j+1]
 }
 
+// exemplarPreferred reports whether candidate should replace current as the
+// representative exemplar of a profile ID: the higher value wins, ties are
+// broken by the lower span ID and then the earlier timestamp, so the result
+// does not depend on the merge order.
+func exemplarPreferred(candidate, current *typesv1.Exemplar) bool {
+	if candidate.Value != current.Value {
+		return candidate.Value > current.Value
+	}
+	if candidate.SpanId != current.SpanId {
+		return candidate.SpanId < current.SpanId
+	}
+	return candidate.Timestamp < current.Timestamp
+}
+
 // mergeExemplars combines two exemplar lists.
 // For exemplars with the same profileID, it keeps the highest value and intersects labels.
 func mergeExemplars(a, b []*typesv1.Exemplar) []*typesv1.Exemplar {
@@ -172,7 +191,7 @@ func mergeExemplars(a, b []*typesv1.Exemplar) []*typesv1.Exemplar {
 				labelSets: []phlaremodel.Labels{phlaremodel.Labels(ex.Labels)},
 			}
 		} else {
-			if ex.Value > existing.exemplar.Value {
+			if exemplarPreferred(ex, existing.exemplar) {
 				existing.exemplar = ex
 			}
 			existing.labelSets = append(existing.labelSets, phlaremodel.Labels(ex.Labels))
