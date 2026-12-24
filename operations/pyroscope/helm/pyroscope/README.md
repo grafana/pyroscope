@@ -81,6 +81,7 @@ A horizontally scalable, highly available, multi-tenant continuous profiling dat
 | pyroscope.nodeSelector | object | `{}` |  |
 | pyroscope.persistence.accessModes[0] | string | `"ReadWriteOnce"` |  |
 | pyroscope.persistence.annotations | object | `{}` |  |
+| pyroscope.persistence.emptyDir | object | `{}` | Configuration for the emptyDir volume used when persistence is disabled. Override per component under `pyroscope.components.<name>.persistence.emptyDir`. |
 | pyroscope.persistence.enabled | bool | `false` |  |
 | pyroscope.persistence.metastore.subPath | string | `".metastore"` |  |
 | pyroscope.persistence.size | string | `"10Gi"` |  |

@@ -143,6 +143,11 @@ pyroscope:
       - ReadWriteOnce
     size: 10Gi
     annotations: {}
+    # -- Configuration for the emptyDir volume used when persistence is disabled.
+    # Override per component under `pyroscope.components.<name>.persistence.emptyDir`.
+    emptyDir: {}
+    # emptyDir:
+    #   sizeLimit: 20Gi
     # selector:
     #   matchLabels:
     #     app.kubernetes.io/name: pyroscope
@@ -386,6 +391,8 @@ architecture:
         terminationGracePeriodSeconds: 1200
         persistence:
           enabled: false
+        extraArgs:
+          compaction-worker.temp-dir: /data
         resources:
           limits:
             memory: 2Gi
