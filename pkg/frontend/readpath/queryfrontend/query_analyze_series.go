@@ -27,7 +27,7 @@ func (q *QueryFrontend) queryTimeSeriesAnomalies(ctx context.Context, req *queri
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	start, end := req.Start, req.End
-	empty, err := validation.SanitizeTimeRange(q.limits, tenantIDs, &start, &end)
+	empty, err := validation.SanitizeTimeRange(q.limits, tenantIDs, &start, &end, q.logger)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
