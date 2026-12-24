@@ -138,17 +138,23 @@ func outputMergeProfile(ctx context.Context, outputFlag string, force bool, prof
 		if err != nil {
 			return fmt.Errorf("failed to create pprof file: %w", err)
 		}
-		defer runutil.CloseWithErrCapture(&err, f, "failed to close pprof file")
-
-		gzipWriter := gzip.NewWriter(f)
-		defer runutil.CloseWithErrCapture(&err, gzipWriter, "failed to close pprof gzip writer")
-
-		if _, err := io.Copy(gzipWriter, bytes.NewReader(buf)); err != nil {
-			return fmt.Errorf("failed to write pprof: %w", err)
-		}
-
-		return nil
+		return writePprof(f, buf)
 	}
 
 	return fmt.Errorf("unknown output %s", outputFlag)
+}
+
+// writePprof writes buf gzipped to w and closes w.
+// The result is named because the deferred closes add their errors to it.
+func writePprof(w io.WriteCloser, buf []byte) (err error) {
+	defer runutil.CloseWithErrCapture(&err, w, "failed to close pprof file")
+
+	gzipWriter := gzip.NewWriter(w)
+	defer runutil.CloseWithErrCapture(&err, gzipWriter, "failed to close pprof gzip writer")
+
+	if _, err := io.Copy(gzipWriter, bytes.NewReader(buf)); err != nil {
+		return fmt.Errorf("failed to write pprof: %w", err)
+	}
+
+	return nil
 }

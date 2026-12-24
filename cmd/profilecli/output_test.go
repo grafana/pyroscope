@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -59,4 +60,62 @@ func TestOutputSeriesTable_Empty(t *testing.T) {
 	err := outputSeriesTable(ctx, nil)
 	require.NoError(t, err)
 	assert.Empty(t, buf.String())
+}
+
+var (
+	errDiskFull = errors.New("disk full")
+	errClose    = errors.New("close failed")
+)
+
+// limitedFile accepts space bytes before Write fails with errDiskFull.
+type limitedFile struct {
+	space    int
+	closeErr error
+	closed   bool
+}
+
+func (f *limitedFile) Write(p []byte) (int, error) {
+	n := min(len(p), f.space)
+	f.space -= n
+	if n < len(p) {
+		return n, errDiskFull
+	}
+	return n, nil
+}
+
+func (f *limitedFile) Close() error {
+	f.closed = true
+	return f.closeErr
+}
+
+// TestWritePprof verifies that a file that was cut off is reported as an error.
+func TestWritePprof(t *testing.T) {
+	t.Parallel()
+
+	const gzipHeaderSize = 10
+
+	tests := []struct {
+		name     string
+		file     *limitedFile
+		wantErrs []error
+	}{
+		{name: "success", file: &limitedFile{space: 1024}},
+		{name: "first write fails", file: &limitedFile{}, wantErrs: []error{errDiskFull}},
+		{name: "write fails when gzip is closed", file: &limitedFile{space: gzipHeaderSize}, wantErrs: []error{errDiskFull}},
+		{name: "file close fails", file: &limitedFile{space: 1024, closeErr: errClose}, wantErrs: []error{errClose}},
+		{name: "write and file close fail", file: &limitedFile{space: gzipHeaderSize, closeErr: errClose}, wantErrs: []error{errDiskFull, errClose}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := writePprof(tt.file, []byte("small profile"))
+			if len(tt.wantErrs) == 0 {
+				require.NoError(t, err)
+			}
+			for _, wantErr := range tt.wantErrs {
+				require.ErrorIs(t, err, wantErr)
+			}
+			require.True(t, tt.file.closed)
+		})
+	}
 }
