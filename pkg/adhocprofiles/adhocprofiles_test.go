@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -116,6 +117,20 @@ func TestAdHocProfiles_List(t *testing.T) {
 	require.Equal(t, connect.NewResponse(&v1.AdHocProfilesListResponse{Profiles: expected}), response)
 }
 
+// slowGetBucket holds the download of one object until its context is canceled.
+type slowGetBucket struct {
+	phlareobjstore.Bucket
+	name string
+}
+
+func (b *slowGetBucket) Get(ctx context.Context, name string) (io.ReadCloser, error) {
+	if name == b.name {
+		<-ctx.Done()
+		return nil, context.Cause(ctx)
+	}
+	return b.Bucket.Get(ctx, name)
+}
+
 func TestAdHocProfiles_Diff(t *testing.T) {
 	bucket := phlareobjstore.NewBucket(thanosobjstore.NewInMemBucket())
 	rawProfile, err := os.ReadFile("testdata/cpu.pprof")
@@ -161,6 +176,38 @@ func TestAdHocProfiles_Diff(t *testing.T) {
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "not found")
 	})
+
+	for _, tt := range []struct {
+		name, left, right, slow, wantErr string
+	}{
+		{
+			name:    "left profile is missing while the right one is loading",
+			left:    "missing-left",
+			right:   "slow-right",
+			slow:    "tenant/adhoc/slow-right",
+			wantErr: "not_found: left profile missing-left not found",
+		},
+		{
+			name:    "right profile is missing while the left one is loading",
+			left:    "slow-left",
+			right:   "missing-right",
+			slow:    "tenant/adhoc/slow-left",
+			wantErr: "not_found: right profile missing-right not found",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			a := &AdHocProfiles{
+				logger: util.Logger,
+				limits: validation.MockLimits{MaxFlameGraphNodesDefaultValue: 8192},
+				bucket: &slowGetBucket{Bucket: bucket, name: tt.slow},
+			}
+			_, err := a.Diff(ctx, connect.NewRequest(&v1.AdHocProfilesDiffRequest{
+				LeftId:  tt.left,
+				RightId: tt.right,
+			}))
+			require.EqualError(t, err, tt.wantErr)
+		})
+	}
 
 	t.Run("return diff for valid profiles", func(t *testing.T) {
 		resp, err := a.Diff(ctx, connect.NewRequest(&v1.AdHocProfilesDiffRequest{
