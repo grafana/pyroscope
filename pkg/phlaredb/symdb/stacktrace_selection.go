@@ -64,6 +64,9 @@ func SelectStackTraces(symbols *Symbols, selector *typesv1.StackTraceSelector) *
 		callSiteSelector: selector.GetCallSite(),
 		gopgo:            selector.GetGoPgo(),
 	}
+	if x.gopgo != nil {
+		x.callSiteSelector = nil
+	}
 	x.callSite = callSiteFunctions(x.callSiteSelector)
 	if x.depth = uint32(len(x.callSite)); x.depth > 0 {
 		x.location = x.callSite[x.depth-1]
