@@ -295,40 +295,25 @@ func (a *AdHocProfiles) Diff(ctx context.Context, c *connect.Request[v1.AdHocPro
 	}
 
 	var leftProfile, rightProfile AdHocProfile
-	var leftFetchErr, rightFetchErr error
 	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error {
-		p, err := fetchProfile(gctx, bucket, leftID)
-		if err != nil {
-			leftFetchErr = err
-			return err
+	fetch := func(side, id string, dst *AdHocProfile) func() error {
+		return func() error {
+			p, err := fetchProfile(gctx, bucket, id)
+			if err != nil {
+				if objstore.IsNotExist(bucket, err) {
+					return connect.NewError(connect.CodeNotFound, fmt.Errorf("%s profile %s not found", side, id))
+				}
+				return connect.NewError(connect.CodeInternal, fmt.Errorf("failed to fetch %s profile: %w", side, err))
+			}
+			*dst = *p
+			return nil
 		}
-		leftProfile = *p
-		return nil
-	})
-	g.Go(func() error {
-		p, err := fetchProfile(gctx, bucket, rightID)
-		if err != nil {
-			rightFetchErr = err
-			return err
-		}
-		rightProfile = *p
-		return nil
-	})
+	}
+	g.Go(fetch("left", leftID, &leftProfile))
+	g.Go(fetch("right", rightID, &rightProfile))
+	// Wait returns the first error, so a fetch canceled by the other one's failure is never reported.
 	if err := g.Wait(); err != nil {
-		if leftFetchErr != nil {
-			if objstore.IsNotExist(bucket, leftFetchErr) {
-				return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("left profile %s not found", leftID))
-			}
-			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("failed to fetch left profile: %w", leftFetchErr))
-		}
-		if rightFetchErr != nil {
-			if objstore.IsNotExist(bucket, rightFetchErr) {
-				return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("right profile %s not found", rightID))
-			}
-			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("failed to fetch right profile: %w", rightFetchErr))
-		}
-		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("failed to fetch profiles: %w", err))
+		return nil, err
 	}
 
 	leftFB, leftTypes, err := parse(&leftProfile, c.Msg.ProfileType, limits)
