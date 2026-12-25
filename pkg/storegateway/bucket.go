@@ -252,7 +252,7 @@ func (s *BucketStore) localPath(id string) string {
 	return filepath.Join(s.syncDir, id)
 }
 
-// RemoveBlocksAndClose remove all blocks from local disk and releases all resources associated with the BucketStore.
+// RemoveBlocksAndClose removes all blocks from local disk and releases all resources associated with the BucketStore.
 func (s *BucketStore) RemoveBlocksAndClose() error {
 	if err := os.RemoveAll(s.syncDir); err != nil {
 		return fmt.Errorf("delete block: %w", err)

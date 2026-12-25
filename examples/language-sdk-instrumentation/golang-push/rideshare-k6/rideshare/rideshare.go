@@ -110,7 +110,7 @@ func ReadConfig() Config {
 		ParametersPoolSize: envIntOrDefault("PARAMETERS_POOL_SIZE", 1000),
 
 		// Internally, we represent this as buffer size in bytes, but to make it
-		// more readable from as an env var, we represent the env var value in
+		// more readable as an env var, we represent the env var value in
 		// kb.
 		ParametersPoolBufferSize: envIntOrDefault("PARAMETERS_POOL_BUFFER_SIZE_KB", 1000) * 1000,
 

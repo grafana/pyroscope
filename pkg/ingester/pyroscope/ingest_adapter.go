@@ -187,7 +187,7 @@ func (p *pyroscopeIngesterAdapter) parseToPprof(
 	parseStart := time.Now()
 	plainReq, err := pprofable.ParseToPprof(ctx, in.Metadata, p.limits)
 	if err != nil {
-		return fmt.Errorf("parsing IngestInput-pprof failed %w", err)
+		return fmt.Errorf("parsing IngestInput-pprof failed: %w", err)
 	}
 	plainReq.ParseDuration = time.Since(parseStart)
 	tenantID, _ := tenant.ExtractTenantIDFromContext(ctx)
@@ -200,7 +200,7 @@ func (p *pyroscopeIngesterAdapter) parseToPprof(
 
 	err = p.svc.PushBatch(ctx, plainReq)
 	if err != nil {
-		return fmt.Errorf("pushing IngestInput-pprof failed %w", err)
+		return fmt.Errorf("pushing IngestInput-pprof failed: %w", err)
 	}
 	return nil
 }
