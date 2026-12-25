@@ -39,7 +39,7 @@ func queryTimeSeriesAnalysis(q *queryContext, query *queryv1.Query) (*queryv1.Re
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	result, err := executeTimeSeriesQuery(q, analysisQuery.GroupBy, typesv1.ExemplarType_EXEMPLAR_TYPE_NONE)
+	result, err := executeTimeSeriesQuery(q, analysisQuery.GroupBy, typesv1.ExemplarType_EXEMPLAR_TYPE_NONE, nil)
 	if err != nil {
 		return nil, err
 	}

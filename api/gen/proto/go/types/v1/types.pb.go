@@ -362,7 +362,10 @@ type Point struct {
 	Timestamp   int64                `protobuf:"varint,2,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	Annotations []*ProfileAnnotation `protobuf:"bytes,3,rep,name=annotations,proto3" json:"annotations,omitempty"`
 	// Exemplars are samples of individual profiles that contributed to this aggregated point
-	Exemplars     []*Exemplar `protobuf:"bytes,4,rep,name=exemplars,proto3" json:"exemplars,omitempty"`
+	Exemplars []*Exemplar `protobuf:"bytes,4,rep,name=exemplars,proto3" json:"exemplars,omitempty"`
+	// Number of profiles summed into value. Only set on partial results that
+	// are merged and averaged later; zero means the point stands for one profile.
+	Count         int64 `protobuf:"varint,5,opt,name=count,proto3" json:"count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -423,6 +426,13 @@ func (x *Point) GetExemplars() []*Exemplar {
 		return x.Exemplars
 	}
 	return nil
+}
+
+func (x *Point) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
 }
 
 // Annotations provide additional metadata for a profile.
@@ -1345,12 +1355,13 @@ const file_types_v1_types_proto_rawDesc = "" +
 	"\x06labels\x18\x01 \x03(\v2\x13.types.v1.LabelPairR\x06labels\"^\n" +
 	"\x06Series\x12+\n" +
 	"\x06labels\x18\x01 \x03(\v2\x13.types.v1.LabelPairR\x06labels\x12'\n" +
-	"\x06points\x18\x02 \x03(\v2\x0f.types.v1.PointR\x06points\"\xac\x01\n" +
+	"\x06points\x18\x02 \x03(\v2\x0f.types.v1.PointR\x06points\"\xc2\x01\n" +
 	"\x05Point\x12\x14\n" +
 	"\x05value\x18\x01 \x01(\x01R\x05value\x12\x1c\n" +
 	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\x12=\n" +
 	"\vannotations\x18\x03 \x03(\v2\x1b.types.v1.ProfileAnnotationR\vannotations\x120\n" +
-	"\texemplars\x18\x04 \x03(\v2\x12.types.v1.ExemplarR\texemplars\";\n" +
+	"\texemplars\x18\x04 \x03(\v2\x12.types.v1.ExemplarR\texemplars\x12\x14\n" +
+	"\x05count\x18\x05 \x01(\x03R\x05count\";\n" +
 	"\x11ProfileAnnotation\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\"\xad\x01\n" +

@@ -134,6 +134,67 @@ func TestBuilder_GroupBy(t *testing.T) {
 	}
 }
 
+func TestBuilder_SeparateSources(t *testing.T) {
+	builder := NewBuilder("service_name")
+	builder.SeparateSources()
+	labels1 := phlaremodel.Labels{
+		{Name: "service_name", Value: "api"},
+		{Name: "pod", Value: "pod-1"},
+	}
+	labels2 := phlaremodel.Labels{
+		{Name: "service_name", Value: "api"},
+		{Name: "pod", Value: "pod-2"},
+	}
+
+	builder.Add(0x1a, labels1, 1000, 100.0, schemav1.Annotations{}, "profile-1")
+	builder.Add(0x1a, labels1, 2000, 300.0, schemav1.Annotations{}, "profile-2")
+	builder.Add(0x2b, labels2, 1000, 200.0, schemav1.Annotations{}, "profile-3")
+
+	series := builder.BuildWithExemplars()
+
+	// One series per source series, each keeping the group's labels.
+	require.Len(t, series, 2)
+	assert.Equal(t, []*typesv1.LabelPair{
+		{Name: "service_name", Value: "api"},
+		{Name: LabelNameSourceSeries, Value: "1a"},
+	}, series[0].Labels)
+	assert.Equal(t, []*typesv1.LabelPair{
+		{Name: "service_name", Value: "api"},
+		{Name: LabelNameSourceSeries, Value: "2b"},
+	}, series[1].Labels)
+	require.Len(t, series[0].Points, 2)
+	require.Len(t, series[1].Points, 1)
+
+	// Exemplars stay with the source series they came from.
+	require.Len(t, series[0].Points[0].Exemplars, 1)
+	assert.Equal(t, "profile-1", series[0].Points[0].Exemplars[0].ProfileId)
+	require.Len(t, series[0].Points[1].Exemplars, 1)
+	assert.Equal(t, "profile-2", series[0].Points[1].Exemplars[0].ProfileId)
+	require.Len(t, series[1].Points[0].Exemplars, 1)
+	assert.Equal(t, "profile-3", series[1].Points[0].Exemplars[0].ProfileId)
+}
+
+func TestFinalizeAverage_SumsSourceSeries(t *testing.T) {
+	series := []*typesv1.Series{
+		{
+			Labels: []*typesv1.LabelPair{{Name: "service_name", Value: "api"}, {Name: LabelNameSourceSeries, Value: "1a"}},
+			Points: []*typesv1.Point{{Timestamp: 10_000, Value: 600, Count: 6}},
+		},
+		{
+			Labels: []*typesv1.LabelPair{{Name: "service_name", Value: "api"}, {Name: LabelNameSourceSeries, Value: "2b"}},
+			Points: []*typesv1.Point{{Timestamp: 10_000, Value: 50, Count: 1}},
+		},
+	}
+
+	// 600/6 + 50/1: each source averaged on its own, then summed.
+	result := FinalizeAverage(series)
+	require.Len(t, result, 1)
+	assert.Equal(t, []*typesv1.LabelPair{{Name: "service_name", Value: "api"}}, result[0].Labels)
+	require.Len(t, result[0].Points, 1)
+	assert.Equal(t, 150.0, result[0].Points[0].Value)
+	assert.Zero(t, result[0].Points[0].Count)
+}
+
 func TestBuilder_ExemplarDeduplication(t *testing.T) {
 	builder := NewBuilder()
 	labels := phlaremodel.Labels{

@@ -233,6 +233,8 @@ message TimeSeriesQuery {
   repeated string group_by = 2;
   int64 limit = 3;
   types.v1.ExemplarType exemplar_type = 4;
+  // How profiles within a step are aggregated. SUM if unset.
+  optional types.v1.TimeSeriesAggregationType aggregation = 5;
 }
 
 message TimeSeriesReport {

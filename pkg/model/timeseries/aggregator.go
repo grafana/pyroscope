@@ -170,7 +170,7 @@ type avgAggregator struct {
 func (a *avgAggregator) Add(ts int64, point *Value) {
 	a.ts = ts
 	a.sum += point.Value
-	a.count++
+	a.count += pointWeight(point.Count)
 	a.annotations.add(point.Annotations)
 
 	if len(point.Exemplars) > 0 {
@@ -205,3 +205,34 @@ func (a *avgAggregator) GetAndReset() *typesv1.Point {
 
 func (a *avgAggregator) IsEmpty() bool       { return a.ts == -1 }
 func (a *avgAggregator) GetTimestamp() int64 { return a.ts }
+
+// partialAggregator sums the points of a step like sumAggregator, and
+// records how many profiles the sum covers in Point.Count. Partial points
+// can be merged with other partial points and averaged once at the end;
+// averaging each part first would weight a part of two profiles the same
+// as a part of six.
+type partialAggregator struct {
+	sumAggregator
+	count int64
+}
+
+func (a *partialAggregator) Add(ts int64, point *Value) {
+	a.count += pointWeight(point.Count)
+	a.sumAggregator.Add(ts, point)
+}
+
+func (a *partialAggregator) GetAndReset() *typesv1.Point {
+	p := a.sumAggregator.GetAndReset()
+	p.Count = a.count
+	a.count = 0
+	return p
+}
+
+// pointWeight returns the number of profiles a point stands for. A point
+// without a count is a single profile.
+func pointWeight(count int64) int64 {
+	if count > 0 {
+		return count
+	}
+	return 1
+}
