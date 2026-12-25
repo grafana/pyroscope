@@ -30,11 +30,13 @@ Integrations may attach the span name as well, as an ordinary label.
 Because the labels are attached per sample, a single profile contains samples belonging to many different spans.
 Querying by span ID returns the samples of that span rather than a whole profile. This makes it possible to profile one request.
 
-By default, the integrations label only the local root span, the first span created inside the process.
+By default, the SDK integrations label only the local root span, the first span created inside the process.
 Samples collected while its child spans run are included in the root span's profile.
 The Go and Java integrations can be configured to label every span instead.
 
-Spans that can have a profile are marked with the `pyroscope.profile.id` span attribute, whose value is the span ID despite the name.
+[eBPF span profiling](./ebpf-span-profiles/) does not require an application SDK. The profiler attributes each CPU sample to the span active at sampling time, including child spans; querying a parent span does not automatically include its descendants. OBI and Beyla do not emit `pyroscope.profile.id`. Their span IDs label the samples directly, so profile attribution does not depend on that SDK attribute. Grafana's SDK-based link discovery described below is a separate concern from collecting these samples.
+
+SDK integrations mark spans that can have a profile with the `pyroscope.profile.id` span attribute, whose value is the span ID despite the name.
 Grafana uses that attribute to offer a link from a span to its profile.
 
 ## What to expect
@@ -53,6 +55,7 @@ How short is too short depends on the profiler's sampling rate, which differs be
 Select an option from the list below:
 
 - Configure Pyroscope: Begin sending profiling data to unlock the full potential of Span Profiles
+- [eBPF span profiles](./ebpf-span-profiles/): Link traces and CPU profiles without an application SDK using OpenTelemetry or Grafana Alloy.
 - Client-side packages: Easily link traces and profiles using available packages for Go, Java, Ruby, .NET, and Python
   - Go: [Span profiles with Traces to profiles (Go)](https://grafana.com/docs/pyroscope/<PYROSCOPE_VERSION>/configure-client/trace-span-profiles/go-span-profiles/)
   - Java: [Span profiles with Traces to profiles (Java)](https://grafana.com/docs/pyroscope/<PYROSCOPE_VERSION>/configure-client/trace-span-profiles/java-span-profiles/)
