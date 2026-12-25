@@ -55,7 +55,7 @@ type timeSeriesQueryResult struct {
 }
 
 // executeTimeSeriesQuery is shared by both query types to avoid duplication.
-func executeTimeSeriesQuery(q *queryContext, groupBy []string, exemplarType typesv1.ExemplarType) (*timeSeriesQueryResult, error) {
+func executeTimeSeriesQuery(q *queryContext, groupBy []string, exemplarType typesv1.ExemplarType, aggregation *typesv1.TimeSeriesAggregationType) (*timeSeriesQueryResult, error) {
 	includeExemplars, err := validateExemplarType(exemplarType)
 	if err != nil {
 		return nil, err
@@ -94,7 +94,7 @@ func executeTimeSeriesQuery(q *queryContext, groupBy []string, exemplarType type
 	rows := parquetquery.NewRepeatedRowIteratorBatchSize(q.ctx, entries, q.ds.Profiles().RowGroups(), bigBatchSize, column.ColumnIndex, annotationKeysColumn.ColumnIndex, annotationValuesColumn.ColumnIndex)
 	defer runutil.CloseWithErrCapture(&err, rows, "failed to close column iterator")
 
-	builder := timeseries.NewBuilder(groupBy...)
+	builder := newTimeSeriesBuilder(groupBy, aggregation)
 	for rows.Next() {
 		row := rows.At()
 		annotations := schemav1.Annotations{Keys: make([]string, 0), Values: make([]string, 0)}
@@ -135,7 +135,7 @@ func executeTimeSeriesQuery(q *queryContext, groupBy []string, exemplarType type
 }
 
 func queryTimeSeries(q *queryContext, query *queryv1.Query) (r *queryv1.Report, err error) {
-	result, err := executeTimeSeriesQuery(q, query.TimeSeries.GroupBy, query.TimeSeries.ExemplarType)
+	result, err := executeTimeSeriesQuery(q, query.TimeSeries.GroupBy, query.TimeSeries.ExemplarType, query.TimeSeries.Aggregation)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +155,7 @@ func queryTimeSeries(q *queryContext, query *queryv1.Query) (r *queryv1.Report, 
 }
 
 func queryTimeSeriesCompact(q *queryContext, query *queryv1.Query) (r *queryv1.Report, err error) {
-	result, err := executeTimeSeriesQuery(q, query.TimeSeriesCompact.GroupBy, query.TimeSeriesCompact.ExemplarType)
+	result, err := executeTimeSeriesQuery(q, query.TimeSeriesCompact.GroupBy, query.TimeSeriesCompact.ExemplarType, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -198,21 +198,39 @@ func bucketTimeSeries(series []*typesv1.Series, startTime, endTime int64, step f
 	return rangeTimeSeries(timeseries.NewTimeSeriesMergeIterator(series), startTime+stepMilli, endTime, stepMilli, aggregation)
 }
 
+func isAverage(aggregation *typesv1.TimeSeriesAggregationType) bool {
+	return aggregation != nil && *aggregation == typesv1.TimeSeriesAggregationType_TIME_SERIES_AGGREGATION_TYPE_AVERAGE
+}
+
+// newTimeSeriesBuilder returns the builder for a block's rows. An AVERAGE
+// query keeps a series per source series, because each source is averaged
+// on its own before the sources of a group are summed.
+func newTimeSeriesBuilder(groupBy []string, aggregation *typesv1.TimeSeriesAggregationType) *timeseries.Builder {
+	builder := timeseries.NewBuilder(groupBy...)
+	if isAverage(aggregation) {
+		builder.SeparateSources()
+	}
+	return builder
+}
+
 // rangeTimeSeries buckets points into steps. Reports are merged at several
 // levels of the query plan, so an average is never computed here: each point
 // keeps its sum and count, and finalizeTimeSeries divides once at the root.
 func rangeTimeSeries(it iter.Iterator[timeseries.Value], start, end, step int64, aggregation *typesv1.TimeSeriesAggregationType) []*typesv1.Series {
-	if aggregation != nil && *aggregation == typesv1.TimeSeriesAggregationType_TIME_SERIES_AGGREGATION_TYPE_AVERAGE {
+	if isAverage(aggregation) {
 		return timeseries.RangeSeriesPartial(it, start, end, step)
 	}
 	sum := typesv1.TimeSeriesAggregationType_TIME_SERIES_AGGREGATION_TYPE_SUM
 	return timeseries.RangeSeries(it, start, end, step, &sum)
 }
 
-// finalizeTimeSeries turns the partial sums of an AVERAGE query into averages.
-// It runs once, on the root invocation, after all reports are merged.
+// finalizeTimeSeries turns the partial sums of an AVERAGE query into averages
+// and folds the source series back into their groups. It runs once, on the
+// root invocation, after all reports are merged.
 func finalizeTimeSeries(report *queryv1.TimeSeriesReport) {
-	timeseries.FinalizeAverage(report.TimeSeries)
+	if q := report.GetQuery(); q != nil && isAverage(q.Aggregation) {
+		report.TimeSeries = timeseries.FinalizeAverage(report.TimeSeries)
+	}
 }
 
 func convertPoints(points []*typesv1.Point, at *attributetable.Table) []*queryv1.Point {

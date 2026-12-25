@@ -29,8 +29,10 @@ func RangeSeriesPartial(it iter.Iterator[Value], start, end, step int64) []*type
 }
 
 // FinalizeAverage turns partial points made by RangeSeriesPartial into
-// averages. Points without a count are left as they are.
-func FinalizeAverage(series []*typesv1.Series) {
+// averages. Each source series is divided by its own count, and the sources
+// of a group are then summed: two pods holding 1 GiB each average to 2 GiB,
+// not 1 GiB. Points without a count are left as they are.
+func FinalizeAverage(series []*typesv1.Series) []*typesv1.Series {
 	for _, s := range series {
 		for _, p := range s.Points {
 			if p.Count > 0 {
@@ -38,7 +40,13 @@ func FinalizeAverage(series []*typesv1.Series) {
 				p.Count = 0
 			}
 		}
+		s.Labels = slices.DeleteFunc(s.Labels, func(l *typesv1.LabelPair) bool {
+			return l.Name == LabelNameSourceSeries
+		})
 	}
+	m := NewMerger(true)
+	m.MergeTimeSeries(series)
+	return m.TimeSeries()
 }
 
 // rangeSeriesWithLimit is an internal function that allows specifying maxExemplarsPerPoint.
