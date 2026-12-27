@@ -86,6 +86,9 @@ func (s *testSuite) visitPath(path string, e os.DirEntry, err error) error {
 	if err != nil || e.IsDir() {
 		return err
 	}
+	if e.Name() != block.FileNameDataObject {
+		return nil
+	}
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return err

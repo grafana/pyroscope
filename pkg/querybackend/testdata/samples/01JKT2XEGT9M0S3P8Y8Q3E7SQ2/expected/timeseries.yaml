@@ -1,0 +1,59 @@
+series_count: 1
+total_points: 26
+series:
+  - labels:
+      - name: service_name
+        value: test-app
+    points:
+      - timestamp: 1739263505577
+        value: 1.48410014841e+11
+      - timestamp: 1739263520577
+        value: 1.13490011349e+11
+      - timestamp: 1739263535577
+        value: 1.48410014841e+11
+      - timestamp: 1739263550577
+        value: 1.13490011349e+11
+      - timestamp: 1739263565577
+        value: 1.48410014841e+11
+      - timestamp: 1739263580577
+        value: 1.13490011349e+11
+      - timestamp: 1739263595577
+        value: 1.48410014841e+11
+      - timestamp: 1739263610577
+        value: 1.13490011349e+11
+      - timestamp: 1739263625577
+        value: 1.48410014841e+11
+      - timestamp: 1739263640577
+        value: 1.13490011349e+11
+      - timestamp: 1739263655577
+        value: 1.48410014841e+11
+      - timestamp: 1739263670577
+        value: 1.13490011349e+11
+      - timestamp: 1739263685577
+        value: 1.48410014841e+11
+      - timestamp: 1739263700577
+        value: 1.13490011349e+11
+      - timestamp: 1739263715577
+        value: 1.48410014841e+11
+      - timestamp: 1739263730577
+        value: 1.13490011349e+11
+      - timestamp: 1739263745577
+        value: 1.48410014841e+11
+      - timestamp: 1739263760577
+        value: 1.13490011349e+11
+      - timestamp: 1739263775577
+        value: 1.48410014841e+11
+      - timestamp: 1739263790577
+        value: 1.13490011349e+11
+      - timestamp: 1739263805577
+        value: 1.48410014841e+11
+      - timestamp: 1739263820577
+        value: 1.13490011349e+11
+      - timestamp: 1739263835577
+        value: 1.48410014841e+11
+      - timestamp: 1739263850577
+        value: 1.13490011349e+11
+      - timestamp: 1739263865577
+        value: 1.48410014841e+11
+      - timestamp: 1739263880577
+        value: 1.13490011349e+11
