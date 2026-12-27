@@ -54,7 +54,7 @@ Pyroscope.start()
 
 [comment]: <> (TODO This needs its own page like https://grafana.com/docs/pyroscope/latest/configure-client/grafana-alloy/go_pull/)
 {{< admonition type="note" >}}
-If you'd prefer, you can use Pull mode using [Grafana Alloy](https://grafana.com/docs/pyroscope/<PYROSCOPE_VERSION>/configure-client/grafana-alloy/go_pull/).
+The Node.js SDK sends profiles directly to Pyroscope; the Pyroscope server does not scrape application endpoints itself. If you prefer pull mode, use [Grafana Alloy](https://grafana.com/docs/pyroscope/<PYROSCOPE_VERSION>/configure-client/grafana-alloy/go_pull/) or another collector to scrape the application and write profiles to Pyroscope. The linked guide uses a Go application, so adapt its scrape configuration to the profiling endpoints exposed by your Node.js application.
 {{< /admonition >}}
 
 
