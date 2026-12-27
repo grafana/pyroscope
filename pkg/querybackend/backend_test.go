@@ -3,6 +3,8 @@ package querybackend
 import (
 	"context"
 	"flag"
+	"fmt"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -17,6 +19,7 @@ import (
 	metastorev1 "github.com/grafana/pyroscope/api/gen/proto/go/metastore/v1"
 	queryv1 "github.com/grafana/pyroscope/api/gen/proto/go/query/v1"
 	"github.com/grafana/pyroscope/v2/pkg/querybackend/internal/pushback"
+	"github.com/grafana/pyroscope/v2/pkg/querybackend/queryplan"
 )
 
 type testQueryHandler struct {
@@ -284,6 +287,64 @@ func TestQueryBackend_MergeCriticalPathStats(t *testing.T) {
 			} else {
 				require.Empty(t, node.Children)
 			}
+		})
+	}
+}
+
+func TestQueryBackend_MergeMaxConcurrency(t *testing.T) {
+	// 27 reads of one block each under three levels of merge nodes with three
+	// children each.
+	const reads = 27
+	for _, tc := range []struct {
+		maxConcurrency int32
+		wantPeak       int
+	}{
+		{maxConcurrency: 0, wantPeak: reads},
+		{maxConcurrency: 1, wantPeak: 1},
+		{maxConcurrency: 4, wantPeak: 4},
+		{maxConcurrency: 10, wantPeak: 10},
+		{maxConcurrency: 100, wantPeak: reads},
+	} {
+		t.Run(fmt.Sprintf("max concurrency %d", tc.maxConcurrency), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				blocks := make([]*metastorev1.BlockMeta, reads)
+				want := make([]string, reads)
+				for i := range blocks {
+					want[i] = fmt.Sprintf("block-%02d", i)
+					blocks[i] = &metastorev1.BlockMeta{Id: want[i]}
+				}
+
+				var mu sync.Mutex
+				var inflight, peak int
+				reader := &testQueryHandler{invoke: func(_ context.Context, req *queryv1.InvokeRequest) (*queryv1.InvokeResponse, error) {
+					mu.Lock()
+					inflight++
+					peak = max(peak, inflight)
+					mu.Unlock()
+					// Every read that is allowed to start does so before the fake clock advances.
+					time.Sleep(time.Millisecond)
+					mu.Lock()
+					inflight--
+					mu.Unlock()
+					return &queryv1.InvokeResponse{Reports: []*queryv1.Report{{
+						ReportType: queryv1.ReportType_REPORT_LABEL_NAMES,
+						LabelNames: &queryv1.LabelNamesReport{LabelNames: []string{req.QueryPlan.Root.Blocks[0].Id}},
+					}}}, nil
+				}}
+				client := &testQueryHandler{}
+				q, err := New(Config{}, log.NewNopLogger(), nil, client, reader)
+				require.NoError(t, err)
+				client.invoke = q.Invoke
+
+				resp, err := q.Invoke(t.Context(), &queryv1.InvokeRequest{
+					QueryPlan: queryplan.Build(blocks, 1, 3),
+					Options:   &queryv1.InvokeOptions{MaxConcurrency: tc.maxConcurrency},
+				})
+				require.NoError(t, err)
+				require.Equal(t, tc.wantPeak, peak)
+				require.Len(t, resp.Reports, 1)
+				require.Equal(t, want, resp.Reports[0].LabelNames.LabelNames)
+			})
 		})
 	}
 }
