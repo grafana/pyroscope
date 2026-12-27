@@ -1037,7 +1037,7 @@ The `maxNodes` parameter truncates the number of elements in the profile respons
 This is typically used for profiles that are known to have large stack traces.
 
 When no value is provided, the default is taken from the `max_flamegraph_nodes_default` configuration parameter.
-When a value is provided, it is capped to the `max_flamegraph_nodes_max` configuration parameter.
+Pyroscope rejects a value above the `max_flamegraph_nodes_max` configuration parameter.
 
 #### `groupBy`
 
