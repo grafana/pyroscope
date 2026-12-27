@@ -1232,6 +1232,13 @@ lifecycler:
 # CLI flag: -segment-writer.flush-concurrency
 [flush_concurrency: <int> | default = 0]
 
+# (advanced) Maximum number of segments per shard that are waiting to be
+# flushed. When the limit is reached, new push requests for the shard are
+# rejected with UNAVAILABLE, so that the distributor sends them to another
+# instance. 0 disables the limit.
+# CLI flag: -segment-writer.max-pending-segments
+[max_pending_segments: <int> | default = 20]
+
 # (advanced) Timeout for upload requests, including retries.
 # CLI flag: -segment-writer.upload-timeout
 [upload-timeout: <duration> | default = 2s]

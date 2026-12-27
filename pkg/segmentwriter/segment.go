@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -13,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-kit/log"
@@ -60,6 +62,8 @@ type segmentsWriter struct {
 	hedgedUploadLimiter *rate.Limiter
 }
 
+var errTooManyPendingSegments = errors.New("too many segments waiting to be flushed")
+
 type shard struct {
 	wg        sync.WaitGroup
 	logger    log.Logger
@@ -67,16 +71,20 @@ type shard struct {
 	sw        *segmentsWriter
 	mu        sync.RWMutex
 	segment   *segment
+	pending   atomic.Int64
 }
 
-func (sh *shard) ingest(fn func(head segmentIngest)) segmentWaitFlushed {
+func (sh *shard) ingest(fn func(head segmentIngest)) (segmentWaitFlushed, error) {
+	if limit := sh.sw.config.MaxPendingSegments; limit > 0 && sh.pending.Load() >= int64(limit) {
+		return nil, errTooManyPendingSegments
+	}
 	sh.mu.RLock()
 	s := sh.segment
 	s.inFlightProfiles.Add(1)
 	sh.mu.RUnlock()
 	defer s.inFlightProfiles.Done()
 	fn(s)
-	return s
+	return s, nil
 }
 
 func (sh *shard) loop(ctx context.Context) {
@@ -105,9 +113,15 @@ func (sh *shard) flushSegment(ctx context.Context, wg *sync.WaitGroup) {
 	sh.segment = sh.sw.newSegment(sh, s.shard, sh.logger)
 	sh.mu.Unlock()
 
+	sh.pending.Add(1)
+	sh.sw.metrics.pendingSegments.Inc()
 	wg.Add(1)
 	go func() { // not blocking next ticks in case metastore/s3 latency is high
 		defer wg.Done()
+		defer func() {
+			sh.pending.Add(-1)
+			sh.sw.metrics.pendingSegments.Dec()
+		}()
 		t1 := time.Now()
 		s.inFlightProfiles.Wait()
 		s.debuginfo.waitInflight = time.Since(t1)
@@ -153,7 +167,7 @@ func newSegmentWriter(l log.Logger, metrics *segmentMetrics, hm *memdb.HeadMetri
 	return sw
 }
 
-func (sw *segmentsWriter) ingest(shard shardKey, fn func(head segmentIngest)) (await segmentWaitFlushed) {
+func (sw *segmentsWriter) ingest(shard shardKey, fn func(head segmentIngest)) (segmentWaitFlushed, error) {
 	sw.shardsLock.RLock()
 	s, ok := sw.shards[shard]
 	sw.shardsLock.RUnlock()

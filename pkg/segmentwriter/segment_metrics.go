@@ -21,6 +21,8 @@ type segmentMetrics struct {
 	flushHeadsDuration          *prometheus.HistogramVec
 	flushServiceHeadDuration    *prometheus.HistogramVec
 	flushServiceHeadError       *prometheus.CounterVec
+	pendingSegments             prometheus.Gauge
+	rejectedPushes              prometheus.Counter
 }
 
 var (
@@ -101,6 +103,18 @@ func newSegmentMetrics(reg prometheus.Registerer) *segmentMetrics {
 			Name:      "store_metadata_dlq",
 			Help:      "Number of store metadata entries that were sent to the DLQ.",
 		}, []string{"status"}),
+		pendingSegments: prometheus.NewGauge(prometheus.GaugeOpts{
+			Namespace: "pyroscope",
+			Subsystem: "segment_writer",
+			Name:      "pending_segments",
+			Help:      "Number of segments waiting to be flushed, across all shards.",
+		}),
+		rejectedPushes: prometheus.NewCounter(prometheus.CounterOpts{
+			Namespace: "pyroscope",
+			Subsystem: "segment_writer",
+			Name:      "rejected_pushes_total",
+			Help:      "Number of push requests rejected because the shard reached the pending segments limit.",
+		}),
 
 		segmentFlushWaitDuration: prometheus.NewHistogramVec(prometheus.HistogramOpts{
 			Namespace:                       "pyroscope",
@@ -181,6 +195,8 @@ func newSegmentMetrics(reg prometheus.Registerer) *segmentMetrics {
 		reg.MustRegister(m.flushSegmentDuration)
 		reg.MustRegister(m.headSizeBytes)
 		reg.MustRegister(m.tenantIndexBytes)
+		reg.MustRegister(m.pendingSegments)
+		reg.MustRegister(m.rejectedPushes)
 	}
 	return m
 }

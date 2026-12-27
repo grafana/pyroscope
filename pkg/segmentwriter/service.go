@@ -43,6 +43,7 @@ const (
 	defaultSegmentDuration      = 500 * time.Millisecond
 	defaultHedgedRequestMaxRate = 2  // 2 hedged requests per second
 	defaultHedgedRequestBurst   = 10 // allow bursts of 10 hedged requests
+	defaultMaxPendingSegments   = 20
 
 	// The probe has to exercise the prefix the write path itself uses: a policy that grants
 	// another prefix while denying this one would pass the check and fail every real write.
@@ -55,6 +56,7 @@ type Config struct {
 	AutoForgetUnhealthyPeriods int                   `yaml:"auto_forget_unhealthy_periods,omitempty" category:"advanced"`
 	SegmentDuration            time.Duration         `yaml:"segment_duration,omitempty" category:"advanced"`
 	FlushConcurrency           uint                  `yaml:"flush_concurrency,omitempty" category:"advanced"`
+	MaxPendingSegments         uint                  `yaml:"max_pending_segments,omitempty" category:"advanced"`
 	UploadTimeout              time.Duration         `yaml:"upload-timeout,omitempty" category:"advanced"`
 	UploadMaxRetries           int                   `yaml:"upload-retry_max_retries,omitempty" category:"advanced"`
 	UploadMinBackoff           time.Duration         `yaml:"upload-retry_min_period,omitempty" category:"advanced"`
@@ -96,6 +98,7 @@ func (cfg *Config) RegisterFlags(f *flag.FlagSet) {
 	cfg.GRPCClientConfig.RegisterFlagsWithPrefix(prefix+".grpc-client-config", f)
 	f.DurationVar(&cfg.SegmentDuration, prefix+".segment-duration", defaultSegmentDuration, "Timeout when flushing segments to bucket.")
 	f.UintVar(&cfg.FlushConcurrency, prefix+".flush-concurrency", 0, "Number of concurrent flushes. Defaults to the number of CPUs, but not less than 8.")
+	f.UintVar(&cfg.MaxPendingSegments, prefix+".max-pending-segments", defaultMaxPendingSegments, "Maximum number of segments per shard that are waiting to be flushed. When the limit is reached, new push requests for the shard are rejected with UNAVAILABLE, so that the distributor sends them to another instance. 0 disables the limit.")
 	f.DurationVar(&cfg.UploadTimeout, prefix+".upload-timeout", 2*time.Second, "Timeout for upload requests, including retries.")
 	f.IntVar(&cfg.UploadMaxRetries, prefix+".upload-max-retries", 3, "Number of times to backoff and retry before failing.")
 	f.DurationVar(&cfg.UploadMinBackoff, prefix+".upload-retry-min-period", 50*time.Millisecond, "Minimum delay when backing off.")
@@ -332,9 +335,13 @@ func (i *SegmentWriterService) Push(ctx context.Context, req *segmentwriterv1.Pu
 		WithLabelValues(shard.String(), req.TenantId).
 		Observe(float64(p.RawSize()))
 
-	wait := i.segmentWriter.ingest(shard, func(segment segmentIngest) {
+	wait, err := i.segmentWriter.ingest(shard, func(segment segmentIngest) {
 		segment.ingest(req.TenantId, p.Profile, id, req.Labels, req.Annotations)
 	})
+	if err != nil {
+		i.segmentWriter.metrics.rejectedPushes.Inc()
+		return nil, status.Error(codes.Unavailable, err.Error())
+	}
 
 	flushStarted := time.Now()
 	defer func() {
