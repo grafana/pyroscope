@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -532,6 +534,59 @@ func TestQueryFrontend_BackendDeadline(t *testing.T) {
 				_, err := qf.Query(ctx, &queryv1.QueryRequest{LabelSelector: "{}"})
 				require.NoError(t, err)
 			})
+		})
+	}
+}
+
+func TestQueryFrontend_CompactedOnly(t *testing.T) {
+	segment := &metastorev1.BlockMeta{Id: "segment"}
+	first := &metastorev1.BlockMeta{Id: "first", CompactionLevel: 1}
+	merged := &metastorev1.BlockMeta{Id: "merged", CompactionLevel: 2}
+	mixed := []*metastorev1.BlockMeta{first, segment, merged}
+	for _, tc := range []struct {
+		name   string
+		accept string
+		blocks []*metastorev1.BlockMeta
+		want   []string
+	}{
+		{"default", "", mixed, []string{"segment", "first", "merged"}},
+		{"disabled", "*/*;compacted-only=false", mixed, []string{"segment", "first", "merged"}},
+		{"mixed", "*/*;compacted-only=true", mixed, []string{"first", "merged"}},
+		{"only segments", "*/*;compacted-only=true", []*metastorev1.BlockMeta{segment}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			metadata := mockmetastorev1.NewMockMetadataQueryServiceClient(t)
+			metadata.On("QueryMetadata", mock.Anything, mock.Anything).
+				Return(&metastorev1.QueryMetadataResponse{Blocks: slices.Clone(tc.blocks)}, nil).Once()
+			limits := mockfrontend.NewMockLimits(t)
+			backend := mockqueryfrontend.NewMockQueryBackend(t)
+			if len(tc.want) > 0 {
+				limits.On("QuerySanitizeOnMerge", "test-tenant").Return(false)
+				backend.On("Invoke", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+					var got []string
+					for _, b := range args.Get(1).(*queryv1.InvokeRequest).QueryPlan.Root.Blocks {
+						got = append(got, b.Id)
+					}
+					require.ElementsMatch(t, tc.want, got)
+				}).Return(&queryv1.InvokeResponse{}, nil).Once()
+			}
+			qf := NewQueryFrontend(log.NewNopLogger(), limits, frontend.Config{}, 30*time.Second, metadata, nil, backend, nil, nil)
+			handler := featureflags.ClientCapabilitiesHttpMiddleware().Wrap(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				resp, err := qf.Query(r.Context(), &queryv1.QueryRequest{LabelSelector: "{}"})
+				require.NoError(t, err)
+				require.Empty(t, resp.Reports)
+			}))
+			ctx, stats := spanlogger.ContextWithQueryStats(tenant.InjectTenantID(t.Context(), "test-tenant"))
+			req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/", nil)
+			req.Header.Set("Accept", tc.accept)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+			require.Equal(t, http.StatusOK, rec.Code)
+			var wantBytes uint64
+			for _, b := range tc.blocks {
+				wantBytes += uint64(b.SizeVT())
+			}
+			require.Equal(t, wantBytes, stats.MetastoreBytes)
 		})
 	}
 }

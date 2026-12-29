@@ -60,6 +60,7 @@ type phlareClient struct {
 	URL                string
 	BearerToken        string
 	CollectDiagnostics bool
+	CompactedOnly      bool
 	BasicAuth          struct {
 		Username string
 		Password string
@@ -77,6 +78,7 @@ type authRoundTripper struct {
 
 func (a *authRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 	ua := defaultUserAgent
+	capabilities := acceptHeaderClientCapabilities
 	if c := a.client; c != nil {
 		ua = cmp.Or(c.userAgent, ua)
 		if c.TenantID != "" {
@@ -90,9 +92,12 @@ func (a *authRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) 
 		if c.CollectDiagnostics {
 			req.Header.Set(querydiagnostics.RequestHeader, "true")
 		}
+		if c.CompactedOnly {
+			capabilities = append([]string{"compacted-only=true"}, capabilities...)
+		}
 	}
 
-	addClientCapabilitiesHeader(req, acceptHeaderMimeType, acceptHeaderClientCapabilities)
+	addClientCapabilitiesHeader(req, acceptHeaderMimeType, capabilities)
 	req.Header.Set("User-Agent", ua)
 	return a.next.RoundTrip(req)
 }
