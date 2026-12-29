@@ -194,7 +194,7 @@ For more complex applications with multiple dependencies and external libraries,
 
 When you click on a function in the flame graph, Pyroscope performs the following steps to retrieve the source code:
 
-1. **Load configuration**: Pyroscope checks for a `.pyroscope.yaml` file in your service's root path. This is determined by labels on the profiling data as mentioned in [How this works](#how-this-works).
+1. **Load configuration**: Pyroscope checks for a `.pyroscope.yaml` file in your service's root path. This is determined by labels on the profiling data as mentioned in [How it works](#how-it-works).
 2. **Match file location**: If a configuration file exists, the system matches the file path or function name from the profiling data against the configured mappings using a longest-prefix-match algorithm.
 3. **Resolve matched source location**: If a mapping matches, Pyroscope determines whether to fetch code from:
    - A local path within your repository
