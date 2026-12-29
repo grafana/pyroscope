@@ -98,7 +98,7 @@ data:
     		target_label  = "service_root_path"
     	}
     }
-  {{- $profileTypes := list "memory" "cpu" "goroutine" "block" "mutex" "fgprof" }}
+  {{- $profileTypes := list "memory" "cpu" "goroutine" "block" "mutex" "fgprof" "godeltaprof_memory" "godeltaprof_block" "godeltaprof_mutex" }}
   {{- range $profileTypes }}
 
     discovery.relabel "kubernetes_pods_{{.}}_default_name" {
