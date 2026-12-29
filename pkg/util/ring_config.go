@@ -5,7 +5,9 @@ package util
 import (
 	"flag"
 	"fmt"
+	"net/netip"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/go-kit/log"
@@ -65,4 +67,21 @@ func (cfg *CommonRingConfig) ToRingConfig() ring.Config {
 	rc.KVStore = cfg.KVStore
 	rc.HeartbeatTimeout = cfg.HeartbeatTimeout
 	return rc
+}
+
+// TrimIPv6Brackets removes the square brackets around an IPv6 address, so that
+// it can be passed to net.JoinHostPort. Any other value is returned unchanged.
+func TrimIPv6Brackets(addr string) string {
+	inner, ok := strings.CutPrefix(addr, "[")
+	if !ok {
+		return addr
+	}
+	inner, ok = strings.CutSuffix(inner, "]")
+	if !ok {
+		return addr
+	}
+	if ip, err := netip.ParseAddr(inner); err != nil || !ip.Is6() {
+		return addr
+	}
+	return inner
 }

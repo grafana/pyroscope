@@ -504,6 +504,27 @@ func (c *Config) ApplyDynamicConfig() cfg.Source {
 	}
 }
 
+// normalizeInstanceAddrs strips the square brackets from IPv6 instance addresses.
+// Every component joins its address with a port, which adds the brackets, so
+// "[::1]" would otherwise be advertised as the unusable "[[::1]]:4040".
+func (c *Config) normalizeInstanceAddrs() {
+	for _, addr := range []*string{
+		&c.Ingester.LifecyclerConfig.Addr,
+		&c.SegmentWriter.LifecyclerConfig.Addr,
+		&c.Distributor.DistributorRing.InstanceAddr,
+		&c.OverridesExporter.Ring.Ring.InstanceAddr,
+		&c.Frontend.Addr,
+		&c.Frontend.AddrOld,
+		&c.Frontend.QuerySchedulerDiscovery.SchedulerRing.InstanceAddr,
+		&c.Worker.QuerySchedulerDiscovery.SchedulerRing.InstanceAddr,
+		&c.QueryScheduler.ServiceDiscovery.SchedulerRing.InstanceAddr,
+		&c.StoreGateway.ShardingRing.Ring.InstanceAddr,
+		&c.Compactor.ShardingRing.Common.InstanceAddr,
+	} {
+		*addr = util.TrimIPv6Brackets(*addr)
+	}
+}
+
 func (c *Config) Clone() flagext.Registerer {
 	return func(c Config) *Config {
 		return &c
@@ -570,6 +591,7 @@ func New(cfg Config) (*Pyroscope, error) {
 	logger := initLogger(cfg.Server.LogFormat, cfg.Server.LogLevel)
 	cfg.Server.Log = logger
 	cfg.warnAboutV1StorageOnlyFlags(logger)
+	cfg.normalizeInstanceAddrs()
 	usagestats.Edition("oss")
 
 	phlare := &Pyroscope{
