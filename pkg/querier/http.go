@@ -22,6 +22,7 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/og/structs/flamebearer"
 	"github.com/grafana/pyroscope/v2/pkg/og/util/attime"
 	"github.com/grafana/pyroscope/v2/pkg/querier/timeline"
+	"github.com/grafana/pyroscope/v2/pkg/util"
 	httputil "github.com/grafana/pyroscope/v2/pkg/util/http"
 )
 
@@ -180,15 +181,15 @@ func (q *QueryHandlers) Render(w http.ResponseWriter, req *http.Request) {
 	var resFlame *connect.Response[querierv1.SelectMergeStacktracesResponse]
 	g, gCtx := errgroup.WithContext(req.Context())
 	selectParamsClone := selectParams.CloneVT()
-	g.Go(func() error {
+	g.Go(util.RecoverPanic(func() error {
 		var err error
 		resFlame, err = q.client.SelectMergeStacktraces(gCtx, connect.NewRequest(selectParamsClone))
 		return err
-	})
+	}))
 
 	timelineStep := timeline.CalcPointInterval(selectParams.Start, selectParams.End)
 	var resSeries *connect.Response[querierv1.SelectSeriesResponse]
-	g.Go(func() error {
+	g.Go(util.RecoverPanic(func() error {
 		var err error
 		resSeries, err = q.client.SelectSeries(req.Context(),
 			connect.NewRequest(&querierv1.SelectSeriesRequest{
@@ -202,7 +203,7 @@ func (q *QueryHandlers) Render(w http.ResponseWriter, req *http.Request) {
 			}))
 
 		return err
-	})
+	}))
 
 	err = g.Wait()
 	if err != nil {

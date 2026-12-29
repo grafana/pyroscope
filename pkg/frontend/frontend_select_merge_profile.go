@@ -14,6 +14,7 @@ import (
 	querierv1 "github.com/grafana/pyroscope/api/gen/proto/go/querier/v1"
 	"github.com/grafana/pyroscope/api/gen/proto/go/querier/v1/querierv1connect"
 	"github.com/grafana/pyroscope/v2/pkg/pprof"
+	"github.com/grafana/pyroscope/v2/pkg/util"
 	"github.com/grafana/pyroscope/v2/pkg/util/connectgrpc"
 	validationutil "github.com/grafana/pyroscope/v2/pkg/util/validation"
 	"github.com/grafana/pyroscope/v2/pkg/validation"
@@ -72,7 +73,7 @@ func (f *Frontend) SelectMergeProfile(
 	var m pprof.ProfileMerge
 	for intervals.Next() {
 		r := intervals.At()
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			req := connectgrpc.CloneRequest(c, &querierv1.SelectMergeProfileRequest{
 				ProfileTypeID:      c.Msg.ProfileTypeID,
 				LabelSelector:      c.Msg.LabelSelector,
@@ -88,7 +89,7 @@ func (f *Frontend) SelectMergeProfile(
 				return err
 			}
 			return m.Merge(resp.Msg, f.limits.QuerySanitizeOnMerge(tenantIDs[0]))
-		})
+		}))
 	}
 
 	if err = g.Wait(); err != nil {

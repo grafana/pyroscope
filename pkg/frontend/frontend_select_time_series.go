@@ -12,6 +12,7 @@ import (
 	querierv1 "github.com/grafana/pyroscope/api/gen/proto/go/querier/v1"
 	"github.com/grafana/pyroscope/api/gen/proto/go/querier/v1/querierv1connect"
 	"github.com/grafana/pyroscope/v2/pkg/model/timeseries"
+	"github.com/grafana/pyroscope/v2/pkg/util"
 	"github.com/grafana/pyroscope/v2/pkg/util/connectgrpc"
 	validationutil "github.com/grafana/pyroscope/v2/pkg/util/validation"
 	"github.com/grafana/pyroscope/v2/pkg/validation"
@@ -49,7 +50,7 @@ func (f *Frontend) SelectSeries(
 
 	for intervals.Next() {
 		r := intervals.At()
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			req := connectgrpc.CloneRequest(c, &querierv1.SelectSeriesRequest{
 				ProfileTypeID:      c.Msg.ProfileTypeID,
 				LabelSelector:      c.Msg.LabelSelector,
@@ -68,7 +69,7 @@ func (f *Frontend) SelectSeries(
 			}
 			m.MergeTimeSeries(resp.Msg.Series)
 			return nil
-		})
+		}))
 	}
 
 	if err = g.Wait(); err != nil {

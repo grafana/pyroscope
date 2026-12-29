@@ -9,6 +9,7 @@ import (
 
 	querierv1 "github.com/grafana/pyroscope/api/gen/proto/go/querier/v1"
 	phlaremodel "github.com/grafana/pyroscope/v2/pkg/model"
+	"github.com/grafana/pyroscope/v2/pkg/util"
 	"github.com/grafana/pyroscope/v2/pkg/validation"
 )
 
@@ -52,16 +53,16 @@ func (q *QueryFrontend) Diff(
 
 	var left, right []byte
 	g, ctx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g.Go(util.RecoverPanic(func() error {
 		var leftErr error
 		left, leftErr = q.selectMergeStacktracesTree(ctx, connect.NewRequest(c.Msg.Left))
 		return leftErr
-	})
-	g.Go(func() error {
+	}))
+	g.Go(util.RecoverPanic(func() error {
 		var rightErr error
 		right, rightErr = q.selectMergeStacktracesTree(ctx, connect.NewRequest(c.Msg.Right))
 		return rightErr
-	})
+	}))
 	if err = g.Wait(); err != nil {
 		return nil, err
 	}

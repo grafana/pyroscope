@@ -14,6 +14,7 @@ import (
 	"github.com/grafana/pyroscope/api/gen/proto/go/querier/v1/querierv1connect"
 	phlaremodel "github.com/grafana/pyroscope/v2/pkg/model"
 	"github.com/grafana/pyroscope/v2/pkg/pprof"
+	"github.com/grafana/pyroscope/v2/pkg/util"
 	"github.com/grafana/pyroscope/v2/pkg/util/connectgrpc"
 	validationutil "github.com/grafana/pyroscope/v2/pkg/util/validation"
 	"github.com/grafana/pyroscope/v2/pkg/validation"
@@ -99,7 +100,7 @@ func (f *Frontend) selectMergeStacktracesTree(
 
 	for intervals.Next() {
 		r := intervals.At()
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			req := connectgrpc.CloneRequest(c, &querierv1.SelectMergeStacktracesRequest{
 				ProfileTypeID: c.Msg.ProfileTypeID,
 				LabelSelector: c.Msg.LabelSelector,
@@ -121,7 +122,7 @@ func (f *Frontend) selectMergeStacktracesTree(
 				m.MergeFlameGraph(resp.Msg.Flamegraph)
 			}
 			return err
-		})
+		}))
 	}
 
 	if err = g.Wait(); err != nil {

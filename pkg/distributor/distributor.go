@@ -1065,10 +1065,10 @@ func (d *Distributor) sendRequestsToSegmentWriter(ctx context.Context, req *dist
 	g, ctx := errgroup.WithContext(ctx)
 	for _, r := range requests {
 		r := r
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			_, pushErr := d.segmentWriter.Push(ctx, r)
 			return pushErr
-		})
+		}))
 	}
 	if err := g.Wait(); err != nil {
 		return nil, err

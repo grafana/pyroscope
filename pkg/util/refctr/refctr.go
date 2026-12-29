@@ -11,24 +11,29 @@ type Counter struct {
 // Inc increments the counter and calls the init function,
 // if this is the first reference. The call returns an
 // error only if init call has failed, and the reference
-// has not been incremented.
+// has not been incremented. The reference is not incremented
+// if init panics, either.
 func (r *Counter) Inc(init func() error) (err error) {
 	r.m.Lock()
+	var returned bool
 	defer func() {
-		// If initialization fails, we need to make sure
-		// the next call makes another attempt.
-		if err != nil {
+		// If initialization fails or panics, we need to make
+		// sure the next call makes another attempt.
+		if err != nil || !returned {
 			r.c--
 		}
 		r.m.Unlock()
 	}()
 	if r.c++; r.c > 1 {
+		returned = true
 		return nil
 	}
 	// Mutex is acquired during the call in order to serialize
 	// access to the resources, so that the consequent callers
 	// only have access to them after initialization finishes.
-	return init()
+	err = init()
+	returned = true
+	return err
 }
 
 // IncErr is identical to Inc, with the only difference that if the
@@ -41,22 +46,27 @@ func (r *Counter) IncErr(init func() error) (err error) {
 		r.m.Unlock()
 		return err
 	}
+	var returned bool
 	defer func() {
-		// If initialization fails, we need to make sure
-		// the next call makes another attempt.
-		if err != nil {
+		// If initialization fails, the error is preserved for
+		// the next calls. If it panics, there is no error to
+		// preserve, and the next call makes another attempt.
+		if err != nil || !returned {
 			r.err = err
 			r.c--
 		}
 		r.m.Unlock()
 	}()
 	if r.c++; r.c > 1 {
+		returned = true
 		return nil
 	}
 	// Mutex is acquired during the call in order to serialize
 	// access to the resources, so that the consequent callers
 	// only have access to them after initialization finishes.
-	return init()
+	err = init()
+	returned = true
+	return err
 }
 
 // Dec decrements the counter and calls the release function,
