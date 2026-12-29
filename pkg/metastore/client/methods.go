@@ -31,6 +31,7 @@ func invoke[R any](ctx context.Context, cl *Client,
 		deadline = 20 * time.Second
 	)
 
+	parentCtx := ctx
 	ctx, cancel := context.WithDeadline(ctx, time.Now().Add(deadline))
 	defer cancel()
 
@@ -38,7 +39,7 @@ func invoke[R any](ctx context.Context, cl *Client,
 	var err error
 
 	attempt := func() (done bool) {
-		it := cl.selectInstance(false)
+		it := cl.selectInstance(nil)
 		if it == nil {
 			cl.logger.Log("msg", "no instances available, backoff and retry")
 			return false
@@ -46,6 +47,16 @@ func invoke[R any](ctx context.Context, cl *Client,
 		responseFromAttempt, errFromAttempt := f(ctx, it)
 		if errFromAttempt == nil {
 			res = responseFromAttempt
+			return true
+		}
+		// Caller cancellation tells us nothing about the health of the leader.
+		if parentErr := parentCtx.Err(); parentErr != nil {
+			err = parentErr
+			return true
+		}
+		if status.Code(errFromAttempt) == codes.InvalidArgument {
+			cl.logger.Log("msg", "skip metastore retries", "err", errFromAttempt, "server_id", it.srv.Raft.ID)
+			err = errFromAttempt
 			return true
 		}
 		for _, code := range noRetryCodes {
@@ -64,7 +75,7 @@ func invoke[R any](ctx context.Context, cl *Client,
 		node, ok := raftnode.RaftLeaderFromStatusDetails(errFromAttempt)
 		if ok {
 			cl.mu.Lock()
-			if strings.Contains(string(it.srv.Raft.ID), string(cl.leader)) {
+			if cl.servers[cl.leader] == it {
 				cl.logger.Log("msg", "changing metastore client leader", "current", cl.leader, "new", node.Id)
 				cl.leader = stripPort(node.Id)
 			}
@@ -72,14 +83,7 @@ func invoke[R any](ctx context.Context, cl *Client,
 		} else {
 			// Some errors will not contain the Raft leader. This is a valid scenario, e.g., when a node gets removed
 			// for maintenance. We try to move to a different client instance.
-			cl.selectInstance(true)
-		}
-		// A workaround to prevent retries for specific error codes. This needs a larger refactoring later on.
-		switch status.Code(errFromAttempt) {
-		case codes.InvalidArgument:
-			cl.logger.Log("msg", "skip metastore retries", "err", err, "leader", cl.leader)
-			err = errFromAttempt
-			return true
+			cl.selectInstance(it)
 		}
 		return false
 	}
@@ -89,7 +93,9 @@ func invoke[R any](ctx context.Context, cl *Client,
 	for b.Ongoing() {
 		if !attempt() {
 			b.Wait()
-			cl.discovery.Rediscover()
+			if b.Ongoing() {
+				cl.discovery.Rediscover()
+			}
 		} else {
 			return res, err
 		}
@@ -98,25 +104,35 @@ func invoke[R any](ctx context.Context, cl *Client,
 	return nil, b.Err()
 }
 
-func (c *Client) selectInstance(override bool) *client {
+func (c *Client) selectInstance(failed *client) *client {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	it := c.servers[c.leader]
-	if (it == nil || override) && len(c.servers) > 0 {
-		idx := rand.Intn(len(c.servers))
-		j := 0
-		for k, v := range c.servers {
-			if j == idx {
-				it = v
-				c.leader = k
-				level.Debug(c.logger).Log("msg", "selected a random metastore server", "new_leader", c.leader)
-				break
-			}
-			j++
-		}
+	// A late failure must not displace a leader learned by another RPC.
+	if it != failed || len(c.servers) == 0 {
+		return it
 	}
-	return it
+	n := len(c.servers)
+	if failed != nil {
+		if n == 1 {
+			return it
+		}
+		n--
+	}
+	idx := rand.Intn(n)
+	for k, v := range c.servers {
+		if v == failed {
+			continue
+		}
+		if idx == 0 {
+			c.leader = k
+			level.Debug(c.logger).Log("msg", "selected a random metastore server", "new_leader", c.leader)
+			return v
+		}
+		idx--
+	}
+	return nil
 }
 
 func stripPort(server string) raft.ServerID {
