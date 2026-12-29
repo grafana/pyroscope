@@ -125,7 +125,14 @@ storage:
     sts_endpoint: https://sts.minio-operator.svc.cluster.local:4223/sts/minio-tenant
 ```
 
-Pyroscope reads the path of the token from the `AWS_WEB_IDENTITY_TOKEN_FILE` environment variable and the role from `AWS_ROLE_ARN`.
+Pyroscope reads the path of the token from the `AWS_WEB_IDENTITY_TOKEN_FILE` environment variable and, if your STS requires a role, the role from `AWS_ROLE_ARN`.
+
+The example uses the STS of the MinIO Operator, which has these additional requirements:
+
+- The service account token must have the audience `sts.min.io`. Mount it with a [projected volume](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#launch-a-pod-using-service-account-token-projection), because the operator rejects the default token.
+- A `PolicyBinding` in the namespace of the MinIO tenant must grant the Pyroscope service account access to the bucket.
+- Pyroscope must trust the certificate authority that signed the certificates of the operator and the tenant. For certificates signed by the Kubernetes cluster, set the `SSL_CERT_FILE` environment variable to `/var/run/secrets/kubernetes.io/serviceaccount/ca.crt`.
+
 The `sts_endpoint` parameter is ignored if you configure an access key or set `native_aws_auth_enabled: true`.
 
 ## Google Cloud Storage
