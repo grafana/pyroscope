@@ -111,6 +111,23 @@ storage:
     native_aws_auth_enabled: true
 ```
 
+### Using a custom STS endpoint
+
+S3-compatible services such as MinIO can exchange a web identity token, for example a Kubernetes service account token, for temporary credentials using their own Security Token Service (STS).
+Set `sts_endpoint` to the URL of that service, including the scheme:
+
+```yaml
+storage:
+  backend: s3
+  s3:
+    bucket_name: grafana-pyroscope-data
+    endpoint: minio.minio-tenant.svc.cluster.local:443
+    sts_endpoint: https://sts.minio-operator.svc.cluster.local:4223/sts/minio-tenant
+```
+
+Pyroscope reads the path of the token from the `AWS_WEB_IDENTITY_TOKEN_FILE` environment variable and the role from `AWS_ROLE_ARN`.
+The `sts_endpoint` parameter is ignored if you configure an access key or set `native_aws_auth_enabled: true`.
+
 ## Google Cloud Storage
 
 To use a Google Cloud Storage (GCS) bucket for long term storage, you can find Pyroscope's configuration parameters [in the reference config][gcs_ref].

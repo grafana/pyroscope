@@ -11,6 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -50,6 +51,7 @@ var (
 	errInvalidSSEContext           = errors.New("invalid S3 SSE encryption context")
 	errBucketLookupConfigConflict  = errors.New("cannot use s3.force-path-style = true and s3.bucket-lookup-type = virtual-hosted-style at the same time")
 	errUnsupportedBucketLookupType = errors.New("invalid S3 bucket lookup type")
+	errInvalidSTSEndpoint          = errors.New("invalid S3 STS endpoint, it must be a URL with an http or https scheme")
 )
 
 // HTTPConfig stores the http.Transport configuration for the s3 minio client.
@@ -91,6 +93,7 @@ type Config struct {
 	ForcePathStyle       bool           `yaml:"force_path_style" category:"advanced"`
 	BucketLookupType     string         `yaml:"bucket_lookup_type" category:"advanced"`
 	NativeAWSAuthEnabled bool           `yaml:"native_aws_auth_enabled" category:"experimental"`
+	STSEndpoint          string         `yaml:"sts_endpoint" category:"advanced"`
 
 	SSE  SSEConfig  `yaml:"sse"`
 	HTTP HTTPConfig `yaml:"http"`
@@ -113,6 +116,7 @@ func (cfg *Config) RegisterFlagsWithPrefix(prefix string, f *flag.FlagSet) {
 	f.StringVar(&cfg.BucketLookupType, prefix+"s3.bucket-lookup-type", AutoLookup, fmt.Sprintf("S3 bucket lookup style, use one of: %v", supportedBucketLookupTypes))
 	f.StringVar(&cfg.SignatureVersion, prefix+"s3.signature-version", SignatureVersionV4, fmt.Sprintf("The signature version to use for authenticating against S3. Supported values are: %s.", strings.Join(supportedSignatureVersions, ", ")))
 	f.BoolVar(&cfg.NativeAWSAuthEnabled, prefix+"s3.native-aws-auth-enabled", false, "If enabled, it will use the default authentication methods of the AWS SDK for go based on known environment variables and known AWS config files.")
+	f.StringVar(&cfg.STSEndpoint, prefix+"s3.sts-endpoint", "", "Custom STS endpoint URL, including the scheme, used to exchange a web identity token for S3 credentials. Only set this when authenticating with a web identity token. It is ignored if an access key is configured or s3.native-aws-auth-enabled is set. If unset, the AWS STS endpoint is used.")
 	cfg.SSE.RegisterFlagsWithPrefix(prefix+"s3.sse.", f)
 	cfg.HTTP.RegisterFlagsWithPrefix(prefix, f)
 }
@@ -129,6 +133,13 @@ func (cfg *Config) Validate() error {
 
 	if !lo.Contains(supportedBucketLookupTypes, cfg.BucketLookupType) {
 		return errUnsupportedBucketLookupType
+	}
+
+	if cfg.STSEndpoint != "" {
+		u, err := url.Parse(cfg.STSEndpoint)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return errInvalidSTSEndpoint
+		}
 	}
 
 	if err := cfg.SSE.Validate(); err != nil {
