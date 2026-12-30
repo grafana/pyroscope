@@ -30,6 +30,11 @@ import (
 const (
 	// maxProfileIDsToLog is the maximum number of profile IDs to log in trace spans.
 	maxProfileIDsToLog = 10
+
+	// maxDatasetConcurrency bounds how many dataset groups (or Format1 dataset
+	// index lookups) within a single Invoke RPC run concurrently across all
+	// blocks so object-store RTTs overlap without B * N memory spikes.
+	maxDatasetConcurrency = 8
 )
 
 var (
@@ -93,12 +98,25 @@ type blockContext struct {
 	agg             *reportAggregator
 	obj             *block.Object
 	grp             *errgroup.Group
+	datasetSem      chan struct{}
 	execCollector   *blockExecutionCollector
 	weightCollector *queryWeightCollector
 	inflightBytes   prometheus.Gauge
 	includeStripped bool
 
 	datasetLookupFromMetadata bool
+}
+
+func (b *blockContext) acquireSlot(ctx context.Context) (func(), error) {
+	if b.datasetSem == nil {
+		return func() {}, nil
+	}
+	select {
+	case b.datasetSem <- struct{}{}:
+		return func() { <-b.datasetSem }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func (b *blockContext) execute() error {
@@ -109,7 +127,13 @@ func (b *blockContext) execute() error {
 	defer span.Finish()
 
 	if idxs := b.datasetIndices(); len(idxs) > 0 {
-		if err := b.lookupDatasets(idxs); err != nil {
+		releaseSlot, slotErr := b.acquireSlot(b.ctx)
+		if slotErr != nil {
+			return slotErr
+		}
+		err := b.lookupDatasets(idxs)
+		releaseSlot()
+		if err != nil {
 			if b.obj.IsNotExists(err) {
 				level.Warn(b.log).Log("msg", "object not found", "err", err)
 				return nil
@@ -126,16 +150,41 @@ func (b *blockContext) execute() error {
 	b.inflightBytes.Add(inflight)
 	defer b.inflightBytes.Sub(inflight)
 
-	for _, ds := range md.Datasets {
-		q := b.newQueryContext(ds)
-		for _, query := range b.req.src.Query {
-			q.grp.Go(util.RecoverPanic(func() error {
-				return q.execute(query)
-			}))
-		}
-		if err := q.grp.Wait(); err != nil {
-			return err
-		}
+	neededSections := (&queryContext{blockContext: b}).sections()
+	groups := block.NewCoalescedDatasetGroups(md.Datasets, b.obj, neededSections)
+
+	dsGroup, dsCtx := errgroup.WithContext(b.ctx)
+	dsGroup.SetLimit(maxDatasetConcurrency)
+	for _, grp := range groups {
+		grp := grp
+		dsGroup.Go(util.RecoverPanic(func() error {
+			releaseSlot, slotErr := b.acquireSlot(dsCtx)
+			if slotErr != nil {
+				return slotErr
+			}
+			defer releaseSlot()
+
+			if len(grp) > 1 {
+				releaseRegion, regionErr := grp[0].AcquireSharedRegion(dsCtx)
+				if regionErr != nil {
+					if b.obj.IsNotExists(regionErr) {
+						level.Warn(b.log).Log("msg", "object not found", "err", regionErr)
+						return nil
+					}
+					return fmt.Errorf("failed to initialize coalesced dataset region: %w", regionErr)
+				}
+				defer releaseRegion()
+			}
+			for _, ds := range grp {
+				if err := b.executeDataset(dsCtx, ds, neededSections); err != nil {
+					return err
+				}
+			}
+			return nil
+		}))
+	}
+	if err := dsGroup.Wait(); err != nil {
+		return err
 	}
 
 	if b.execCollector != nil {
@@ -334,9 +383,35 @@ func (b *blockContext) lookupDatasetsInMetadata(indices []*metastorev1.Dataset, 
 	return nil
 }
 
-func (b *blockContext) newQueryContext(ds *metastorev1.Dataset) *queryContext {
-	q := &queryContext{blockContext: b, ds: block.NewDataset(ds, b.obj)}
-	q.grp, q.ctx = errgroup.WithContext(b.ctx)
+func (b *blockContext) executeDataset(parentCtx context.Context, ds *block.Dataset, neededSections []block.Section) (err error) {
+	q := b.newQueryContextWithDataset(parentCtx, ds)
+	if openErr := q.ds.Open(q.ctx, neededSections...); openErr != nil {
+		if q.obj.IsNotExists(openErr) {
+			level.Warn(q.log).Log("msg", "object not found", "err", openErr)
+			return nil
+		}
+		return fmt.Errorf("failed to initialize query context: %w", openErr)
+	}
+	stopCancel := context.AfterFunc(q.ctx, q.ds.Profiles().CancelIO)
+	defer stopCancel()
+	defer func() {
+		_ = q.ds.CloseWithError(err)
+	}()
+	if len(b.req.src.Query) == 1 {
+		return q.execute(b.req.src.Query[0])
+	}
+	for _, query := range b.req.src.Query {
+		query := query
+		q.grp.Go(util.RecoverPanic(func() error {
+			return q.execute(query)
+		}))
+	}
+	return q.grp.Wait()
+}
+
+func (b *blockContext) newQueryContextWithDataset(parentCtx context.Context, ds *block.Dataset) *queryContext {
+	q := &queryContext{blockContext: b, ds: ds}
+	q.grp, q.ctx = errgroup.WithContext(parentCtx)
 	return q
 }
 
@@ -348,26 +423,16 @@ type queryContext struct {
 }
 
 func (q *queryContext) execute(query *queryv1.Query) error {
-	var span *tracing.Span
-	span, q.ctx = tracing.StartSpanFromContext(q.ctx, "executeQuery."+util.ToCamel(query.QueryType.String()))
+	span, ctx := tracing.StartSpanFromContext(q.ctx, "executeQuery."+util.ToCamel(query.QueryType.String()))
 	defer span.Finish()
 	handle, err := getQueryHandler(query.QueryType)
 	if err != nil {
 		return err
 	}
 
-	if err = q.ds.Open(q.ctx, q.sections()...); err != nil {
-		if q.obj.IsNotExists(err) {
-			level.Warn(q.log).Log("msg", "object not found", "err", err)
-			return nil
-		}
-		return fmt.Errorf("failed to initialize query context: %w", err)
-	}
-	defer func() {
-		_ = q.ds.CloseWithError(err)
-	}()
-
-	r, err := handle(q, query)
+	sub := *q
+	sub.ctx = ctx
+	r, err := handle(&sub, query)
 	if err != nil {
 		return err
 	}

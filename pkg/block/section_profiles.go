@@ -24,13 +24,13 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/util/loser"
 )
 
-func openProfileTable(_ context.Context, s *Dataset) (err error) {
+func openProfileTable(ctx context.Context, s *Dataset) (err error) {
 	offset := s.sectionOffset(SectionProfiles)
 	size := s.sectionSize(SectionProfiles)
-	if buf := s.inMemoryBuffer(); buf != nil {
-		offset -= int64(s.offset())
+	if buf, relOff := s.inMemorySection(SectionProfiles); buf != nil {
 		s.profiles, err = openParquetFile(
-			s.inMemoryBucket(buf), s.obj.path, offset, size,
+			ctx,
+			s.inMemoryBucket(buf), s.obj.path, relOff, size,
 			0, // Do not prefetch the footer.
 			parquet.SkipBloomFilters(true),
 			parquet.FileReadMode(parquet.ReadModeSync),
@@ -39,18 +39,22 @@ func openProfileTable(_ context.Context, s *Dataset) (err error) {
 		// A downloaded object is read from local disk, where read-ahead
 		// and large buffers only hold more memory per column.
 		s.profiles, err = openParquetFile(
+			ctx,
 			s.obj.storage, s.obj.path, offset, size,
 			estimateFooterSize(size),
 			parquet.SkipBloomFilters(true),
 			parquet.FileReadMode(parquet.ReadModeSync),
 			parquet.ReadBufferSize(localReadBufferSize))
 	} else {
-		s.profiles, err = openParquetFile(
+		// Compressed column chunks are cached in memory by the coalescer, so keep
+		// parquet-go's per-column bufio buffer minimal to avoid double-buffering.
+		s.profiles, err = openParquetFileWithCoalescer(
+			ctx,
 			s.obj.storage, s.obj.path, offset, size,
 			estimateFooterSize(size),
 			parquet.SkipBloomFilters(true),
-			parquet.FileReadMode(parquet.ReadModeAsync),
-			parquet.ReadBufferSize(estimateReadBufferSize(size)))
+			parquet.FileReadMode(parquet.ReadModeSync),
+			parquet.ReadBufferSize(4<<10))
 	}
 	if err != nil {
 		return fmt.Errorf("opening profile parquet table: %w", err)
@@ -61,8 +65,9 @@ func openProfileTable(_ context.Context, s *Dataset) (err error) {
 type ParquetFile struct {
 	*parquet.File
 
-	reader objstore.ReaderAtCloser
-	cancel context.CancelFunc
+	reader    objstore.ReaderAtCloser
+	coalescer *coalescedSectionReader
+	cancel    context.CancelFunc
 
 	storage objstore.BucketReader
 	path    string
@@ -71,14 +76,38 @@ type ParquetFile struct {
 }
 
 func openParquetFile(
+	parentCtx context.Context,
 	storage objstore.BucketReader,
 	path string,
 	offset, size, footerSize int64,
 	options ...parquet.FileOption,
+) (*ParquetFile, error) {
+	return openParquetFileInternal(parentCtx, storage, path, offset, size, footerSize, false, options...)
+}
+
+func openParquetFileWithCoalescer(
+	parentCtx context.Context,
+	storage objstore.BucketReader,
+	path string,
+	offset, size, footerSize int64,
+	options ...parquet.FileOption,
+) (*ParquetFile, error) {
+	return openParquetFileInternal(parentCtx, storage, path, offset, size, footerSize, true, options...)
+}
+
+func openParquetFileInternal(
+	parentCtx context.Context,
+	storage objstore.BucketReader,
+	path string,
+	offset, size, footerSize int64,
+	enableCoalescer bool,
+	options ...parquet.FileOption,
 ) (p *ParquetFile, err error) {
-	// The context is used for GetRange calls and should not
-	// be canceled until the parquet file is closed.
-	ctx, cancel := context.WithCancel(context.Background())
+	// Derive from parentCtx without inheriting its cancellation directly, because
+	// Dataset.open runs inside an errgroup whose derived context is canceled as
+	// soon as Dataset.open returns; instead, Dataset.Open/Close controls lifetime
+	// unless parentCtx is already canceled during open.
+	ctx, cancel := context.WithCancel(context.WithoutCancel(parentCtx))
 	defer func() {
 		if err != nil {
 			cancel()
@@ -98,15 +127,19 @@ func openParquetFile(
 		return nil, fmt.Errorf("creating object reader: %w", err)
 	}
 
-	var ra io.ReaderAt
-	ra = io.NewSectionReader(r, offset, size)
+	var ra io.ReaderAt = io.NewSectionReader(r, offset, size)
+	if enableCoalescer {
+		p.coalescer = newCoalescedSectionReader(ctx, cancel, ra, storage, path, offset)
+		ra = p.coalescer
+	}
 	if footerSize > 0 {
 		buf := bufferpool.GetBuffer(int(footerSize))
 		defer func() {
 			// Footer is not used after the file was opened.
 			bufferpool.Put(buf)
 		}()
-		if err = p.fetchFooter(ctx, buf, footerSize); err != nil {
+		if err = p.fetchFooter(parentCtx, buf, footerSize); err != nil {
+			_ = r.Close()
 			return nil, err
 		}
 		rf := newReaderWithFooter(ra, buf.B, size)
@@ -116,6 +149,10 @@ func openParquetFile(
 
 	f, err := parquet.OpenFile(ra, size, options...)
 	if err != nil {
+		if p.coalescer != nil {
+			p.coalescer.close()
+		}
+		_ = r.Close()
 		return nil, err
 	}
 
@@ -168,9 +205,19 @@ func (f *ParquetFile) fetchFooter(ctx context.Context, buf *bufferpool.Buffer, e
 	return objstore.ReadRange(ctx, buf, f.path, f.storage, f.off+f.size-s, s)
 }
 
+// CancelIO aborts any in-flight or future object-store range reads on this file.
+func (f *ParquetFile) CancelIO() {
+	if f != nil && f.cancel != nil {
+		f.cancel()
+	}
+}
+
 func (f *ParquetFile) Close() error {
 	if f.cancel != nil {
 		f.cancel()
+	}
+	if f.coalescer != nil {
+		f.coalescer.close()
 	}
 	if f.reader != nil {
 		return f.reader.Close()
@@ -370,6 +417,24 @@ func NewProfileRowIterator(s *Dataset) (iter.Iterator[ProfileEntry], error) {
 	allPostings, err := tsdb.Postings(k, nil, v)
 	if err != nil {
 		return nil, err
+	}
+	if s.profiles != nil && s.profiles.coalescer != nil {
+		numRGs := len(s.profiles.RowGroups())
+		numCols := len(s.profiles.Schema().Columns())
+		if numRGs > 0 && numCols > 0 {
+			rgs := make([]int, numRGs)
+			for i := range rgs {
+				rgs[i] = i
+			}
+			cols := make([]int, numCols)
+			for i := range cols {
+				cols[i] = i
+			}
+			if err := s.profiles.PrefetchColumns(s.profiles.coalescer.ctx, rgs, cols); err != nil {
+				_ = allPostings.Close()
+				return nil, err
+			}
+		}
 	}
 	return &profileRowIterator{
 		reader:           s,
