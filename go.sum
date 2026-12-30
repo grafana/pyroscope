@@ -755,8 +755,8 @@ go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.48.0 h1:CuXLX0J8TrokZ6C1XmB
 go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.48.0/go.mod h1:OyW2/YjD4TPITIypYuWhLzJ7ko8A9NBPWfxUp36FPr8=
 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc v1.48.0 h1:/OfvskqWS/gpFk8Uoj9uY1eUS3Ib39LR7CXOxp1RS5E=
 go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc v1.48.0/go.mod h1:Az3TuNq1sgPO6CMdWq0jyHloxQmWuou1gHr/JV8ieJU=
-go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0 h1:aXZXsZ012wOgVkqaiQv+Z/d8V0xKjmg70F6m4CE94lc=
-go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0/go.mod h1:ziu1gUIJhAaxM3EV1e3Ralk5AAyL1UOYz3lJJ4VSI38=
+go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.48.0 h1:VU+LgQ5ZCS4JUr8xFjkSDRHVGgtbP8uKDG1XiQvwFFg=
+go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.48.0/go.mod h1:/XhwmD+kqbGuJZrNYKdkuP6ysLv9FBVfps7XEb4hPCc=
 go.opentelemetry.io/otel/exporters/prometheus v0.69.0 h1:LQVBTGnHvzrfGJpDoCSVTY7eaLZArvaTSq5l84Skxew=
 go.opentelemetry.io/otel/exporters/prometheus v0.69.0/go.mod h1:moif0nlgj/M16NRT8lDZVt8MC52+EOAJfR8EKRJ8LyU=
 go.opentelemetry.io/otel/exporters/stdout/stdoutlog v0.23.0 h1:PW/E9Tw6ZykC88pey0MZY8hKOUeEw+hX6PU+oXA4A9o=
