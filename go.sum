@@ -861,8 +861,8 @@ go.opentelemetry.io/otel/exporters/jaeger v1.17.0 h1:D7UpUy2Xc2wsi1Ras6V40q806WM
 go.opentelemetry.io/otel/exporters/jaeger v1.17.0/go.mod h1:nPCqOnEH9rNLKqH/+rrUjiMzHJdV1BlpKcTwRTyKkKI=
 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc v0.24.0 h1:KVZbqtAf5shQAfbcWZsxCRiUhxfLuTfGpwhrn9HoFuE=
 go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc v0.24.0/go.mod h1:YmUDdPAnRg3rWqxuBAzokISBEbqzWpavtn25Cpw3OGM=
-go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.21.0 h1:fvNHGyo3CdRv/DQveXqhqBxnKTDyRaC5sMSQxilX/A0=
-go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.21.0/go.mod h1:zyGrjRKL2B/6+Jc/m4/otPoZqV2MY9ZjC/aBraRO7zc=
+go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.24.0 h1:nU6KeHUhxNGvgMS51MRmfJRQibbE/BL60NG7TxKLeZU=
+go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.24.0/go.mod h1:z35lW3UxqaqpPkgc3ghOr4Ha2aminOj5bRs1xmzyapg=
 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc v1.43.0 h1:8UQVDcZxOJLtX6gxtDt3vY2WTgvZqMQRzjsqiIHQdkc=
 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc v1.43.0/go.mod h1:2lmweYCiHYpEjQ/lSJBYhj9jP1zvCvQW4BqL9dnT7FQ=
 go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.48.0 h1:00w9xOQRiXJHmWbFf1Dzff0PrEln/xzKllXGQszKkkU=
