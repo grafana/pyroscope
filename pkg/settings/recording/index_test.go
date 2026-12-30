@@ -78,6 +78,22 @@ func TestBuildIndex_ReadFailureFailsTheBuild(t *testing.T) {
 	require.ErrorContains(t, err, "tenant-b")
 }
 
+func TestBuildIndex_SkipsNonTenantPrefixes(t *testing.T) {
+	inner := objstore.NewInMemBucket()
+	r := New(inner, log.NewNopLogger(), validation.MockOverrides(func(*validation.Limits, map[string]*validation.Limits) {}))
+	upsertRule(t, r, "tenant-a")
+
+	for prefix := range nonTenantPrefixes {
+		require.NoError(t, inner.Upload(context.Background(), prefix+"/object", bytes.NewReader([]byte("x"))))
+		bucket := failingGetBucket{Bucket: inner, failPrefix: prefix + "/"}
+
+		idx, err := BuildIndex(context.Background(), bucket, log.NewNopLogger())
+		require.NoError(t, err, prefix)
+		assert.Contains(t, idx.Tenants, "tenant-a")
+		assert.NotContains(t, idx.Tenants, prefix)
+	}
+}
+
 func TestIndexStore(t *testing.T) {
 	bucket := objstore.NewInMemBucket()
 	store := NewIndexStore(bucket)

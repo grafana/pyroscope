@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	settingsv1 "github.com/grafana/pyroscope/api/gen/proto/go/settings/v1"
+	"github.com/grafana/pyroscope/v2/pkg/block"
 	"github.com/grafana/pyroscope/v2/pkg/settings/store"
 	"github.com/grafana/pyroscope/v2/pkg/util"
 )
@@ -24,6 +25,13 @@ const (
 	IndexPath        = "recording_rules_index.v1.json"
 	indexConcurrency = 16
 )
+
+var nonTenantPrefixes = map[string]struct{}{
+	block.DirNameSegment: {},
+	block.DirNameBlock:   {},
+	block.DirNameDLQ:     {},
+	"adaptive_placement": {},
+}
 
 // Index maps every tenant that has stored recording rules to the generation of
 // its rules file.
@@ -87,7 +95,9 @@ func BuildIndex(ctx context.Context, bucket objstore.Bucket, logger log.Logger) 
 	var tenants []string
 	err := bucket.Iter(ctx, "", func(name string) error {
 		if tenant, ok := strings.CutSuffix(name, "/"); ok {
-			tenants = append(tenants, tenant)
+			if _, skip := nonTenantPrefixes[tenant]; !skip {
+				tenants = append(tenants, tenant)
+			}
 		}
 		return nil
 	})
