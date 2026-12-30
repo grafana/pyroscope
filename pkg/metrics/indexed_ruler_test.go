@@ -256,8 +256,10 @@ func TestIndexedRuler_FetchesTenantsMissingFromTheCache(t *testing.T) {
 	env.start(t)
 	env.bucket.setFail(nil)
 
-	time.Sleep(env.ruler.retry + 10*time.Millisecond)
-	assert.Len(t, mustRules(t, env.ruler, "tenant-a"), 1)
+	require.Eventually(t, func() bool {
+		rules, err := env.ruler.RecordingRules("tenant-a")
+		return err == nil && len(rules) == 1
+	}, time.Second, 10*time.Millisecond)
 }
 
 func TestIndexedRuler_UnreadableRules(t *testing.T) {
