@@ -1756,6 +1756,13 @@ pool_config:
 # query-store-after'.
 # CLI flag: -querier.query-store-after
 [query_store_after: <duration> | default = 4h]
+
+# (advanced) Minimum step duration for time series queries. This is the minimum
+# resolution/interval displayed in the UI timeline. Lower values allow for
+# finer-grained profiling resolution when using fast collection intervals (e.g.,
+# eBPF with collect_interval < 15s).
+# CLI flag: -querier.min-step-duration
+[min_step_duration: <duration> | default = 15s]
 ```
 
 ### query_frontend
