@@ -35,7 +35,8 @@ export async function checkMultitenancy(): Promise<
   try {
     // /LabelNames requires a time range; the backend returns 400 without
     // one regardless of auth state. We send a short recent window so the
-    // auth-vs-no-auth distinction (401 vs 200) is the only signal we read.
+    // probe distinguishes direct multitenancy (401) from a gateway that
+    // explicitly requests tenant selection (403 with a response header).
     const end = Date.now();
     const start = end - 5 * 60_000;
     const res = await fetch(
@@ -45,13 +46,15 @@ export async function checkMultitenancy(): Promise<
         headers: {
           'Content-Type': 'application/json',
           Accept: CLIENT_CAPABILITIES_ACCEPT_HEADER,
-          'X-Scope-OrgID': '',
         },
         body: JSON.stringify({ matchers: [], start, end }),
       },
     );
     if (res.ok) return 'single_tenant';
-    if (res.status === 401) return 'multi_tenant';
+    if (
+      res.status === 401 ||
+      (res.status === 403 && res.headers.get('X-Pyroscope-Tenant-Required') === 'true')
+    ) return 'multi_tenant';
     return 'error';
   } catch {
     return 'error';
