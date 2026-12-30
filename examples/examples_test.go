@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -85,6 +87,7 @@ func TestMain(m *testing.M) {
 }
 
 type env struct {
+	profile               string // optional Compose profile
 	dir                   string // project dir of docker-compose, relative to the test working directory
 	path                  string // path to docker-compose file
 	completedSuccessfully map[string]struct{}
@@ -103,11 +106,14 @@ type status struct {
 
 func (e *env) projectName() string {
 	h := sha256.New()
-	_, _ = h.Write([]byte(e.dir))
+	_, _ = h.Write([]byte(e.dir + e.profile))
 	return fmt.Sprintf("%s_%x", filepath.Base(e.dir), h.Sum(nil)[0:2])
 }
 
 func (e *env) newCmd(ctx context.Context, args ...string) *exec.Cmd {
+	if e.profile != "" {
+		args = append([]string{"--profile", e.profile}, args...)
+	}
 	c := exec.CommandContext(
 		ctx,
 		"docker",
@@ -119,6 +125,8 @@ func (e *env) newCmd(ctx context.Context, args ...string) *exec.Cmd {
 		}, args...)...)
 	return c
 }
+
+func (e *env) isEBPF() bool { return e.repoDir() == "examples/tracing/ebpf" }
 
 // run executes a docker compose command, buffering its output and surfacing it
 // only when the command fails. This keeps successful runs readable under -v,
@@ -253,6 +261,7 @@ func (e *env) prepareCompose(t testing.TB) *env {
 		dir:                   e.dir,
 		path:                  path,
 		completedSuccessfully: completedSuccessfully,
+		profile:               e.profile,
 	}
 }
 
@@ -617,6 +626,7 @@ type tempoTrace struct {
 	Batches []struct {
 		ScopeSpans []struct {
 			Spans []struct {
+				SpanID     string     `json:"spanId"`
 				Name       string     `json:"name"`
 				Attributes []otlpAttr `json:"attributes"`
 			} `json:"spans"`
@@ -626,8 +636,8 @@ type tempoTrace struct {
 
 const pyroscopeProfileIDAttr = "pyroscope.profile.id"
 
-// profileIDsFromTrace fetches a trace and returns the values of every
-// pyroscope.profile.id span attribute it contains.
+// profileIDsFromTrace fetches SDK profile IDs, or active processing span IDs
+// for the SDK-free eBPF demo.
 func (e *env) profileIDsFromTrace(ctx context.Context, host, traceID string) ([]string, error) {
 	url := fmt.Sprintf("http://%s/api/traces/%s", host, traceID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -651,10 +661,23 @@ func (e *env) profileIDsFromTrace(ctx context.Context, host, traceID string) ([]
 	if err := json.Unmarshal(data, &tr); err != nil {
 		return nil, err
 	}
+	return traceProfileIDs(tr, e.isEBPF()), nil
+}
+
+// eBPF profiles label the active span directly, without an SDK attribute.
+func traceProfileIDs(tr tempoTrace, ebpf bool) []string {
 	var ids []string
 	for _, b := range tr.Batches {
 		for _, ss := range b.ScopeSpans {
 			for _, sp := range ss.Spans {
+				if ebpf {
+					if sp.Name == "processing" {
+						if id, err := normalizedSpanID(sp.SpanID); err == nil {
+							ids = append(ids, id)
+						}
+					}
+					continue
+				}
 				for _, a := range sp.Attributes {
 					if a.Key == pyroscopeProfileIDAttr && a.Value.StringValue != "" {
 						ids = append(ids, a.Value.StringValue)
@@ -663,7 +686,18 @@ func (e *env) profileIDsFromTrace(ctx context.Context, host, traceID string) ([]
 			}
 		}
 	}
-	return ids, nil
+	return ids
+}
+
+// Tempo versions can encode protobuf bytes as base64 or OTLP hex IDs.
+func normalizedSpanID(id string) (string, error) {
+	if b, err := hex.DecodeString(id); err == nil && len(b) == 8 {
+		return hex.EncodeToString(b), nil
+	}
+	if b, err := base64.StdEncoding.DecodeString(id); err == nil && len(b) == 8 {
+		return hex.EncodeToString(b), nil
+	}
+	return "", fmt.Errorf("invalid span ID %q", id)
 }
 
 // --- Tests -------------------------------------------------------------------
@@ -709,7 +743,15 @@ func examplesToTest(t *testing.T) []*env {
 				continue
 			}
 		}
-		envs = append(envs, e)
+		if e.isEBPF() {
+			for _, profile := range []string{"otel", "alloy"} {
+				variant := *e
+				variant.profile = profile
+				envs = append(envs, &variant)
+			}
+		} else {
+			envs = append(envs, e)
+		}
 	}
 
 	var unmatched []string
@@ -858,11 +900,18 @@ func TestExamples(t *testing.T) {
 
 	for _, e := range examplesToTest(t) {
 		e := e
-		t.Run(e.repoDir(), func(t *testing.T) {
+		name := e.repoDir()
+		if e.profile != "" {
+			name += "/" + e.profile
+		}
+		t.Run(name, func(t *testing.T) {
 			if reason := e.profileValidationSkipReason(); reason != "" {
 				t.Skip(reason)
 			}
-			t.Parallel()
+			// Host BPF maps are shared: run the eBPF variants sequentially.
+			if !e.isEBPF() {
+				t.Parallel()
+			}
 			ctx, cancel := context.WithTimeout(context.Background(), timeoutPerExample)
 			defer cancel()
 
@@ -966,7 +1015,7 @@ func (e *env) checkProfilesQueryable(t *testing.T, ctx context.Context, host str
 }
 
 // checkSpanProfilesQueryable verifies the trace-to-profile link end to end: a
-// trace is found in Tempo, a span carries a pyroscope.profile.id attribute, and
+// trace is found in Tempo, a profile ID (SDK attribute or eBPF span ID) exists, and
 // SelectMergeSpanProfile returns span-scoped profiling data for it.
 func (e *env) checkSpanProfilesQueryable(t *testing.T, ctx context.Context, pyroHost, tempoHost string) {
 	dir := e.repoDir()
@@ -997,9 +1046,9 @@ func (e *env) checkSpanProfilesQueryable(t *testing.T, ctx context.Context, pyro
 			spanIDs = append(spanIDs, ids...)
 		}
 		if len(spanIDs) == 0 {
-			return fmt.Errorf("found %d traces in tempo but no span carried a %s attribute", len(traceIDs), pyroscopeProfileIDAttr)
+			return fmt.Errorf("found %d traces in tempo but no profile IDs (expected SDK attributes or eBPF processing span IDs)", len(traceIDs))
 		}
-		progress("[%s] found %d span(s) with %s; querying SelectMergeSpanProfile...", dir, len(spanIDs), pyroscopeProfileIDAttr)
+		progress("[%s] found %d profile-linked span(s); querying SelectMergeSpanProfile...", dir, len(spanIDs))
 
 		for svc, types := range data {
 			for _, pt := range types {

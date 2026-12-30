@@ -1,0 +1,34 @@
+discovery.process "all" {}
+
+discovery.relabel "workload" {
+  targets = discovery.process.all.targets
+  rule {
+    action        = "keep"
+    source_labels = ["__meta_process_exe"]
+    regex         = ".*/(python3[.]13|pyroscope|tempo)"
+  }
+  rule {
+    source_labels = ["__meta_process_exe"]
+    regex         = ".*/(pyroscope|tempo)"
+    target_label  = "service_name"
+  }
+  rule {
+    source_labels = ["__meta_process_exe"]
+    regex         = ".*/python3[.]13"
+    target_label  = "service_name"
+    replacement   = "span-workload"
+  }
+}
+
+pyroscope.ebpf "workload" {
+  targets                     = discovery.relabel.workload.output
+  forward_to                  = [pyroscope.write.local.receiver]
+  bpf_fs_root                 = "/sys/fs/bpf/"
+  obi_process_context_enabled = true
+}
+
+pyroscope.write "local" {
+  endpoint {
+    url = "http://pyroscope:4040"
+  }
+}

@@ -38,16 +38,16 @@ if [[ -n "${TARGET:-}" ]]; then
 fi
 
 if [[ -n "${BASE_REF:-}" ]]; then
-  mapfile -t changed < <(git diff --name-only "${BASE_REF}"...HEAD -- examples)
+  mapfile -t changed < <(git diff --name-only "${BASE_REF}"...HEAD -- examples tools/examples .github/workflows/test-examples.yml)
   for f in "${changed[@]:-}"; do
-    if [[ "$f" =~ ^examples/[^/]+\.go$ ]]; then
+    if [[ "$f" =~ ^examples/[^/]+\.go$ || "$f" == tools/examples/select-examples.sh || "$f" == .github/workflows/test-examples.yml ]]; then
       printf '%s\n' "${all_dirs[@]}"
       exit 0
     fi
   done
   for d in "${all_dirs[@]}"; do
     for f in "${changed[@]:-}"; do
-      if [[ "$f" == "$d"/* ]]; then
+      if [[ "$f" == "$d"/* || ( "$f" == tools/examples/validate-ebpf-span.sh && "$d" == examples/tracing/ebpf ) ]]; then
         echo "$d"
         break
       fi

@@ -10,6 +10,8 @@ weight: 150
 Pyroscope supports receiving profiles from the [OpenTelemetry eBPF profiler](https://github.com/open-telemetry/opentelemetry-ebpf-profiler) via OTLP.
 The eBPF profiler collects system-wide CPU profiles from all processes on a Linux host and sends them through the OpenTelemetry Collector pipeline to Pyroscope.
 
+To attribute CPU samples to active application spans without an SDK, see [Link traces and profiles with eBPF](../../trace-span-profiles/ebpf-span-profiles/).
+
 ## Before you begin
 
 Consider the following limitations:

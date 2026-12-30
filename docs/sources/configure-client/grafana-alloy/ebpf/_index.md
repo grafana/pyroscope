@@ -37,6 +37,8 @@ However, eBPF has some limitations that make it unsuitable for certain use cases
 
 {{< docs/shared source="pyroscope" lookup="supported-languages-ebpf.md" version="latest" >}}
 
+To correlate CPU samples with spans collected by Beyla, see [Link traces and profiles with eBPF](../../trace-span-profiles/ebpf-span-profiles/).
+
 ## eBPF using Alloy
 
 Grafana Alloy is a lightweight, all-in-one collector that can collect, transform, and ship observability data.

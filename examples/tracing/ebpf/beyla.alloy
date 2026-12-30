@@ -1,0 +1,19 @@
+beyla.ebpf "workload" {
+  discovery {
+    instrument {
+      open_ports = "8080,4040,3200,4317,4318"
+    }
+  }
+  ebpf {
+    populate_trace_context = true
+  }
+  output {
+    traces = [otelcol.exporter.otlphttp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlphttp "tempo" {
+  client {
+    endpoint = "http://tempo:4318"
+  }
+}

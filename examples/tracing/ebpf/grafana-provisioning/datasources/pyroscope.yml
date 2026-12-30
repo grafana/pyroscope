@@ -1,0 +1,7 @@
+apiVersion: 1
+datasources:
+  - uid: pyroscope
+    type: grafana-pyroscope-datasource
+    name: Pyroscope
+    access: proxy
+    url: http://pyroscope:4040

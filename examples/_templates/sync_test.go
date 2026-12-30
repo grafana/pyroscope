@@ -86,6 +86,12 @@ var j = filepath.Join
 var examples = []example{
 	// ── tracing ──────────────────────────────────────────────────────────────
 	{
+		compose: "tracing/ebpf",
+		// Deliberately not templated: pinned v2-storage backends, loopback-only
+		// ports, OTEL_SERVICE_NAME for eBPF discovery, and configs shared with
+		// Kustomize. See tracing/ebpf/README.md for the layout rationale.
+	},
+	{
 		compose:   "tracing/dotnet",
 		templates: []string{"grafana", "tempo", "pyroscope"},
 	},

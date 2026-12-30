@@ -20,6 +20,8 @@ on:
   pull_request:
     paths:
       - 'examples/**'
+      - 'tools/examples/**'
+      - '.github/workflows/test-examples.yml'
 
 concurrency:
   # Cancel any running workflow for the same branch when new commits are pushed.
@@ -88,6 +90,17 @@ jobs:
         uses: actions/setup-go@7a3fe6cf4cb3a834922a1244abfce67bcef6a0c5 # v6.2.0
         with:
           go-version: 1.26.12
+      - name: Validate eBPF span configurations
+        if: contains(needs.detect.outputs.examples, 'examples/tracing/ebpf')
+        run: |
+          go install github.com/yannh/kubeconform/cmd/kubeconform@v0.6.7
+          bash tools/examples/validate-ebpf-span.sh
+      - name: Prepare host filesystems for eBPF span tests
+        if: contains(needs.detect.outputs.examples, 'examples/tracing/ebpf')
+        run: |
+          sudo mkdir -p /sys/fs/bpf /sys/kernel/tracing
+          mountpoint -q /sys/fs/bpf || sudo mount -t bpf bpf /sys/fs/bpf
+          mountpoint -q /sys/kernel/tracing || sudo mount -t tracefs tracefs /sys/kernel/tracing
       - name: Query profiles (and span profiles) for selected examples
         env:
           PYROSCOPE_TEST_EXAMPLES: ${{ needs.detect.outputs.examples }}

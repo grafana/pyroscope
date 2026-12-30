@@ -28,6 +28,10 @@ Both collectors support profiling with eBPF, Java, and Golang in pull mode.
 
 For examples using auto-instrumentation with the collectors, try the `grafana-alloy-auto-instrumentation` example.
 
+### Traces and span profiles
+
+The [tracing examples](tracing/) demonstrate linking traces to profiles with language SDKs. For SDK-free, span-scoped CPU profiles on Linux, see [Span profiles with eBPF](tracing/ebpf/), which includes standalone OpenTelemetry, Alloy, and split Alloy DaemonSets.
+
 [Grafana Alloy](https://grafana.com/docs/alloy/latest/) is a vendor-neutral distribution of the OpenTelemetry (OTel) Collector.
 Alloy uniquely combines the very best OSS observability signals in the community.
 Grafana Alloy uses configuration file written using River.

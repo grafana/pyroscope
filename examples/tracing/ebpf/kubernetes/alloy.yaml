@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: alloy-beyla
+spec:
+  selector:
+    matchLabels:
+      app: alloy-beyla
+  template:
+    metadata:
+      labels:
+        app: alloy-beyla
+    spec:
+      hostPID: true
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.22.0
+          args: [run, /etc/alloy/beyla.alloy]
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alloy
+              readOnly: true
+            - name: bpffs
+              mountPath: /sys/fs/bpf
+      volumes:
+        - name: config
+          configMap:
+            name: alloy-beyla
+        - name: bpffs
+          hostPath:
+            path: /sys/fs/bpf
+            type: Directory
+
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: alloy-profiler
+spec:
+  selector:
+    matchLabels:
+      app: alloy-profiler
+  template:
+    metadata:
+      labels:
+        app: alloy-profiler
+    spec:
+      hostPID: true
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.22.0
+          args: [run, /etc/alloy/profiler.alloy]
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alloy
+              readOnly: true
+            - name: bpffs
+              mountPath: /sys/fs/bpf
+            - name: tracefs
+              mountPath: /sys/kernel/tracing
+              readOnly: true
+      volumes:
+        - name: tracefs
+          hostPath:
+            path: /sys/kernel/tracing
+            type: Directory
+        - name: config
+          configMap:
+            name: alloy-profiler
+        - name: bpffs
+          hostPath:
+            path: /sys/fs/bpf
+            type: Directory
