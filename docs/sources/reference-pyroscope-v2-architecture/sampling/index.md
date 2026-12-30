@@ -51,12 +51,23 @@ You configure sampling per tenant through runtime overrides, using usage groups 
 
 Set the `keep_stripped_profiles` limit for the tenant to keep totals instead of dropping sampled-out profiles. The default is `false`.
 
-When the limit is enabled, the distributor reduces each sampled-out profile to a single totals sample:
+When the limit is enabled, the distributor reduces each sampled-out profile to its totals:
 
 - Sample values are summed so the series totals stay accurate.
 - Stack traces and symbols are removed to keep the size reduction. Flame graphs for these profiles are empty.
-- Sample labels are removed, so span- and trace-attributed breakdowns aren't available for these totals.
+- Sample labels are removed, so span- and trace-attributed breakdowns aren't available for these totals. The exception is the sample labels that recording rules use, as described in the next section.
 - The series is marked with the `__sampled__="true"` label.
+
+### Recording rules and retained profiles
+
+When recording rules are enabled with `recording-rules.enabled`, the distributor also keeps the data those rules need, so they keep producing correct metrics for sampled-out profiles:
+
+- For a rule with a `function_name`, the distributor keeps the stack traces that go through that function, trimmed to the frames of the function. It also keeps the sample labels that the rule matches and groups by.
+- For a rule without a `function_name`, the totals are split per distinct combination of the sample labels that the rule matches and groups by, instead of a single total without labels.
+
+The distributor reads the same rules that the compaction worker uses. If the stored rules of a tenant can't be read, the profile is still retained as plain totals so that writes aren't blocked. Those profiles lose the stack traces that the rules would have needed. The `pyroscope_distributor_stripped_profiles_without_rules_total` metric counts them.
+
+The distributor selects this data using the labels and sample types sent by the client, before ingestion relabeling and sample-type relabeling are applied. Rules that depend on labels or sample types changed by relabeling can lose data for retained profiles. Rules must have an equality matcher on `__profile_type__`. For details, refer to [Recording rules](/docs/pyroscope/<PYROSCOPE_VERSION>/view-and-analyze-profile-data/profile-cli/#manage-recording-rules-from-the-cli).
 
 To configure this limit, refer to [`keep_stripped_profiles`](/docs/pyroscope/<PYROSCOPE_VERSION>/configure-server/reference-configuration-parameters/#limits) in the configuration reference.
 
