@@ -210,3 +210,35 @@ func TestMerger_WithExemplars(t *testing.T) {
 	require.Len(t, v.Exemplars, 1)
 	assert.Equal(t, "prof-1", v.Exemplars[0].ProfileId)
 }
+
+func TestMerger_Sum_IndependentOfReportOrder(t *testing.T) {
+	// The bucket total is rounding-sensitive: depending on the summation
+	// order it is either 0 or 1.
+	values := []float64{1e16, 1, -1e16}
+	newReport := func(v float64) *queryv1.TimeSeriesCompactReport {
+		return &queryv1.TimeSeriesCompactReport{
+			AttributeTable: &queryv1.AttributeTable{Keys: []string{"service"}, Values: []string{"api"}},
+			TimeSeries: []*queryv1.Series{{
+				AttributeRefs: []int64{0},
+				Points:        []*queryv1.Point{{Timestamp: 1000, Value: v}},
+			}},
+		}
+	}
+	permutations := [][]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}
+	var want float64
+	for i, perm := range permutations {
+		m := NewMerger()
+		for _, idx := range perm {
+			m.MergeReport(newReport(values[idx]))
+		}
+		series := RangeSeries(m.Iterator(), 1000, 1000, 1000)
+		require.Len(t, series, 1)
+		require.Len(t, series[0].Points, 1)
+		got := series[0].Points[0].Value
+		if i == 0 {
+			want = got
+			continue
+		}
+		assert.Equal(t, want, got, "report order %v", perm)
+	}
+}

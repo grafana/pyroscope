@@ -97,8 +97,13 @@ func (m *Merger) Iterator() iter.Iterator[CompactValue] {
 	iters := make([]iter.Iterator[CompactValue], 0, len(keys))
 	for _, k := range keys {
 		s := m.series[k]
+		// Order equal timestamps by value so the aggregated float sum does not
+		// depend on the order in which reports were merged.
 		sort.Slice(s.points, func(i, j int) bool {
-			return s.points[i].Timestamp < s.points[j].Timestamp
+			if s.points[i].Timestamp != s.points[j].Timestamp {
+				return s.points[i].Timestamp < s.points[j].Timestamp
+			}
+			return s.points[i].Value < s.points[j].Value
 		})
 		iters = append(iters, newSeriesIterator(s))
 	}

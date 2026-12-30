@@ -3,6 +3,9 @@ package timeseries
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	typesv1 "github.com/grafana/pyroscope/api/gen/proto/go/types/v1"
 	phlaremodel "github.com/grafana/pyroscope/v2/pkg/model"
 	"github.com/grafana/pyroscope/v2/pkg/testhelper"
@@ -554,5 +557,86 @@ func Test_SeriesMerger_WithExemplars(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			testhelper.EqualProto(t, tc.out, MergeSeries(nil, tc.in...))
 		})
+	}
+}
+
+var permutations3 = [][]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}}
+
+func Test_SeriesMerger_Sum_IndependentOfReportOrder(t *testing.T) {
+	// The bucket total of series "a" is rounding-sensitive: depending on the
+	// summation order it is either 0 or 1, which also decides whether "a"
+	// or "b" (total 0.5) is the top series.
+	values := []float64{1e16, 1, -1e16}
+	reports := func() [][]*typesv1.Series {
+		r := make([][]*typesv1.Series, len(values))
+		for i, v := range values {
+			r[i] = []*typesv1.Series{{
+				Labels: phlaremodel.LabelsFromStrings("s", "a"),
+				Points: []*typesv1.Point{{Timestamp: 1, Value: v}},
+			}}
+		}
+		r[0] = append(r[0], &typesv1.Series{
+			Labels: phlaremodel.LabelsFromStrings("s", "b"),
+			Points: []*typesv1.Point{{Timestamp: 1, Value: 0.5}},
+		})
+		return r
+	}
+
+	var wantValue float64
+	var wantTop string
+	for i, perm := range permutations3 {
+		r := reports()
+		m := NewMerger(true)
+		for _, idx := range perm {
+			m.MergeTimeSeries(r[idx])
+		}
+		top := m.Top(1)
+		require.Len(t, top, 1)
+		var value float64
+		for _, s := range top {
+			if phlaremodel.Labels(s.Labels).Get("s") == "a" {
+				value = s.Points[0].Value
+			}
+		}
+		topName := phlaremodel.Labels(top[0].Labels).Get("s")
+		if i == 0 {
+			wantValue, wantTop = value, topName
+			continue
+		}
+		assert.Equal(t, wantTop, topName, "top series for report order %v", perm)
+		assert.Equal(t, wantValue, value, "bucket value for report order %v", perm)
+	}
+}
+
+func Test_SeriesMerger_EqualValueExemplars_IndependentOfReportOrder(t *testing.T) {
+	newReport := func(spanID string, labels ...string) []*typesv1.Series {
+		return []*typesv1.Series{{
+			Labels: phlaremodel.LabelsFromStrings("s", "a"),
+			Points: []*typesv1.Point{{
+				Timestamp: 1,
+				Value:     1,
+				Exemplars: []*typesv1.Exemplar{{
+					ProfileId: "prof-1",
+					SpanId:    spanID,
+					Value:     100,
+					Timestamp: 1,
+					Labels:    phlaremodel.LabelsFromStrings(labels...),
+				}},
+			}},
+		}}
+	}
+	for _, order := range [][]string{{"span-b", "span-a"}, {"span-a", "span-b"}} {
+		m := NewMerger(true)
+		for _, spanID := range order {
+			m.MergeTimeSeries(newReport(spanID, "env", "prod", "span", spanID))
+		}
+		out := m.TimeSeries()
+		require.Len(t, out, 1)
+		require.Len(t, out[0].Points, 1)
+		require.Len(t, out[0].Points[0].Exemplars, 1)
+		ex := out[0].Points[0].Exemplars[0]
+		assert.Equal(t, "span-a", ex.SpanId, "merge order %v", order)
+		// Labels are still intersected across the merged exemplars.
+		assert.Equal(t, []*typesv1.LabelPair{{Name: "env", Value: "prod"}}, ex.Labels, "merge order %v", order)
 	}
 }
