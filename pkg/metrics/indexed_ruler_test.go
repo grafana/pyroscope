@@ -248,6 +248,57 @@ func TestIndexedRuler_FetchesOutdatedRulesSynchronously(t *testing.T) {
 	assert.ElementsMatch(t, []string{first, second}, ruleIDs(mustRules(t, env.ruler, "tenant-a")))
 }
 
+func TestIndexedRuler_ServesCachedRulesWhilePrefetching(t *testing.T) {
+	env := newRulerEnv(t, nil)
+	first := env.upsert(t, "tenant-a", "a", "")
+	env.rebuildIndex(t)
+	env.start(t)
+	require.Equal(t, []string{first}, ruleIDs(mustRules(t, env.ruler, "tenant-a")))
+
+	second := env.upsert(t, "tenant-a", "b", "")
+	env.rebuildIndex(t)
+
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var once sync.Once
+	releaseFetch := func() { once.Do(func() { close(release) }) }
+	t.Cleanup(releaseFetch)
+	env.bucket.setFail(func(name string) error {
+		if strings.Contains(name, "/settings/") {
+			select {
+			case started <- struct{}{}:
+			default:
+			}
+			<-release
+		}
+		return nil
+	})
+
+	refreshed := make(chan error, 1)
+	go func() { refreshed <- env.ruler.refresh(context.Background()) }()
+	<-started
+
+	lookedUp := make(chan []string, 1)
+	go func() {
+		rules, err := env.ruler.RecordingRules("tenant-a")
+		if err != nil {
+			lookedUp <- nil
+			return
+		}
+		lookedUp <- ruleIDs(rules)
+	}()
+	select {
+	case ids := <-lookedUp:
+		assert.Equal(t, []string{first}, ids)
+	case <-time.After(time.Second):
+		require.Fail(t, "lookup blocked while the new rules were being prefetched")
+	}
+
+	releaseFetch()
+	require.NoError(t, <-refreshed)
+	assert.ElementsMatch(t, []string{first, second}, ruleIDs(mustRules(t, env.ruler, "tenant-a")))
+}
+
 func TestIndexedRuler_FetchesTenantsMissingFromTheCache(t *testing.T) {
 	env := newRulerEnv(t, nil)
 	env.upsert(t, "tenant-a", "a", "")

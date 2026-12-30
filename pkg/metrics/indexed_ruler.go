@@ -134,8 +134,6 @@ func (r *IndexedRuler) refresh(ctx context.Context) error {
 		)
 		return nil
 	}
-	r.index.Store(idx)
-	r.metrics.indexTenants.Set(float64(len(idx.Tenants)))
 
 	var g errgroup.Group
 	g.SetLimit(prefetchWorkers)
@@ -150,6 +148,8 @@ func (r *IndexedRuler) refresh(ctx context.Context) error {
 	}
 	_ = g.Wait()
 
+	r.index.Store(idx)
+	r.metrics.indexTenants.Set(float64(len(idx.Tenants)))
 	r.forget(idx)
 	return nil
 }
