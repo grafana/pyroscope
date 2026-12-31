@@ -15,6 +15,7 @@ type Value struct {
 	Lbs         []*typesv1.LabelPair
 	LabelsHash  uint64
 	Value       float64
+	Count       int64
 	Annotations []*typesv1.ProfileAnnotation
 	Exemplars   []*typesv1.Exemplar
 }
@@ -46,6 +47,7 @@ func (s *Iterator) Next() bool {
 	s.point = s.point[1:]
 	s.curr.Ts = p.Timestamp
 	s.curr.Value = p.Value
+	s.curr.Count = p.Count
 	s.curr.Annotations = p.Annotations
 
 	s.curr.Exemplars = p.Exemplars

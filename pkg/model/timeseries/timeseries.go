@@ -8,7 +8,9 @@ package timeseries
 
 import (
 	"cmp"
+	"encoding/binary"
 	"slices"
+	"strconv"
 
 	"github.com/prometheus/common/model"
 	"github.com/samber/lo"
@@ -18,9 +20,16 @@ import (
 	schemav1 "github.com/grafana/pyroscope/v2/pkg/phlaredb/schemas/v1"
 )
 
+// LabelNameSourceSeries holds the fingerprint of the source series a series
+// was built from, when a Builder keeps source series apart. It never leaves
+// the query backend: FinalizeAverage removes it.
+const LabelNameSourceSeries = "__source_series__"
+
 type Builder struct {
 	labelBuf []byte
 	by       []string
+
+	separateSources bool
 
 	series seriesByLabels
 
@@ -40,10 +49,21 @@ func (s *Builder) Init(by ...string) {
 	s.exemplarBuilders = make(map[string]*exemplarBuilder)
 }
 
+// SeparateSources makes the builder keep a series per source series (per
+// fingerprint) within each group, labelled with LabelNameSourceSeries. An
+// average of a gauge is taken per source series and then summed, so the
+// sources must stay apart until FinalizeAverage.
+func (s *Builder) SeparateSources() {
+	s.separateSources = true
+}
+
 // Add adds a data point with full labels.
 // The series is grouped by the 'by' labels, but exemplars retain full labels.
 func (s *Builder) Add(fp model.Fingerprint, lbs phlaremodel.Labels, ts int64, value float64, annotations schemav1.Annotations, profileID string) {
 	s.labelBuf = lbs.BytesWithLabels(s.labelBuf, s.by...)
+	if s.separateSources {
+		s.labelBuf = binary.BigEndian.AppendUint64(s.labelBuf, uint64(fp))
+	}
 
 	pAnnotations := make([]*typesv1.ProfileAnnotation, 0, len(annotations.Keys))
 	for i := range len(annotations.Keys) {
@@ -59,6 +79,12 @@ func (s *Builder) Add(fp model.Fingerprint, lbs phlaremodel.Labels, ts int64, va
 		series = &typesv1.Series{
 			Labels: lbs.WithLabels(s.by...),
 			Points: make([]*typesv1.Point, 0),
+		}
+		if s.separateSources {
+			series.Labels = append(series.Labels, &typesv1.LabelPair{
+				Name:  LabelNameSourceSeries,
+				Value: strconv.FormatUint(uint64(fp), 16),
+			})
 		}
 		s.series[string(s.labelBuf)] = series
 	}
@@ -88,7 +114,7 @@ func (s *Builder) Build() []*typesv1.Series {
 // BuildWithExemplars returns the time series with exemplars attached.
 func (s *Builder) BuildWithExemplars() []*typesv1.Series {
 	series := s.series.normalize()
-	s.attachExemplars(series)
+	s.attachExemplars()
 	return series
 }
 
@@ -102,16 +128,11 @@ func (s *Builder) ExemplarCount() int {
 }
 
 // attachExemplars attaches exemplars from exemplarBuilders to the corresponding points.
-func (s *Builder) attachExemplars(series []*typesv1.Series) {
-	// Create a map from seriesKey to series for fast lookup
-	seriesMap := make(map[string]*typesv1.Series)
-	for _, ser := range series {
-		seriesKey := string(phlaremodel.Labels(ser.Labels).BytesWithLabels(nil, s.by...))
-		seriesMap[seriesKey] = ser
-	}
-
+// Exemplar builders share their keys with s.series, and normalize returns the
+// same series values, so the series are looked up there.
+func (s *Builder) attachExemplars() {
 	for seriesKey, exemplarBuilder := range s.exemplarBuilders {
-		ser, found := seriesMap[seriesKey]
+		ser, found := s.series[seriesKey]
 		if !found {
 			continue
 		}

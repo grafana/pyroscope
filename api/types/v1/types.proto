@@ -38,6 +38,9 @@ message Point {
   repeated ProfileAnnotation annotations = 3;
   // Exemplars are samples of individual profiles that contributed to this aggregated point
   repeated Exemplar exemplars = 4;
+  // Number of profiles summed into value. Only set on partial results that
+  // are merged and averaged later; zero means the point stands for one profile.
+  int64 count = 5;
 }
 
 // Annotations provide additional metadata for a profile.

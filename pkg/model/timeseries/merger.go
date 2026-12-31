@@ -98,6 +98,9 @@ func (m *Merger) mergePoints(points []*typesv1.Point) int {
 			continue
 		}
 		if m.sum {
+			if points[j].Count > 0 || points[i].Count > 0 {
+				points[j].Count = pointWeight(points[j].Count) + pointWeight(points[i].Count)
+			}
 			points[j].Value += points[i].Value
 			points[j].Annotations = mergeAnnotations(points[j].Annotations, points[i].Annotations)
 			points[j].Exemplars = mergeExemplars(points[j].Exemplars, points[i].Exemplars)
