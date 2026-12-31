@@ -5,13 +5,14 @@
 /.github/workflows/publish-technical-documentation-next.yml     @jdbaldry
 /.github/workflows/publish-technical-documentation-release.yml  @jdbaldry
 /.github/workflows/update-make-docs.yml                         @jdbaldry
-/docs/                                                          @grafana/docs-profiles @grafana/pyroscope-team
+/docs/                                                          @knylander-grafana @grafana/docs-profiles @grafana/pyroscope-team
 /docs/docs.mk                                                   @jdbaldry
 /docs/make-docs                                                 @jdbaldry
 /docs/variables.mk                                              @jdbaldry
 
-# eBPF collector
-/ebpf/ @korniltsev-grafanista
+# eBPF examples
+/examples/grafana-alloy-auto-instrumentation/ebpf/ @korniltsev-grafanista @grafana/pyroscope-team
+/examples/otel-collector/ebpf/ @korniltsev-grafanista @grafana/pyroscope-team
 
 # LIDIA debug symbols format
 /lidia/ @korniltsev-grafanista @marcsanmi
