@@ -111,7 +111,7 @@ func forGivenPlan[Result any, Querier any](
 			h = planEntry.BlockHints
 		)
 		idx++
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			client, err := clientFactory(r)
 			if err != nil {
 				return err
@@ -125,7 +125,7 @@ func forGivenPlan[Result any, Querier any](
 			result[i] = ResponseFromReplica[Result]{r, resp}
 
 			return nil
-		})
+		}))
 	}
 
 	if err := g.Wait(); err != nil {

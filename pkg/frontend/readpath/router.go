@@ -16,6 +16,7 @@ import (
 	"github.com/grafana/pyroscope/api/gen/proto/go/querier/v1/querierv1connect"
 	typesv1 "github.com/grafana/pyroscope/api/gen/proto/go/types/v1"
 	phlaremodel "github.com/grafana/pyroscope/v2/pkg/model"
+	"github.com/grafana/pyroscope/v2/pkg/util"
 )
 
 type Overrides interface {
@@ -127,16 +128,16 @@ func Query[Req, Resp any](
 
 	var a, b *connect.Response[Resp]
 	g, ctx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g.Go(util.RecoverPanic(func() error {
 		var err error
 		a, err = query[Req, Resp](ctx, router.oldFrontend, req)
 		return err
-	})
-	g.Go(func() error {
+	}))
+	g.Go(util.RecoverPanic(func() error {
 		var err error
 		b, err = query[Req, Resp](ctx, router.newFrontend, connect.NewRequest(cloned))
 		return err
-	})
+	}))
 	if err = g.Wait(); err != nil {
 		return nil, err
 	}

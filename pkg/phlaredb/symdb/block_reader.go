@@ -19,6 +19,7 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/objstore"
 	"github.com/grafana/pyroscope/v2/pkg/phlaredb/block"
 	schemav1 "github.com/grafana/pyroscope/v2/pkg/phlaredb/schemas/v1"
+	"github.com/grafana/pyroscope/v2/pkg/util"
 	"github.com/grafana/pyroscope/v2/pkg/util/bufferpool"
 	"github.com/grafana/pyroscope/v2/pkg/util/refctr"
 )
@@ -695,7 +696,7 @@ func (tx *fetchTx) fetch(ctx context.Context) (err error) {
 		i := i
 		x := x
 		g.Go(func() error {
-			fErr := x.fetch(ctx)
+			fErr := util.RecoverPanic(func() error { return x.fetch(ctx) })()
 			if fErr != nil {
 				(*tx)[i] = nil
 			}

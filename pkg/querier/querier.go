@@ -39,6 +39,7 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/phlaredb/bucketindex"
 	"github.com/grafana/pyroscope/v2/pkg/pprof"
 	"github.com/grafana/pyroscope/v2/pkg/storegateway"
+	"github.com/grafana/pyroscope/v2/pkg/util"
 	"github.com/grafana/pyroscope/v2/pkg/util/spanlogger"
 	"github.com/grafana/pyroscope/v2/pkg/validation"
 )
@@ -237,7 +238,7 @@ func (q *Querier) LabelValues(ctx context.Context, req *connect.Request[typesv1.
 	group, gCtx := errgroup.WithContext(ctx)
 
 	if storeQueries.ingester.shouldQuery {
-		group.Go(func() error {
+		group.Go(util.RecoverPanic(func() error {
 			ir, err := q.labelValuesFromIngesters(gCtx, storeQueries.ingester.LabelValuesRequest(req.Msg))
 			if err != nil {
 				return err
@@ -247,11 +248,11 @@ func (q *Querier) LabelValues(ctx context.Context, req *connect.Request[typesv1.
 			responses = append(responses, ir...)
 			lock.Unlock()
 			return nil
-		})
+		}))
 	}
 
 	if storeQueries.storeGateway.shouldQuery {
-		group.Go(func() error {
+		group.Go(util.RecoverPanic(func() error {
 			ir, err := q.labelValuesFromStoreGateway(gCtx, storeQueries.storeGateway.LabelValuesRequest(req.Msg))
 			if err != nil {
 				return err
@@ -261,7 +262,7 @@ func (q *Querier) LabelValues(ctx context.Context, req *connect.Request[typesv1.
 			responses = append(responses, ir...)
 			lock.Unlock()
 			return nil
-		})
+		}))
 	}
 
 	err := group.Wait()
@@ -324,7 +325,7 @@ func (q *Querier) LabelNames(ctx context.Context, req *connect.Request[typesv1.L
 	group, gCtx := errgroup.WithContext(ctx)
 
 	if storeQueries.ingester.shouldQuery {
-		group.Go(func() error {
+		group.Go(util.RecoverPanic(func() error {
 			ir, err := q.labelNamesFromIngesters(gCtx, storeQueries.ingester.LabelNamesRequest(req.Msg))
 			if err != nil {
 				return err
@@ -334,11 +335,11 @@ func (q *Querier) LabelNames(ctx context.Context, req *connect.Request[typesv1.L
 			responses = append(responses, ir...)
 			lock.Unlock()
 			return nil
-		})
+		}))
 	}
 
 	if storeQueries.storeGateway.shouldQuery {
-		group.Go(func() error {
+		group.Go(util.RecoverPanic(func() error {
 			ir, err := q.labelNamesFromStoreGateway(gCtx, storeQueries.storeGateway.LabelNamesRequest(req.Msg))
 			if err != nil {
 				return err
@@ -348,7 +349,7 @@ func (q *Querier) LabelNames(ctx context.Context, req *connect.Request[typesv1.L
 			responses = append(responses, ir...)
 			lock.Unlock()
 			return nil
-		})
+		}))
 	}
 
 	err := group.Wait()
@@ -496,7 +497,7 @@ func (q *Querier) Series(ctx context.Context, req *connect.Request[querierv1.Ser
 	group, gCtx := errgroup.WithContext(ctx)
 
 	if storeQueries.ingester.shouldQuery {
-		group.Go(func() error {
+		group.Go(util.RecoverPanic(func() error {
 			ir, err := q.seriesFromIngesters(gCtx, storeQueries.ingester.SeriesRequest(req.Msg))
 			if err != nil {
 				return err
@@ -506,11 +507,11 @@ func (q *Querier) Series(ctx context.Context, req *connect.Request[querierv1.Ser
 			responses = append(responses, ir...)
 			lock.Unlock()
 			return nil
-		})
+		}))
 	}
 
 	if storeQueries.storeGateway.shouldQuery {
-		group.Go(func() error {
+		group.Go(util.RecoverPanic(func() error {
 			ir, err := q.seriesFromStoreGateway(gCtx, storeQueries.storeGateway.SeriesRequest(req.Msg))
 			if err != nil {
 				return err
@@ -520,7 +521,7 @@ func (q *Querier) Series(ctx context.Context, req *connect.Request[querierv1.Ser
 			responses = append(responses, ir...)
 			lock.Unlock()
 			return nil
-		})
+		}))
 	}
 
 	err = group.Wait()
@@ -560,7 +561,7 @@ func (q *Querier) Diff(ctx context.Context, req *connect.Request[querierv1.DiffR
 	var leftTree, rightTree *phlaremodel.FunctionNameTree
 	g, gCtx := errgroup.WithContext(ctx)
 
-	g.Go(func() error {
+	g.Go(util.RecoverPanic(func() error {
 		res, err := q.selectStacktracesTree(gCtx, req.Msg.Left)
 		if err != nil {
 			return err
@@ -568,16 +569,16 @@ func (q *Querier) Diff(ctx context.Context, req *connect.Request[querierv1.DiffR
 
 		leftTree = res
 		return nil
-	})
+	}))
 
-	g.Go(func() error {
+	g.Go(util.RecoverPanic(func() error {
 		res, err := q.selectStacktracesTree(gCtx, req.Msg.Right)
 		if err != nil {
 			return err
 		}
 		rightTree = res
 		return nil
-	})
+	}))
 
 	if err := g.Wait(); err != nil {
 		return nil, err
@@ -798,22 +799,22 @@ func (q *Querier) selectTree(ctx context.Context, req *querierv1.SelectMergeStac
 
 	g, gCtx := errgroup.WithContext(ctx)
 	var ingesterTree, storegatewayTree *phlaremodel.FunctionNameTree
-	g.Go(func() error {
+	g.Go(util.RecoverPanic(func() error {
 		var err error
 		ingesterTree, err = q.selectTreeFromIngesters(gCtx, storeQueries.ingester.MergeStacktracesRequest(req), plan)
 		if err != nil {
 			return err
 		}
 		return nil
-	})
-	g.Go(func() error {
+	}))
+	g.Go(util.RecoverPanic(func() error {
 		var err error
 		storegatewayTree, err = q.selectTreeFromStoreGateway(ctx, storeQueries.storeGateway.MergeStacktracesRequest(req), plan)
 		if err != nil {
 			return err
 		}
 		return nil
-	})
+	}))
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}
@@ -1023,20 +1024,20 @@ func (q *Querier) selectProfile(ctx context.Context, req *querierv1.SelectMergeP
 
 	g, gCtx := errgroup.WithContext(ctx)
 	var merge pprof.ProfileMerge
-	g.Go(func() error {
+	g.Go(util.RecoverPanic(func() error {
 		ingesterProfile, err := q.selectProfileFromIngesters(gCtx, storeQueries.ingester.MergeProfileRequest(req), plan)
 		if err != nil {
 			return err
 		}
 		return merge.Merge(ingesterProfile, true)
-	})
-	g.Go(func() error {
+	}))
+	g.Go(util.RecoverPanic(func() error {
 		storegatewayProfile, err := q.selectProfileFromStoreGateway(gCtx, storeQueries.storeGateway.MergeProfileRequest(req), plan)
 		if err != nil {
 			return err
 		}
 		return merge.Merge(storegatewayProfile, true)
-	})
+	}))
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}
@@ -1233,22 +1234,22 @@ func (q *Querier) selectSpanProfile(ctx context.Context, req *querierv1.SelectMe
 
 	g, gCtx := errgroup.WithContext(ctx)
 	var ingesterTree, storegatewayTree *phlaremodel.FunctionNameTree
-	g.Go(func() error {
+	g.Go(util.RecoverPanic(func() error {
 		var err error
 		ingesterTree, err = q.selectSpanProfileFromIngesters(gCtx, storeQueries.ingester.MergeSpanProfileRequest(req), plan)
 		if err != nil {
 			return err
 		}
 		return nil
-	})
-	g.Go(func() error {
+	}))
+	g.Go(util.RecoverPanic(func() error {
 		var err error
 		storegatewayTree, err = q.selectSpanProfileFromStoreGateway(gCtx, storeQueries.storeGateway.MergeSpanProfileRequest(req), plan)
 		if err != nil {
 			return err
 		}
 		return nil
-	})
+	}))
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}

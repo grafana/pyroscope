@@ -222,14 +222,14 @@ func (b *blockContext) lookupDatasets(indices []*metastorev1.Dataset) error {
 
 	g, ctx := errgroup.WithContext(b.ctx)
 	var md *metastorev1.BlockMeta
-	g.Go(func() (err error) {
+	g.Go(util.RecoverPanic(func() (err error) {
 		md, err = b.obj.ReadMetadata(ctx)
 		return err
-	})
+	}))
 	for _, d := range datasets {
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			return d.Open(ctx, block.SectionDatasetIndex)
-		})
+		}))
 	}
 	if err := g.Wait(); err != nil {
 		return err

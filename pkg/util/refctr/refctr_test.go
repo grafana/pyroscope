@@ -49,3 +49,23 @@ func Test_Counter(t *testing.T) {
 	wg.Wait()
 	require.Zero(t, inits)
 }
+
+func Test_Counter_InitPanic(t *testing.T) {
+	for name, inc := range map[string]func(*Counter, func() error) error{
+		"Inc":    (*Counter).Inc,
+		"IncErr": (*Counter).IncErr,
+	} {
+		t.Run(name, func(t *testing.T) {
+			var r Counter
+			require.Panics(t, func() { _ = inc(&r, func() error { panic("boom") }) })
+
+			// The resource has not been initialized:
+			// the next call must make another attempt.
+			var inits, releases int
+			require.NoError(t, inc(&r, func() error { inits++; return nil }))
+			require.Equal(t, 1, inits)
+			r.Dec(func() { releases++ })
+			require.Equal(t, 1, releases)
+		})
+	}
+}

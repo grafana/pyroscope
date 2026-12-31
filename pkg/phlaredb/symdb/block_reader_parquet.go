@@ -18,6 +18,7 @@ import (
 	parquetobj "github.com/grafana/pyroscope/v2/pkg/objstore/parquet"
 	"github.com/grafana/pyroscope/v2/pkg/phlaredb/block"
 	schemav1 "github.com/grafana/pyroscope/v2/pkg/phlaredb/schemas/v1"
+	"github.com/grafana/pyroscope/v2/pkg/util"
 	"github.com/grafana/pyroscope/v2/pkg/util/refctr"
 )
 
@@ -148,7 +149,7 @@ func openParquetFiles(ctx context.Context, r *Reader) error {
 	for n, fp := range m {
 		n := n
 		fp := fp
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			fm, err := r.lookupFile(n)
 			if err != nil {
 				return err
@@ -157,7 +158,7 @@ func openParquetFiles(ctx context.Context, r *Reader) error {
 				return fmt.Errorf("opening file %q: %w", n, err)
 			}
 			return nil
-		})
+		}))
 	}
 	if err := g.Wait(); err != nil {
 		return err

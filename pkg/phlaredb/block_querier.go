@@ -635,12 +635,12 @@ func (queriers Queriers) Open(ctx context.Context) error {
 	g.SetLimit(128)
 	for _, q := range queriers {
 		q := q
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			if err := q.Open(ctx); err != nil {
 				return err
 			}
 			return nil
-		})
+		}))
 	}
 	return g.Wait()
 }
@@ -1325,7 +1325,7 @@ func ProfileTypes(ctx context.Context, req *connect.Request[ingestv1.ProfileType
 
 	for _, q := range queriers {
 		q := q
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			res, err := q.ProfileTypes(ctx, req)
 			if err != nil {
 				return err
@@ -1337,7 +1337,7 @@ func ProfileTypes(ctx context.Context, req *connect.Request[ingestv1.ProfileType
 				uniqTypes[t.ID] = t.CloneVT()
 			}
 			return nil
-		})
+		}))
 	}
 	if err := g.Wait(); err != nil {
 		return nil, err
@@ -1742,7 +1742,7 @@ func (b *singleBlockQuerier) SelectMergeByStacktraces(ctx context.Context, param
 
 	g, ctx := errgroup.WithContext(ctx)
 	util.SplitTimeRangeByResolution(time.UnixMilli(params.Start), time.UnixMilli(params.End), b.downsampleResolutions(), func(tr util.TimeRange) {
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			profiles := b.profileTable(tr.Resolution, params.GetAggregation())
 			it := query.NewBinaryJoinIterator(
 				0,
@@ -1759,7 +1759,7 @@ func (b *singleBlockQuerier) SelectMergeByStacktraces(ctx context.Context, param
 			rows := profileRowBatchIterator(it)
 			defer rows.Close()
 			return mergeByStacktraces(ctx, profiles.file, rows, r)
-		})
+		}))
 	})
 	if err = g.Wait(); err != nil {
 		return nil, err
@@ -1881,7 +1881,7 @@ func (b *singleBlockQuerier) SelectMergePprof(ctx context.Context, params *inges
 
 	g, ctx := errgroup.WithContext(ctx)
 	util.SplitTimeRangeByResolution(time.UnixMilli(params.Start), time.UnixMilli(params.End), b.downsampleResolutions(), func(tr util.TimeRange) {
-		g.Go(func() error {
+		g.Go(util.RecoverPanic(func() error {
 			profiles := b.profileTable(tr.Resolution, params.GetAggregation())
 			it := query.NewBinaryJoinIterator(
 				0,
@@ -1898,7 +1898,7 @@ func (b *singleBlockQuerier) SelectMergePprof(ctx context.Context, params *inges
 			rows := profileRowBatchIterator(it)
 			defer rows.Close()
 			return mergeByStacktraces[rowProfile](ctx, profiles.file, rows, r)
-		})
+		}))
 	})
 	if err = g.Wait(); err != nil {
 		return nil, err

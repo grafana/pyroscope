@@ -101,6 +101,19 @@ func (s *routerTestSuite) Test_NewFrontendOnly() {
 	s.Assert().Equal(expected, resp)
 }
 
+func (s *routerTestSuite) Test_Combined_RecoversPanic() {
+	s.overrides.On("ReadPathOverrides", "tenant-a").Return(Config{
+		EnableQueryBackend:     true,
+		EnableQueryBackendFrom: QueryBackendFrom{Time: time.Unix(20, 0)},
+	})
+	s.oldFrontend.On("LabelNames", mock.Anything, mock.Anything).Panic("boom").Once()
+	s.newFrontend.On("LabelNames", mock.Anything, mock.Anything).
+		Return(connect.NewResponse(&typesv1.LabelNamesResponse{}), nil).Once()
+
+	_, err := s.router.LabelNames(s.ctx, connect.NewRequest(&typesv1.LabelNamesRequest{Start: 10, End: 40000}))
+	s.Require().ErrorContains(err, "boom")
+}
+
 func (s *routerTestSuite) Test_Combined() {
 	s.overrides.On("ReadPathOverrides", "tenant-a").Return(Config{
 		EnableQueryBackend:     true,

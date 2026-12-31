@@ -234,10 +234,10 @@ func openInMemoryParquetTables(ctx context.Context, r phlareobj.BucketReader, me
 		}
 	}
 	g, ctx := errgroup.WithContext(ctx)
-	g.Go(func() error { return t.locations.open(ctx, r) })
-	g.Go(func() error { return t.mappings.open(ctx, r) })
-	g.Go(func() error { return t.functions.open(ctx, r) })
-	g.Go(func() error { return t.strings.open(ctx, r) })
+	g.Go(util.RecoverPanic(func() error { return t.locations.open(ctx, r) }))
+	g.Go(util.RecoverPanic(func() error { return t.mappings.open(ctx, r) }))
+	g.Go(util.RecoverPanic(func() error { return t.functions.open(ctx, r) }))
+	g.Go(util.RecoverPanic(func() error { return t.strings.open(ctx, r) }))
 	return &t, g.Wait()
 }
 
