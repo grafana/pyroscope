@@ -65,7 +65,7 @@ The result is the number of profiles per second that sampling drops across all t
 If the query returns no data or stays at zero when you expect drops, then sampling isn't matching any profiles. Confirm that your usage groups and probabilities are correct. Refer to [Troubleshoot sampling](/docs/pyroscope/<PYROSCOPE_VERSION>/configure-server/configure-sampling/#troubleshoot-sampling).
 
 {{< admonition type="note" >}}
-When you enable `keep_stripped_profiles`, `pyroscope_discarded_bytes_total` can stay low even though sampling is active because the distributor retains the profile totals and only the stripped stack-trace bytes count as discarded. Use `pyroscope_discarded_samples_total` to confirm sampling in that case. The distributor marks the retained series with the `__sampled__="true"` label. For details, refer to [Retain sampled-out profiles](/docs/pyroscope/<PYROSCOPE_VERSION>/reference-pyroscope-v2-architecture/sampling/#retain-sampled-out-profiles).
+When you enable `keep_stripped_profiles`, `pyroscope_discarded_bytes_total` can stay low even though sampling is active because the distributor retains the profile totals, plus any data that recording rules need, and only the stripped stack-trace bytes count as discarded. Use `pyroscope_discarded_samples_total` to confirm sampling in that case. The distributor marks the retained series with the `__sampled__="true"` label. For details, refer to [Retain sampled-out profiles](/docs/pyroscope/<PYROSCOPE_VERSION>/reference-pyroscope-v2-architecture/sampling/#retain-sampled-out-profiles).
 {{< /admonition >}}
 
 ## Measure the volume that sampling drops

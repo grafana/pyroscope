@@ -20,6 +20,7 @@ const createRuleExampleMsg = `
 			profilecli recording-rules create -f rule.yaml
 
 			# rule.yaml:
+			# matchers must include an equality __profile_type__ matcher; other matchers use series labels such as service_name or region.
 			matchers:
 			  - '{ __profile_type__="process_cpu:cpu:nanoseconds:cpu:nanoseconds", region="emea"}'
 			metric_name: profiles_recorded_cpu_usage_function_total_gc_nanoseconds

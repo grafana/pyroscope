@@ -779,7 +779,7 @@ Use `profilecli recording-rules create` to create a new recording rule from a YA
 
    | Field | Required | Description |
    | --- | --- | --- |
-   | `matchers` | Yes | Label selectors that filter the profiles to aggregate. Must contain exactly one `__profile_type__` matcher with an equality match. |
+   | `matchers` | Yes | Label selectors that filter the profiles to aggregate. Must contain an equality `__profile_type__` matcher, which selects the sample type. Any other matcher, and every `group_by` label, must use a series label such as `service_name` or `region`. Other internal labels that start and end with `__`, such as `__type__` or `__unit__`, aren't supported. When a sampled-out profile is kept stripped, the stacktraces a rule needs are selected using the labels and sample types sent by the client, before ingestion relabeling and sample-type relabeling are applied. Rules that depend on labels or sample types changed by relabeling can lose data for those profiles. |
    | `metric_name` | Yes | The Prometheus metric name for the resulting time series. |
    | `group_by` | No | Label names to group by. Each unique combination of values produces a separate time series. |
    | `function_name` | No | A function name to filter stack traces. Only samples that include this function contribute to the metric. |
