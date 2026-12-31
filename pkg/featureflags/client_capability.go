@@ -104,9 +104,12 @@ func parseClientCapabilities(header http.Header) (ClientCapabilities, error) {
 
 	for _, acceptHeaderValue := range acceptHeaderValues {
 		if acceptHeaderValue != "" {
-			accepts := strings.Split(acceptHeaderValue, ",")
+			accepts := splitAcceptHeader(acceptHeaderValue)
 
 			for _, accept := range accepts {
+				if strings.TrimSpace(accept) == "" {
+					continue
+				}
 				if _, params, err := mime.ParseMediaType(accept); err != nil {
 					return capabilities, err
 				} else {
@@ -128,4 +131,24 @@ func parseClientCapabilities(header http.Header) (ClientCapabilities, error) {
 		}
 	}
 	return capabilities, nil
+}
+
+func splitAcceptHeader(value string) []string {
+	var elements []string
+	start := 0
+	inQuotes, escaped := false, false
+	for i := 0; i < len(value); i++ {
+		switch c := value[i]; {
+		case escaped:
+			escaped = false
+		case inQuotes && c == '\\':
+			escaped = true
+		case c == '"':
+			inQuotes = !inQuotes
+		case c == ',' && !inQuotes:
+			elements = append(elements, value[start:i])
+			start = i + 1
+		}
+	}
+	return append(elements, value[start:])
 }

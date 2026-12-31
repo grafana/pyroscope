@@ -281,6 +281,34 @@ func Test_parseClientCapabilities(t *testing.T) {
 			},
 			Want: ClientCapabilities{AllowUtf8LabelNames: true},
 		},
+		{
+			Name: "Accept header with trailing comma",
+			Header: http.Header{
+				"Accept": []string{"application/json,"},
+			},
+			Want: ClientCapabilities{AllowUtf8LabelNames: false},
+		},
+		{
+			Name: "Accept header with empty list element",
+			Header: http.Header{
+				"Accept": []string{"application/json, , text/plain"},
+			},
+			Want: ClientCapabilities{AllowUtf8LabelNames: false},
+		},
+		{
+			Name: "Accept header with comma in quoted parameter value",
+			Header: http.Header{
+				"Accept": []string{`application/json; foo="a,b"`},
+			},
+			Want: ClientCapabilities{AllowUtf8LabelNames: false},
+		},
+		{
+			Name: "capability after quoted comma and empty list element",
+			Header: http.Header{
+				"Accept": []string{`application/json; foo="a,b", , */*; allow-utf8-labelnames=true`},
+			},
+			Want: ClientCapabilities{AllowUtf8LabelNames: true},
+		},
 	}
 
 	for _, tt := range tests {
