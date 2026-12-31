@@ -256,7 +256,10 @@ metadata:
     profiles.grafana.com/<profile-type>.path: "<profile_path>"
 ```
 
-The full list of profile types supported by annotations is `cpu`, `memory`, `goroutine`, `block` and `mutex`.
+The full list of profile types supported by annotations is `cpu`, `memory`, `goroutine`, `block`, `mutex`, `fgprof`, `godeltaprof_memory`, `godeltaprof_block` and `godeltaprof_mutex`.
+
+The `godeltaprof_*` profile types require your application to expose the [godeltaprof](https://github.com/grafana/pyroscope-go/tree/main/godeltaprof) endpoints.
+Use them instead of the corresponding `memory`, `block` and `mutex` profile types, not in addition to them.
 
 The following table describes the annotations:
 
