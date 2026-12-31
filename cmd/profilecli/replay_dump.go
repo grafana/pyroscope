@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,6 +18,7 @@ import (
 	"github.com/parquet-go/parquet-go"
 	"github.com/prometheus/prometheus/model/labels"
 
+	googlev1 "github.com/grafana/pyroscope/api/gen/proto/go/google/v1"
 	metastorev1 "github.com/grafana/pyroscope/api/gen/proto/go/metastore/v1"
 	"github.com/grafana/pyroscope/v2/pkg/block"
 	metastoreclient "github.com/grafana/pyroscope/v2/pkg/metastore/client"
@@ -23,6 +26,7 @@ import (
 	phlaremodel "github.com/grafana/pyroscope/v2/pkg/model"
 	phlareobj "github.com/grafana/pyroscope/v2/pkg/objstore"
 	"github.com/grafana/pyroscope/v2/pkg/operations"
+	schemav1 "github.com/grafana/pyroscope/v2/pkg/phlaredb/schemas/v1"
 	"github.com/grafana/pyroscope/v2/pkg/phlaredb/symdb"
 	"github.com/grafana/pyroscope/v2/pkg/pprof"
 )
@@ -320,6 +324,12 @@ func dumpDataset(
 		return 0, fmt.Errorf("failed to open dataset: %w", err)
 	}
 
+	var columns schemav1.SampleColumns
+	if err := columns.Resolve(ds.Profiles().Schema()); err != nil {
+		_ = ds.Close()
+		return 0, fmt.Errorf("failed to resolve sample columns: %w", err)
+	}
+
 	it, err := block.NewProfileRowIterator(ds)
 	if err != nil {
 		_ = ds.Close()
@@ -346,7 +356,7 @@ func dumpDataset(
 			continue
 		}
 
-		pprofBytes, err := buildPprofForRow(ctx, symbols, entry)
+		pprofBytes, err := buildPprofForRow(ctx, symbols, &columns, entry, anonymizer)
 		if err != nil {
 			// Skip individual profiles that fail to reconstruct/marshal rather
 			// than aborting the whole dump: a best-effort dump of the
@@ -382,17 +392,31 @@ func matchesAll(matchers []*labels.Matcher, ls phlaremodel.Labels) bool {
 
 // buildPprofForRow reconstructs a standalone pprof profile (gzip-compressed
 // bytes) from a single profile row, resolving its stack traces via the
-// dataset's symbol table. A new symdb.Resolver is used per profile, as
-// documented on symdb.Resolver.
-func buildPprofForRow(ctx context.Context, symbols symdb.SymbolsReader, entry block.ProfileEntry) ([]byte, error) {
-	resolver := symdb.NewResolver(ctx, symbols)
-	defer resolver.Release()
-
-	entry.Row.ForStacktraceIdsAndValues(func(stacktraceIDs, values []parquet.Value) {
-		resolver.AddSamplesFromParquetRow(entry.Row.StacktracePartitionID(), stacktraceIDs, values)
+// dataset's symbol table. Rows without span or trace IDs use a new
+// symdb.Resolver per profile, as documented on symdb.Resolver.
+func buildPprofForRow(
+	ctx context.Context,
+	symbols symdb.SymbolsReader,
+	columns *schemav1.SampleColumns,
+	entry block.ProfileEntry,
+	anonymizer replayAnonymizer,
+) ([]byte, error) {
+	var stacktraceIDs, values []parquet.Value
+	entry.Row.ForStacktraceIdsAndValues(func(s, v []parquet.Value) {
+		stacktraceIDs, values = s, v
 	})
 
-	profile, err := resolver.Pprof()
+	var profile *googlev1.Profile
+	var err error
+	partition := entry.Row.StacktracePartitionID()
+	if spans, traces := replaySampleIDs(entry.Row, columns, len(stacktraceIDs)); spans != nil || traces != nil {
+		profile, err = buildPprofWithSampleIDs(ctx, symbols, partition, stacktraceIDs, values, spans, traces, anonymizer)
+	} else {
+		resolver := symdb.NewResolver(ctx, symbols)
+		defer resolver.Release()
+		resolver.AddSamplesFromParquetRow(partition, stacktraceIDs, values)
+		profile, err = resolver.Pprof()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -409,4 +433,144 @@ func buildPprofForRow(ctx context.Context, symbols symdb.SymbolsReader, entry bl
 		return nil, fmt.Errorf("failed to marshal reconstructed pprof: %w", err)
 	}
 	return data, nil
+}
+
+// replaySampleIDs returns the span and trace IDs of n samples, or nil when no
+// sample has one. Missing IDs are zero.
+func replaySampleIDs(row schemav1.ProfileRow, columns *schemav1.SampleColumns, n int) (spans []uint64, traces [][16]byte) {
+	spanColumn, traceColumn := -1, -1
+	if columns.HasSpanID() {
+		spanColumn = columns.SpanID.ColumnIndex
+	}
+	if columns.HasTraceID() {
+		traceColumn = columns.TraceID.ColumnIndex
+	}
+	var spanIdx, traceIdx int
+	for _, v := range row {
+		switch v.Column() {
+		case spanColumn:
+			i := spanIdx
+			spanIdx++
+			if v.IsNull() || i >= n || v.Uint64() == 0 {
+				continue
+			}
+			if spans == nil {
+				spans = make([]uint64, n)
+			}
+			spans[i] = v.Uint64()
+		case traceColumn:
+			i := traceIdx
+			traceIdx++
+			if v.IsNull() || i >= n || len(v.ByteArray()) != 16 {
+				continue
+			}
+			if traces == nil {
+				traces = make([][16]byte, n)
+			}
+			copy(traces[i][:], v.ByteArray())
+		}
+	}
+	return spans, traces
+}
+
+type replaySampleKey struct {
+	stacktraceID uint32
+	spanID       uint64
+	traceID      [16]byte
+}
+
+// buildPprofWithSampleIDs keeps samples with distinct span or trace IDs apart
+// and restores the span_id and trace_id labels that ingestion reads.
+func buildPprofWithSampleIDs(
+	ctx context.Context,
+	symbols symdb.SymbolsReader,
+	partition uint64,
+	stacktraceIDs, values []parquet.Value,
+	spans []uint64,
+	traces [][16]byte,
+	anonymizer replayAnonymizer,
+) (*googlev1.Profile, error) {
+	p, err := symbols.Partition(ctx, partition)
+	if err != nil {
+		return nil, err
+	}
+	defer p.Release()
+	s := p.Symbols()
+
+	// The builder emits one sample per stack trace, in the appender's order.
+	appender := symdb.NewSampleAppender()
+	for i, sid := range stacktraceIDs {
+		appender.Append(sid.Uint32(), values[i].Uint64())
+	}
+	profile, err := s.Pprof(ctx, appender, 0, symdb.SelectStackTraces(s, nil))
+	if err != nil {
+		return nil, err
+	}
+	ids := appender.Samples().StacktraceIDs
+	if len(ids) != len(profile.Sample) {
+		return nil, fmt.Errorf("resolved %d samples for %d stack traces", len(profile.Sample), len(ids))
+	}
+	locations := make(map[uint32][]uint64, len(ids))
+	for i, sid := range ids {
+		if profile.Sample[i] != nil {
+			locations[sid] = profile.Sample[i].LocationId
+		}
+	}
+
+	labelKey := func(name string) int64 {
+		if i := pprof.LabelID(profile, name); i > 0 {
+			return i
+		}
+		profile.StringTable = append(profile.StringTable, name)
+		return int64(len(profile.StringTable) - 1)
+	}
+	spanKey, traceKey := labelKey(pprof.SpanIDLabelName), labelKey(pprof.TraceIDLabelName)
+	strs := make(map[string]int64)
+	str := func(v string) int64 {
+		if i, ok := strs[v]; ok {
+			return i
+		}
+		i := int64(len(profile.StringTable))
+		profile.StringTable = append(profile.StringTable, v)
+		strs[v] = i
+		return i
+	}
+
+	samples := make(map[replaySampleKey]*googlev1.Sample, len(stacktraceIDs))
+	profile.Sample = profile.Sample[:0]
+	for i, sid := range stacktraceIDs {
+		locs, ok := locations[sid.Uint32()]
+		if !ok || values[i].Int64() == 0 {
+			continue
+		}
+		key := replaySampleKey{stacktraceID: sid.Uint32()}
+		if spans != nil {
+			key.spanID = spans[i]
+		}
+		if traces != nil {
+			key.traceID = traces[i]
+		}
+		if sample, ok := samples[key]; ok {
+			sample.Value[0] += values[i].Int64()
+			continue
+		}
+		sample := &googlev1.Sample{LocationId: locs, Value: []int64{values[i].Int64()}}
+		if key.spanID != 0 {
+			var b [8]byte
+			binary.LittleEndian.PutUint64(b[:], key.spanID)
+			sample.Label = append(sample.Label, &googlev1.Label{
+				Key: spanKey,
+				Str: str(anonymizer.sampleID(hex.EncodeToString(b[:]))),
+			})
+		}
+		if key.traceID != ([16]byte{}) {
+			sample.Label = append(sample.Label, &googlev1.Label{
+				Key: traceKey,
+				Str: str(anonymizer.sampleID(hex.EncodeToString(key.traceID[:]))),
+			})
+		}
+		samples[key] = sample
+		profile.Sample = append(profile.Sample, sample)
+	}
+	return profile, nil
 }
