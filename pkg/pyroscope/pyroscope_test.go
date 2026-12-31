@@ -300,3 +300,40 @@ func TestConfigValidate_V2IgnoresV1OnlyCompactorConfig(t *testing.T) {
 		require.Error(t, cfg.Validate())
 	})
 }
+
+func TestNew_NormalizesBracketedIPv6InstanceAddrs(t *testing.T) {
+	const addr = "2001:db8:1:2:3::"
+	flags := []string{
+		"ingester.lifecycler.addr",
+		"segment-writer.lifecycler.addr",
+		"distributor.ring.instance-addr",
+		"overrides-exporter.ring.instance-addr",
+		"query-frontend.instance-addr",
+		"query-scheduler.ring.instance-addr",
+		"store-gateway.sharding-ring.instance-addr",
+		"compactor.ring.instance-addr",
+	}
+	args := []string{"-storage.backend=filesystem"}
+	for _, name := range flags {
+		args = append(args, "-"+name+"=["+addr+"]")
+	}
+
+	cfg := newTestConfig(t, args)
+	cfg.Frontend.AddrOld = "[" + addr + "]"
+	f, err := New(cfg)
+	require.NoError(t, err)
+
+	for name, got := range map[string]string{
+		"ingester":             f.Cfg.Ingester.LifecyclerConfig.Addr,
+		"segment-writer":       f.Cfg.SegmentWriter.LifecyclerConfig.Addr,
+		"distributor":          f.Cfg.Distributor.DistributorRing.InstanceAddr,
+		"overrides-exporter":   f.Cfg.OverridesExporter.Ring.Ring.InstanceAddr,
+		"query-frontend":       f.Cfg.Frontend.Addr,
+		"query-frontend (old)": f.Cfg.Frontend.AddrOld,
+		"query-scheduler":      f.Cfg.QueryScheduler.ServiceDiscovery.SchedulerRing.InstanceAddr,
+		"store-gateway":        f.Cfg.StoreGateway.ShardingRing.Ring.InstanceAddr,
+		"compactor":            f.Cfg.Compactor.ShardingRing.Common.InstanceAddr,
+	} {
+		assert.Equal(t, addr, got, name)
+	}
+}
