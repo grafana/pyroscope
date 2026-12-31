@@ -21,7 +21,7 @@ Pyroscope integrates with distributed tracing systems supporting the [**OpenTele
 This integration lets you link traces with the profiling data and find resource usage for specific lines of code for your trace spans.
 
 {{< admonition type="note" >}}
-Java span profiles support CPU (`itimer`, `cpu`) and wall profile types. For other languages, only CPU profiling is supported.
+Java span profiles support CPU (`itimer`, `cpu`) and wall profile types.
 Because of how sampling profilers work, spans shorter than the sample interval may not be captured.
 {{< /admonition >}}
 
