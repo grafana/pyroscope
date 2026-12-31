@@ -99,6 +99,8 @@ pyroscope:
     port: 4040
     port_name: http2
     scheme: HTTP
+    # -- IP address to request from the cloud provider. Only used when `service.type` is `LoadBalancer`. In microservices mode, set it per component using `pyroscope.components`.
+    loadBalancerIP: ""
     annotations: {}
     headlessAnnotations: {}
 

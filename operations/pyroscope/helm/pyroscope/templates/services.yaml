@@ -20,6 +20,9 @@ metadata:
   {{- end }}
 spec:
   type: {{ $values.service.type }}
+  {{- if and (eq $values.service.type "LoadBalancer") $values.service.loadBalancerIP }}
+  loadBalancerIP: {{ $values.service.loadBalancerIP | quote }}
+  {{- end }}
   ports:
     - port: {{ $values.service.port }}
       targetPort: {{ $values.service.port_name }}

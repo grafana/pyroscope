@@ -101,6 +101,7 @@ A horizontally scalable, highly available, multi-tenant continuous profiling dat
 | pyroscope.securityContext | object | `{}` |  |
 | pyroscope.service.annotations | object | `{}` |  |
 | pyroscope.service.headlessAnnotations | object | `{}` |  |
+| pyroscope.service.loadBalancerIP | string | `""` | IP address to request from the cloud provider. Only used when `service.type` is `LoadBalancer`. In microservices mode, set it per component using `pyroscope.components`. |
 | pyroscope.service.port | int | `4040` |  |
 | pyroscope.service.port_name | string | `"http2"` |  |
 | pyroscope.service.scheme | string | `"HTTP"` |  |
