@@ -319,6 +319,12 @@ are allocated for a specific dataset and tenant, and what load balancing strateg
 `round robin`. In the future, placement management might be extended to include direct shard-to-node mappings, thus
 implementing directory-based sharding.
 
+The default `dynamic` strategy keeps the existing rate-based estimate of shard throughput deviation for compatibility.
+To calculate the standard deviation directly from the smoothed shard rates, set the tenant override
+`adaptive_placement_load_balancing: dynamic-v2` or use `-adaptive-placement.load-balancing=dynamic-v2`.
+Both strategies apply the same thresholds and retain round-robin until the placement expires or `fingerprint` is
+explicitly configured. Switching back to `dynamic` preserves an existing round-robin rule.
+
 There are a number of basic heuristics to determine the minimal sufficient number of shards for a dataset with a minimal
 control options. Specifically, due to a substantial lag in the feedback loop (up to tens of seconds), shard allocation
 is pessimistic and may lead to over-allocation of shards if a persistent burst trend is observed. Conversely, when the
