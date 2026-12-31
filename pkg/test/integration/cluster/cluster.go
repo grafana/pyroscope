@@ -138,6 +138,7 @@ type Cluster struct {
 	forceDatasetIndexLookup   bool
 	datasetIndexShardPruning  bool
 	datasetLookupFromMetadata bool
+	shardLabelIndex           bool
 
 	tmpDir     string
 	httpClient *http.Client

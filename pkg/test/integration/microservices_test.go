@@ -99,6 +99,10 @@ func TestMicroServicesIntegrationV2_DatasetLookupFromMetadata(t *testing.T) {
 	)
 }
 
+func TestMicroServicesIntegrationV2_ShardLabelIndex(t *testing.T) {
+	testMicroServicesIntegrationV2(t, cluster.WithShardLabelIndex())
+}
+
 func testMicroServicesIntegrationV2(t *testing.T, opts ...cluster.ClusterOption) {
 	c := cluster.NewMicroServiceCluster(append([]cluster.ClusterOption{cluster.WithV2()}, opts...)...)
 	ctx := context.Background()

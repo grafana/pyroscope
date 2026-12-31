@@ -8,10 +8,12 @@ import (
 	"iter"
 	"math"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/go-kit/log"
 	"github.com/go-kit/log/level"
+	"github.com/grafana/dskit/tracing"
 	"github.com/oklog/ulid/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.etcd.io/bbolt"
@@ -31,6 +33,9 @@ type Config struct {
 	ShardCacheSize      int `yaml:"shard_cache_size" category:"advanced"`
 	BlockWriteCacheSize int `yaml:"block_write_cache_size" category:"advanced"`
 	BlockReadCacheSize  int `yaml:"block_read_cache_size" category:"advanced"`
+
+	ShardLabelIndex       bool `yaml:"shard_label_index" category:"experimental" doc:"hidden"`
+	ShardLabelIndexVerify bool `yaml:"shard_label_index_verify" category:"experimental" doc:"hidden"`
 
 	Cleaner  cleaner.Config `yaml:",inline"`
 	Recovery dlq.Config     `yaml:",inline"`
@@ -67,6 +72,8 @@ func (cfg *Config) RegisterFlagsWithPrefix(prefix string, f *flag.FlagSet) {
 	f.IntVar(&cfg.ShardCacheSize, prefix+"shard-cache-size", DefaultConfig.ShardCacheSize, "Maximum number of shards to keep in memory")
 	f.IntVar(&cfg.BlockWriteCacheSize, prefix+"block-write-cache-size", DefaultConfig.BlockWriteCacheSize, "Maximum number of written blocks to keep in memory")
 	f.IntVar(&cfg.BlockReadCacheSize, prefix+"block-read-cache-size", DefaultConfig.BlockReadCacheSize, "Maximum number of read blocks to keep in memory")
+	f.BoolVar(&cfg.ShardLabelIndex, prefix+"shard-label-index", false, "Answer metadata label queries from an in-memory index of the unique dataset label sets of each shard, built on the first query, instead of scanning the shard blocks.")
+	f.BoolVar(&cfg.ShardLabelIndexVerify, prefix+"shard-label-index-verify", false, "Answer metadata label queries by scanning the shard blocks, and compare the result with the shard label index. Mismatches are logged and counted.")
 	cfg.partitionDuration = DefaultConfig.partitionDuration
 	cfg.queryLookaroundPeriod = DefaultConfig.queryLookaroundPeriod
 }
@@ -80,22 +87,29 @@ type Store interface {
 }
 
 type Index struct {
-	logger log.Logger
-	config Config
-	store  Store
-	shards *shardCache
-	blocks *blockCache
+	logger  log.Logger
+	config  Config
+	store   Store
+	shards  *shardCache
+	blocks  *blockCache
+	metrics *metrics
 }
 
 func NewIndex(logger log.Logger, s Store, cfg Config, reg prometheus.Registerer) *Index {
 	m := newMetrics(reg)
-	return &Index{
-		logger: logger,
-		config: cfg,
-		store:  s,
-		shards: newShardCache(cfg.ShardCacheSize, s, m),
-		blocks: newBlockCache(cfg.BlockReadCacheSize, cfg.BlockWriteCacheSize, m),
+	idx := &Index{
+		logger:  logger,
+		config:  cfg,
+		store:   s,
+		shards:  newShardCache(cfg.ShardCacheSize, s, m),
+		blocks:  newBlockCache(cfg.BlockReadCacheSize, cfg.BlockWriteCacheSize, m),
+		metrics: m,
 	}
+	idx.shards.labels = cfg.ShardLabelIndex || cfg.ShardLabelIndexVerify
+	if idx.shards.labels && reg != nil {
+		reg.MustRegister(newLabelIndexCollector(idx.shards))
+	}
+	return idx
 }
 
 func NewStore() *indexstore.IndexStore { return indexstore.NewIndexStore() }
@@ -143,6 +157,9 @@ func (i *Index) InsertBlock(tx *bbolt.Tx, b *metastorev1.BlockMeta) error {
 		if err := s.Store(tx, b); err != nil {
 			return err
 		}
+		if s.Labels != nil {
+			s.Labels.Add(b)
+		}
 		i.blocks.put(s, b)
 		return nil
 	})
@@ -156,6 +173,11 @@ func (i *Index) ReplaceBlocks(tx *bbolt.Tx, compacted *metastorev1.CompactedBloc
 	}
 	for p, list := range i.partitionedList(compacted.SourceBlocks) {
 		err := i.shards.update(tx, p, list.Tenant, list.Shard, func(s *indexstore.Shard) error {
+			if s.Labels != nil {
+				for _, kv := range s.Find(tx, list.Blocks...) {
+					s.Labels.Remove(i.blocks.getOrCreate(s, kv))
+				}
+			}
 			if err := s.Delete(tx, list.Blocks...); err != nil {
 				return err
 			}
@@ -268,17 +290,98 @@ func (i *Index) QueryMetadata(tx *bbolt.Tx, ctx context.Context, query MetadataQ
 }
 
 func (i *Index) QueryMetadataLabels(tx *bbolt.Tx, ctx context.Context, query MetadataQuery) ([]*typesv1.Labels, error) {
+	if i.config.ShardLabelIndexVerify {
+		return i.verifyMetadataLabels(tx, ctx, query)
+	}
+	l, _, err := i.queryMetadataLabels(tx, ctx, query, i.config.ShardLabelIndex)
+	return l, err
+}
+
+func (i *Index) queryMetadataLabels(tx *bbolt.Tx, ctx context.Context, query MetadataQuery, useIndex bool) (l []*typesv1.Labels, stats labelQueryStats, err error) {
+	span, ctx := tracing.StartSpanFromContext(ctx, "Index.QueryMetadataLabels")
+	span.SetTag("shard_label_index", useIndex)
+	defer func() {
+		span.SetTag("shards_indexed", stats.indexed)
+		span.SetTag("shards_built", stats.built)
+		span.SetTag("shards_scanned", stats.scanned)
+		span.SetTag("build_duration", stats.buildDuration.String())
+		if err != nil {
+			span.LogError(err)
+			span.SetError()
+		} else {
+			span.SetTag("result_count", len(l))
+		}
+		span.Finish()
+	}()
+	start := time.Now()
 	q, err := newMetadataQuery(i, query)
 	if err != nil {
-		return nil, err
+		return nil, stats, err
 	}
-	c, err := newMetadataLabelQuerier(tx, q).queryLabels(ctx)
+	lq := newMetadataLabelQuerier(tx, q, useIndex)
+	c, err := lq.queryLabels(ctx)
+	stats = lq.stats
+	if err != nil {
+		return nil, stats, err
+	}
+	l = slices.Collect(c.Unique())
+	slices.SortFunc(l, model.CompareLabels)
+	i.metrics.observeLabelQuery(useIndex, stats, time.Since(start))
+	return l, stats, nil
+}
+
+func (i *Index) verifyMetadataLabels(tx *bbolt.Tx, ctx context.Context, query MetadataQuery) ([]*typesv1.Labels, error) {
+	start := time.Now()
+	expected, _, err := i.queryMetadataLabels(tx, ctx, query, false)
 	if err != nil {
 		return nil, err
 	}
-	l := slices.Collect(c.Unique())
-	slices.SortFunc(l, model.CompareLabels)
-	return l, nil
+	scanDuration := time.Since(start)
+	start = time.Now()
+	actual, stats, err := i.queryMetadataLabels(tx, ctx, query, true)
+	indexDuration := time.Since(start)
+	if err != nil {
+		level.Warn(i.logger).Log("msg", "shard label index query failed", "err", err)
+		return expected, nil
+	}
+	missing, extra := diffLabelSets(expected, actual)
+	i.metrics.observeLabelIndexVerify(missing, extra)
+	logger := level.Debug(i.logger)
+	if missing > 0 {
+		logger = level.Warn(i.logger)
+	}
+	logger.Log(
+		"msg", "shard label index verification",
+		"tenant", strings.Join(query.Tenant, ","),
+		"labels", strings.Join(query.Labels, ","),
+		"query", query.Expr,
+		"query_window", query.EndTime.Sub(query.StartTime),
+		"expected", len(expected),
+		"missing", missing,
+		"extra", extra,
+		"shards_indexed", stats.indexed,
+		"shards_built", stats.built,
+		"shards_scanned", stats.scanned,
+		"scan_duration", scanDuration,
+		"index_duration", indexDuration,
+	)
+	return expected, nil
+}
+
+func diffLabelSets(expected, actual []*typesv1.Labels) (missing, extra int) {
+	seen := make(map[string]struct{}, len(actual))
+	for _, ls := range actual {
+		seen[model.LabelPairsString(ls.Labels)] = struct{}{}
+	}
+	for _, ls := range expected {
+		k := model.LabelPairsString(ls.Labels)
+		if _, ok := seen[k]; ok {
+			delete(seen, k)
+			continue
+		}
+		missing++
+	}
+	return missing, len(seen)
 }
 
 func (i *Index) partitionedList(list *metastorev1.BlockList) map[indexstore.Partition]*metastorev1.BlockList {

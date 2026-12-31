@@ -76,6 +76,12 @@ func WithDatasetLookupFromMetadata() ClusterOption {
 	}
 }
 
+func WithShardLabelIndex() ClusterOption {
+	return func(c *Cluster) {
+		c.shardLabelIndex = true
+	}
+}
+
 func (c *Cluster) metastoreConfig() (string, error) {
 	cfgPath := filepath.Join(c.tmpDir, "metastore.yaml")
 
@@ -223,6 +229,7 @@ func (c *Cluster) v2PrepareComponent(comp *Component, metastoreLeader *Component
 			fmt.Sprintf("-metastore.raft.advertise-address=%s:%d", listenAddr, comp.raftPort),
 			fmt.Sprintf("-metastore.raft.server-id=%s", comp.nodeName()),
 			fmt.Sprintf("-metastore.raft.bootstrap-expect-peers=%d", len(c.perTarget[comp.Target])),
+			fmt.Sprintf("-metastore.index.shard-label-index=%t", c.shardLabelIndex),
 		)
 
 		// add bootstrap peers

@@ -501,7 +501,17 @@ func TestIndex_QueryConcurrency(t *testing.T) {
 	}
 }
 
+func TestIndex_QueryConcurrency_ShardLabelIndex(t *testing.T) {
+	const N = 10
+	for i := 0; i < N && !t.Failed(); i++ {
+		q := &queryTestSuite{labelIndex: true}
+		q.run(t)
+	}
+}
+
 type queryTestSuite struct {
+	labelIndex bool
+
 	db     *bbolt.DB
 	idx    *Index
 	blocks atomic.Pointer[metastorev1.BlockList]
@@ -546,12 +556,14 @@ func (s *queryTestSuite) setup(t *testing.T) {
 	s.blocks.Store(&metastorev1.BlockList{})
 
 	s.db = test.BoltDB(t)
-	s.idx = NewIndex(util.Logger, NewStore(), DefaultConfig, nil)
+	config := DefaultConfig
+	config.ShardLabelIndex = s.labelIndex
 	// Enforce aggressive cache evictions:
-	s.idx.config.partitionDuration = time.Minute * 30
-	s.idx.config.ShardCacheSize = 3
-	s.idx.config.BlockReadCacheSize = 3
-	s.idx.config.BlockWriteCacheSize = 3
+	config.partitionDuration = time.Minute * 30
+	config.ShardCacheSize = 3
+	config.BlockReadCacheSize = 3
+	config.BlockWriteCacheSize = 3
+	s.idx = NewIndex(util.Logger, NewStore(), config, nil)
 	require.NoError(t, s.db.Update(s.idx.Init))
 }
 
