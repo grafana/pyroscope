@@ -16,6 +16,7 @@ import (
 )
 
 const utf8LabelNamesSpanAttr = attribute.Key("client_capability.allow_utf8_labelnames")
+const compactedOnlySpanAttr = attribute.Key("client_capability.compacted_only")
 
 func TestClientCapabilitiesHttpMiddleware_SpanAttributes(t *testing.T) {
 	tests := []struct {
@@ -26,15 +27,15 @@ func TestClientCapabilitiesHttpMiddleware_SpanAttributes(t *testing.T) {
 	}{
 		{
 			name:       "capability enabled",
-			accept:     "*/*; allow-utf8-labelnames=true",
+			accept:     "*/*; allow-utf8-labelnames=true; compacted-only=true",
 			wantStatus: http.StatusOK,
-			wantAttrs:  []attribute.KeyValue{utf8LabelNamesSpanAttr.Bool(true)},
+			wantAttrs:  []attribute.KeyValue{utf8LabelNamesSpanAttr.Bool(true), compactedOnlySpanAttr.Bool(true)},
 		},
 		{
 			name:       "capability not sent",
 			accept:     "application/json",
 			wantStatus: http.StatusOK,
-			wantAttrs:  []attribute.KeyValue{utf8LabelNamesSpanAttr.Bool(false)},
+			wantAttrs:  []attribute.KeyValue{utf8LabelNamesSpanAttr.Bool(false), compactedOnlySpanAttr.Bool(false)},
 		},
 		{
 			name:       "invalid Accept header",
@@ -71,13 +72,13 @@ func TestClientCapabilitiesGRPCMiddleware_SpanAttributes(t *testing.T) {
 	}{
 		{
 			name:      "capability enabled",
-			accept:    "*/*; allow-utf8-labelnames=true",
-			wantAttrs: []attribute.KeyValue{utf8LabelNamesSpanAttr.Bool(true)},
+			accept:    "*/*; allow-utf8-labelnames=true; compacted-only=true",
+			wantAttrs: []attribute.KeyValue{utf8LabelNamesSpanAttr.Bool(true), compactedOnlySpanAttr.Bool(true)},
 		},
 		{
 			name:      "capability not sent",
 			accept:    "application/json",
-			wantAttrs: []attribute.KeyValue{utf8LabelNamesSpanAttr.Bool(false)},
+			wantAttrs: []attribute.KeyValue{utf8LabelNamesSpanAttr.Bool(false), compactedOnlySpanAttr.Bool(false)},
 		},
 		{
 			name:     "invalid Accept header",

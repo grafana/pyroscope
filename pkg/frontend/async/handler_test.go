@@ -13,6 +13,8 @@ import (
 
 	profilev1 "github.com/grafana/pyroscope/api/gen/proto/go/google/v1"
 	querierv1 "github.com/grafana/pyroscope/api/gen/proto/go/querier/v1"
+	"github.com/grafana/pyroscope/v2/pkg/featureflags"
+	"github.com/grafana/pyroscope/v2/pkg/tenant"
 )
 
 type emptyObjectEOFBucket struct {
@@ -41,6 +43,17 @@ func (b *getErrBucket) Get(ctx context.Context, name string) (io.ReadCloser, err
 		return nil, b.err
 	}
 	return b.Bucket.Get(ctx, name)
+}
+
+func TestHandlerRejectsCompactedOnlySubmission(t *testing.T) {
+	ctx := tenant.InjectTenantID(t.Context(), "tenant-a")
+	ctx = featureflags.WithClientCapabilities(ctx, featureflags.ClientCapabilities{CompactedOnly: true})
+	handler := &Handler{coordinator: &Coordinator{}}
+	_, err := handler.SelectMergeStacktraces(ctx, connect.NewRequest(&querierv1.SelectMergeStacktracesRequest{
+		Async: &querierv1.AsyncQueryRequest{Type: querierv1.AsyncQueryType_ASYNC_QUERY_TYPE_FORCE},
+	}))
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	require.ErrorContains(t, err, "compacted-only")
 }
 
 func TestHandlerPollReturnsEmptyResult(t *testing.T) {

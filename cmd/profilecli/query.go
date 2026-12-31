@@ -108,6 +108,7 @@ type queryProfileParams struct {
 func addQueryProfileParams(queryCmd commander) *queryProfileParams {
 	params := new(queryProfileParams)
 	params.queryParams = addQueryParams(queryCmd)
+	queryCmd.Flag("compacted-only", "Query only compacted blocks on the v2 read path. Recent profiles may be missing until compaction. Synchronous queries only.").BoolVar(&params.CompactedOnly)
 	queryCmd.Flag("profile-type", "Profile type to query.").Default("process_cpu:cpu:nanoseconds:cpu:nanoseconds").StringVar(&params.ProfileType)
 	queryCmd.Flag("stacktrace-selector", "Only query locations with those symbols. Provide multiple times starting with the root").StringsVar(&params.StacktraceSelector)
 	queryCmd.Flag("span-selector", "Only query profiles with the given span IDs. Provide multiple times for multiple spans.").StringsVar(&params.SpanSelector)
@@ -167,6 +168,9 @@ func queryProfile(ctx context.Context, params *queryProfileParams, outputFlag st
 
 	var profile *googlev1.Profile
 	if async {
+		if params.CompactedOnly {
+			return errors.New("--async is not supported with --compacted-only")
+		}
 		if len(params.SpanSelector) > 0 {
 			return errors.New("--async is not supported with --span-selector (only SelectMergeStacktraces queries can run async)")
 		}
@@ -200,6 +204,15 @@ func queryProfile(ctx context.Context, params *queryProfileParams, outputFlag st
 		return err
 	}
 
+	return params.outputQueryProfile(ctx, outputFlag, force, profile)
+}
+
+func (c *phlareClient) outputQueryProfile(ctx context.Context, outputFlag string, force bool, profile *googlev1.Profile) error {
+	// An interval with only segments returns an empty protobuf. Encode it as
+	// an empty pprof so both console and file output can be parsed.
+	if c.CompactedOnly && len(profile.GetSample()) == 0 && profile.SizeVT() == 0 {
+		profile = new(pprof.ProfileMerge).Profile()
+	}
 	return outputMergeProfile(ctx, outputFlag, force, profile)
 }
 
@@ -351,7 +364,7 @@ func selectMergeProfile(ctx context.Context, client *phlareClient, outputFlag st
 	}
 
 	logDiagnostics(client, headers)
-	return outputMergeProfile(ctx, outputFlag, force, profile)
+	return client.outputQueryProfile(ctx, outputFlag, force, profile)
 }
 
 func queryPprofWithFallback(

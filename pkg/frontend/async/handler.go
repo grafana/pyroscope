@@ -12,6 +12,7 @@ import (
 
 	querierv1 "github.com/grafana/pyroscope/api/gen/proto/go/querier/v1"
 	"github.com/grafana/pyroscope/api/gen/proto/go/querier/v1/querierv1connect"
+	"github.com/grafana/pyroscope/v2/pkg/featureflags"
 )
 
 // Handler decorates a QuerierServiceHandler with async query support for
@@ -61,6 +62,10 @@ func (h *Handler) SelectMergeStacktraces(
 
 	if async.GetRequestId() != "" {
 		return h.poll(ctx, tenantID, async.GetRequestId())
+	}
+	// Async jobs persist only the protobuf request and lose header preferences on dispatch.
+	if caps, ok := featureflags.GetClientCapabilities(ctx); ok && caps.CompactedOnly {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("compacted-only is not supported for async queries"))
 	}
 	return h.submit(ctx, tenantID, req.Msg)
 }

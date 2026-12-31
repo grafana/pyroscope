@@ -1,10 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/alecthomas/kingpin/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -12,6 +16,8 @@ import (
 
 	profilev1 "github.com/grafana/pyroscope/api/gen/proto/go/google/v1"
 	querierv1 "github.com/grafana/pyroscope/api/gen/proto/go/querier/v1"
+	"github.com/grafana/pyroscope/api/gen/proto/go/querier/v1/querierv1connect"
+	"github.com/grafana/pyroscope/v2/pkg/pprof"
 	"github.com/grafana/pyroscope/v2/pkg/test/mocks/mockquerierv1connect"
 )
 
@@ -37,6 +43,48 @@ func TestQueryPprofWithFallback(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Same(t, want, got)
+}
+
+func TestCompactedOnlyProfileQuery(t *testing.T) {
+	for _, enabled := range []bool{true, false} {
+		server := httptest.NewServer(connect.NewUnaryHandler(
+			querierv1connect.QuerierServiceSelectMergeStacktracesProcedure,
+			func(_ context.Context, req *connect.Request[querierv1.SelectMergeStacktracesRequest]) (*connect.Response[querierv1.SelectMergeStacktracesResponse], error) {
+				accept := strings.Join(req.Header().Values("Accept"), ",")
+				assert.Contains(t, accept, "allow-utf8-labelnames=true")
+				assert.Equal(t, enabled, strings.Contains(accept, "compacted-only=true"))
+				p := new(pprof.ProfileMerge).Profile()
+				if enabled {
+					// The frontend returns an empty protobuf when no blocks remain.
+					p = &profilev1.Profile{}
+				}
+				return connect.NewResponse(&querierv1.SelectMergeStacktracesResponse{
+					Pprof: &querierv1.PprofProfile{Profile: p},
+				}), nil
+			}))
+		t.Cleanup(server.Close)
+		app := kingpin.New("profilecli", "")
+		params := addQueryProfileParams(app.Command("profile", ""))
+		args := []string{"profile", "--url", server.URL}
+		if enabled {
+			args = append(args, "--compacted-only")
+		}
+		_, err := app.Parse(args)
+		require.NoError(t, err)
+		var out bytes.Buffer
+		require.NoError(t, queryProfile(withOutput(t.Context(), &out), params, outputConsole, false, false, false))
+		require.NotEmpty(t, out.String())
+	}
+}
+
+func TestQueryProfileRejectsAsyncCompactedOnly(t *testing.T) {
+	params := &queryProfileParams{queryParams: &queryParams{
+		phlareClient: &phlareClient{CompactedOnly: true},
+		From:         "now-1h",
+		To:           "now",
+	}}
+	err := queryProfile(t.Context(), params, "console", false, false, true)
+	require.ErrorContains(t, err, "--async is not supported with --compacted-only")
 }
 
 func TestQueryProfileParams_ProfileIDValidation(t *testing.T) {

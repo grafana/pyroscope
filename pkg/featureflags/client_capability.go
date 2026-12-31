@@ -21,6 +21,7 @@ const (
 	// Capability names - update parseClientCapabilities and setSpanAttributes
 	// below when new capabilities added
 	allowUtf8LabelNamesCapabilityName string = "allow-utf8-labelnames"
+	compactedOnlyCapabilityName       string = "compacted-only"
 )
 
 // Define a custom context key type to avoid collisions
@@ -28,6 +29,7 @@ type contextKey struct{}
 
 type ClientCapabilities struct {
 	AllowUtf8LabelNames bool
+	CompactedOnly       bool
 }
 
 func WithClientCapabilities(ctx context.Context, clientCapabilities ClientCapabilities) context.Context {
@@ -94,6 +96,7 @@ func ClientCapabilitiesHttpMiddleware() middleware.Interface {
 func setSpanAttributes(ctx context.Context, capabilities ClientCapabilities) {
 	trace.SpanFromContext(ctx).SetAttributes(
 		attribute.Bool("client_capability.allow_utf8_labelnames", capabilities.AllowUtf8LabelNames),
+		attribute.Bool("client_capability.compacted_only", capabilities.CompactedOnly),
 	)
 }
 
@@ -115,6 +118,10 @@ func parseClientCapabilities(header http.Header) (ClientCapabilities, error) {
 						case allowUtf8LabelNamesCapabilityName:
 							if v == "true" {
 								capabilities.AllowUtf8LabelNames = true
+							}
+						case compactedOnlyCapabilityName:
+							if v == "true" {
+								capabilities.CompactedOnly = true
 							}
 						default:
 							level.Debug(util.Logger).Log(

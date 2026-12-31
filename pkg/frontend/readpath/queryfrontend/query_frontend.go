@@ -25,6 +25,7 @@ import (
 	"github.com/grafana/pyroscope/v2/pkg/anomalyapi"
 	"github.com/grafana/pyroscope/v2/pkg/block"
 	"github.com/grafana/pyroscope/v2/pkg/block/metadata"
+	"github.com/grafana/pyroscope/v2/pkg/featureflags"
 	"github.com/grafana/pyroscope/v2/pkg/frontend"
 	"github.com/grafana/pyroscope/v2/pkg/frontend/async"
 	"github.com/grafana/pyroscope/v2/pkg/frontend/readpath/queryfrontend/diagnostics"
@@ -229,15 +230,24 @@ func (q *QueryFrontend) Query(
 	if err != nil {
 		return nil, err
 	}
-	span.SetTag("block_count", len(blocks))
-	if len(blocks) == 0 {
-		return new(queryv1.QueryResponse), nil
-	}
-
-	// Measure bytes received from the metastore (serialized block metadata).
+	// Count all metadata received, including segments skipped before planning.
 	var metastoreBytes uint64
 	for _, b := range blocks {
 		metastoreBytes += uint64(b.SizeVT())
+	}
+
+	if caps, ok := featureflags.GetClientCapabilities(ctx); ok && caps.CompactedOnly {
+		// Level zero objects are uncompacted, multi-tenant segments.
+		blocks = slices.DeleteFunc(blocks, func(b *metastorev1.BlockMeta) bool {
+			return b.CompactionLevel == 0
+		})
+	}
+	span.SetTag("block_count", len(blocks))
+	if len(blocks) == 0 {
+		if metastoreBytes > 0 {
+			q.recordMetastoreBytes(ctx, tenant.JoinTenantIDs(tenants), metastoreBytes)
+		}
+		return new(queryv1.QueryResponse), nil
 	}
 
 	var weight block.DatasetWeight
@@ -338,7 +348,7 @@ func (q *QueryFrontend) Query(
 	backoffDuration := time.Duration(execStats.GetBackoffDurationNs())
 	unaccountedDuration := time.Duration(execStats.GetUnaccountedDurationNs())
 	q.metrics.fetchedBytesTotal.WithLabelValues(tenantLabel, "object_storage").Add(float64(objectBytes))
-	q.metrics.fetchedBytesTotal.WithLabelValues(tenantLabel, "metastore").Add(float64(metastoreBytes))
+	q.recordMetastoreBytes(ctx, tenantLabel, metastoreBytes)
 	q.metrics.backendDurationSecondsTotal.WithLabelValues("processing").Add(processingDuration.Seconds())
 	q.metrics.backendDurationSecondsTotal.WithLabelValues("backoff").Add(backoffDuration.Seconds())
 	q.metrics.backendDurationSecondsTotal.WithLabelValues("unaccounted").Add(unaccountedDuration.Seconds())
@@ -351,7 +361,6 @@ func (q *QueryFrontend) Query(
 	if qs := spanlogger.QueryStatsFromContext(ctx); qs != nil {
 		qs.Mu.Lock()
 		qs.ObjectStorageBytes += objectBytes
-		qs.MetastoreBytes += metastoreBytes
 		qs.EstimatedBytes += weight.Total()
 		qs.ProcessingDuration += processingDuration
 		qs.BackoffDuration += backoffDuration
@@ -370,6 +379,15 @@ func (q *QueryFrontend) Query(
 	}
 
 	return &queryv1.QueryResponse{Reports: resp.Reports}, nil
+}
+
+func (q *QueryFrontend) recordMetastoreBytes(ctx context.Context, tenantLabel string, size uint64) {
+	q.metrics.fetchedBytesTotal.WithLabelValues(tenantLabel, "metastore").Add(float64(size))
+	if qs := spanlogger.QueryStatsFromContext(ctx); qs != nil {
+		qs.Mu.Lock()
+		qs.MetastoreBytes += size
+		qs.Mu.Unlock()
+	}
 }
 
 func (q *QueryFrontend) QueryMetadata(

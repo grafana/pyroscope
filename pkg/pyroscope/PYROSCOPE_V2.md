@@ -143,6 +143,13 @@ query, and high parallelism in query execution.
 The query frontend is responsible for preliminary query planning and routing the query to the query backend service.
 Data objects are located using the metastore service, which maintains the metadata index.
 
+By default, queries read both recent segments and compacted blocks. To reduce object storage reads,
+pass `--compacted-only` to `profilecli query profile` or `profilecli query go-pgo`, or send
+`Accept: */*;compacted-only=true` on a synchronous query. The v2 frontend skips level-zero
+segments before planning reads. Profiles in those segments appear only after compaction, so a
+recent time range can return an empty result. The option leaves metadata-only lookups and the
+v1 read path unchanged. Async submissions do not support this option.
+
 Queries are executed by the query-backend service with high parallelism. Query execution is represented as a graph
 where the results of sub-queries are combined and optimized. This minimizes network overhead and enables horizontal
 scalability of the read path without needing traditional disk-based solutions or even a caching layer.
