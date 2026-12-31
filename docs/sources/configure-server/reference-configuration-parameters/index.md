@@ -3563,6 +3563,13 @@ The s3_backend block configures the connection to Amazon S3 object storage backe
 # CLI flag: -storage.s3.native-aws-auth-enabled
 [native_aws_auth_enabled: <boolean> | default = false]
 
+# (advanced) Custom STS endpoint URL, including the scheme, used to exchange a
+# web identity token for S3 credentials. Only set this when authenticating with
+# a web identity token. It is ignored if an access key is configured or
+# s3.native-aws-auth-enabled is set. If unset, the AWS STS endpoint is used.
+# CLI flag: -storage.s3.sts-endpoint
+[sts_endpoint: <string> | default = ""]
+
 sse:
   # Enable AWS Server Side Encryption. Supported values: SSE-KMS, SSE-S3.
   # CLI flag: -storage.s3.sse.type
