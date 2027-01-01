@@ -464,7 +464,17 @@
     },
     "replicaCount": 1,
     "resources": {},
-    "securityContext": {},
+    "securityContext": {
+      "allowPrivilegeEscalation": false,
+      "capabilities": {
+        "drop": [
+          "ALL"
+        ]
+      },
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      }
+    },
     "service": {
       "annotations": {},
       "headlessAnnotations": {},
