@@ -98,7 +98,9 @@ A horizontally scalable, highly available, multi-tenant continuous profiling dat
 | pyroscope.rbac.create | bool | `true` | Whether to create RBAC resources |
 | pyroscope.replicaCount | int | `1` |  |
 | pyroscope.resources | object | `{}` |  |
-| pyroscope.securityContext | object | `{}` |  |
+| pyroscope.securityContext.allowPrivilegeEscalation | bool | `false` |  |
+| pyroscope.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
+| pyroscope.securityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
 | pyroscope.service.annotations | object | `{}` |  |
 | pyroscope.service.headlessAnnotations | object | `{}` |  |
 | pyroscope.service.port | int | `4040` |  |

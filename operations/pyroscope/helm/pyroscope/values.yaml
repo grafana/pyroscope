@@ -86,13 +86,15 @@ pyroscope:
     maxUnavailable: 1
 
   securityContext:
-    {}
-    # capabilities:
-    #   drop:
-    #   - ALL
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+    # The compaction worker writes to /tmp, so mount a volume there with
+    # extraVolumes and extraVolumeMounts before enabling this.
     # readOnlyRootFilesystem: true
-    # runAsNonRoot: true
-    # runAsUser: 1000
 
   service:
     type: ClusterIP

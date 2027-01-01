@@ -1396,7 +1396,12 @@ spec:
       containers:
         - name: "pyroscope"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:

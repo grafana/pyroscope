@@ -2486,7 +2486,12 @@ spec:
       containers:
         - name: "ad-hoc-profiles"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:
@@ -2596,7 +2601,12 @@ spec:
       containers:
         - name: "admin"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:
@@ -2706,7 +2716,12 @@ spec:
       containers:
         - name: "distributor"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:
@@ -2816,7 +2831,12 @@ spec:
       containers:
         - name: "query-backend"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:
@@ -2926,7 +2946,12 @@ spec:
       containers:
         - name: "query-frontend"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:
@@ -3036,7 +3061,12 @@ spec:
       containers:
         - name: "tenant-settings"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:
@@ -3352,7 +3382,12 @@ spec:
       containers:
         - name: "compaction-worker"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:
@@ -3465,7 +3500,12 @@ spec:
       containers:
         - name: "metastore"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:
@@ -3594,7 +3634,12 @@ spec:
       containers:
         - name: "segment-writer"
           securityContext:
-            {}
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            seccompProfile:
+              type: RuntimeDefault
           image: "grafana/pyroscope:2.5.1"
           imagePullPolicy: IfNotPresent
           args:
